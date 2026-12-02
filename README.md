@@ -15,9 +15,9 @@ mode kegagalan sebuah desain pada fase perancangan, **sebelum dibangun**.
 
 | Fase | Isi | Status |
 |------|-----|--------|
-| **0** | Setup monorepo, Docker, lint, CI, ADR, audit lisensi | ✅ **SELESAI** |
-| 1 | Inti simulasi 2D: gravitasi, pushover, gempa, kurva kapasitas | ⏭ berikutnya |
-| 2 | Kolom hilang + deteksi keruntuhan progresif | — |
+| 0 | Setup monorepo, Docker, lint, CI, ADR, audit lisensi | ✅ SELESAI |
+| **1** | **Inti simulasi 2D: gravitasi, gempa, pushover, kurva kapasitas** | ✅ **SELESAI** |
+| 2 | Kolom hilang + deteksi keruntuhan progresif | ⏭ berikutnya |
 | **3** | **Validasi benchmark — GERBANG KERAS** | — |
 | 4 | Model 3D + material nonlinear (fiber, korosi, kebakaran) | — |
 | 5 | Backend FastAPI + antrian + database | — |
@@ -70,23 +70,36 @@ Tanpa aktivasi: ganti `python` dengan `.\.venv\Scripts\python.exe`.
 | `mypy src` | Type check |
 | `structcollapse-doctor` | Periksa lingkungan |
 | `structcollapse-licenses` | Audit lisensi → `docs/DEPENDENCY_LICENSES.md` |
-| `structcollapse` | Jalankan analisis Fase 1 (setelah Fase 1) |
+| `structcollapse --out results` | Analisis lengkap: gravitasi + gempa + pushover |
+
+## Keluaran analisis (Fase 1)
+
+```
+results/
+├── ringkasan.txt              ringkasan gravitasi + gempa
+├── drift_gravitasi.csv        simpangan antar lantai
+├── drift_gempa.csv
+├── gaya_dalam_gravitasi.csv   gaya aksial + momen ujung
+├── gaya_dalam_gempa.csv
+├── kurva_kapasitas.csv        kurva pushover (d, V, drift, sendi plastis)
+└── laporan_pushover.txt       laporan lengkap + interpretasi + disclaimer
+```
 
 ## Struktur proyek
 
 ```
 dexter/
 ├── src/structcollapse/       # paket Python
-│   ├── core/                 # geometri, material, satuan (tanpa solver)
-│   ├── model/                # model bangunan & generator grid
+│   ├── core/                 # geometri, material, penampang plastis
+│   ├── model/                # model bangunan, generator, konfigurasi nonlinear
 │   ├── loads/                # beban: gravitasi, gempa
-│   ├── engine/               # abstraksi + implementasi OpenSees
-│   ├── analysis/             # drift, gaya dalam, keseimbangan
-│   ├── output/               # laporan & ekspor
+│   ├── engine/               # abstraksi + OpenSees + objek hasil
+│   ├── analysis/             # drift, gaya dalam, kurva kapasitas
+│   ├── output/               # laporan teks & ekspor
 │   ├── tools/                # audit lisensi, doctor
 │   ├── config.py             # konfigurasi terpusat (Pydantic)
 │   └── cli/                  # antarmuka baris perintah
-├── tests/                    # pytest
+├── tests/                    # pytest (213 tes)
 ├── config/default.yaml       # konfigurasi operasional (BUKAN parameter teknik)
 ├── docs/
 │   ├── ARCHITECTURE.md       # arsitektur & alur data
@@ -94,8 +107,8 @@ dexter/
 │   ├── LICENSES.md           # lisensi + risiko komersial
 │   ├── DEPENDENCY_LICENSES.md# audit otomatis (dibuat oleh tools)
 │   ├── PERFORMANCE_LOG.md    # angka waktu terukur
-│   ├── PHASE1_LIMITATIONS.md # batasan yang diketahui
-│   └── adr/                  # Architecture Decision Records
+│   ├── PHASE1_LIMITATIONS.md # batasan yang diketahui (WAJIB DIBACA)
+│   └── adr/                  # 9 Architecture Decision Records
 ├── examples/                 # model contoh
 ├── Dockerfile                # ⚠ belum diuji (Docker tidak terpasang)
 └── docker-compose.yml        # ⚠ belum diuji
@@ -148,3 +161,6 @@ native Windows. Lihat [`docs/adr/0008-docker-optional.md`](docs/adr/0008-docker-
 | Keruntuhan progresif | GSA *Alternate Path Analysis*; UFC 4-023-03 |
 | Latin Hypercube | McKay, Beckman & Conover (1979), *Technometrics* 21(2) |
 | Krylov-accelerated Newton | Scott & Fenves (2010), *Earthquake Eng. & Struct. Dyn.* 39(3) |
+| Sendi plastis HingeRadau | Scott & Fenves (2006), *J. Struct. Eng.* 132(2):244-252 |
+| Kurva kapasitas & pushover | FEMA 356; ATC-40; FEMA 440 |
+| Modulus penampang plastis | Gere & Goodno, *Mechanics of Materials* |

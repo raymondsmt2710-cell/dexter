@@ -20,7 +20,7 @@ from structcollapse.analysis.results import (
     reaction_equilibrium_check,
     story_displacements,
 )
-from structcollapse.engine.frame2d_solver import AnalysisResult
+from structcollapse.engine.results import AnalysisResult
 from structcollapse.model.generator import FrameGeneratorConfig, generate_frame2d
 from tests.fixtures_models import (
     two_bay_two_story_material,

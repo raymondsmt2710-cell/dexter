@@ -31,7 +31,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from structcollapse.engine.frame2d_solver import AnalysisResult
+from structcollapse.engine.results import AnalysisResult
 from structcollapse.model.frame2d import Frame2DModel
 
 SignConvention = Literal["sagging_positive", "hogging_positive"]

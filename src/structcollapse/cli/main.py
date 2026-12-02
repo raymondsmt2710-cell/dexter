@@ -1,15 +1,20 @@
-"""CLI Fase 1: jalankan analisis gravitasi dan gempa statik ekuivalen.
+"""CLI Fase 1: gravitasi, gempa statik ekuivalen, dan pushover.
 
 Pemakaian (dari akar proyek, dengan virtual environment aktif):
 
+    structcollapse --out results
     python -m structcollapse.cli.main --out results
 
-Menghasilkan:
-    results/drift_gravitasi.csv
-    results/drift_gempa.csv
-    results/gaya_dalam_gravitasi.csv
-    results/gaya_dalam_gempa.csv
-    results/ringkasan.txt
+Menghasilkan di direktori keluaran:
+    ringkasan.txt                  ringkasan gravitasi + gempa
+    drift_gravitasi.csv            simpangan antar lantai (gravitasi)
+    drift_gempa.csv                simpangan antar lantai (gempa)
+    gaya_dalam_gravitasi.csv       gaya dalam elemen (gravitasi)
+    gaya_dalam_gempa.csv           gaya dalam elemen (gempa)
+    kurva_kapasitas.csv            kurva kapasitas pushover
+    laporan_pushover.txt           laporan pushover lengkap
+
+Analisis pushover hanya dijalankan bila OpenSeesPy terpasang.
 """
 
 from __future__ import annotations
@@ -20,14 +25,24 @@ from pathlib import Path
 from typing import Any
 
 from structcollapse import DISCLAIMER_ID
+from structcollapse.analysis.capacity import capacity_metrics
 from structcollapse.analysis.results import (
     compute_story_drifts,
     extract_member_forces,
     reaction_equilibrium_check,
 )
-from structcollapse.engine.frame2d_solver import AnalysisError, Frame2DSolver
+from structcollapse.core.plastic_section import equivalent_yield_stress_from_moment
+from structcollapse.engine.frame2d_solver import (
+    AnalysisError,
+    Frame2DSolver,
+    LateralLoadPattern,
+    PushoverSettings,
+)
 from structcollapse.engine.opensees_bridge import SolverUnavailableError
+from structcollapse.engine.results import PushoverResult
 from structcollapse.loads.gravity import total_gravity_load_N
+from structcollapse.model.nonlinear import NonlinearModel
+from structcollapse.output.pushover_report import format_pushover_report
 from structcollapse.output.reports import (
     AnalysisBundle,
     format_summary,
@@ -36,13 +51,12 @@ from structcollapse.output.reports import (
 )
 
 
-def _example_builders() -> Any:
+def _load_example_module() -> Any:
     """Impor modul contoh dari folder examples/ tanpa menjadikannya paket.
 
     Returns:
         Modul `phase1_example`. Diberi tipe `Any` karena modul ini berada di
-        luar paket dan sengaja tidak dijadikan bagian distribusi (hanya
-        contoh yang bisa dijalankan).
+        luar paket dan sengaja tidak dijadikan bagian distribusi.
     """
     root = Path(__file__).resolve().parents[3]
     examples_dir = root / "examples"
@@ -51,6 +65,48 @@ def _example_builders() -> Any:
     import phase1_example
 
     return phase1_example
+
+
+def _write_capacity_curve_csv(path: Path, result: PushoverResult) -> Path:
+    """Tulis kurva kapasitas ke CSV.
+
+    Args:
+        path: Lokasi file.
+        result: Hasil pushover.
+
+    Returns:
+        Path yang ditulis.
+    """
+    import csv
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(
+            [
+                "langkah",
+                "perpindahan_m",
+                "gaya_geser_N",
+                "drift_ratio",
+                "rasio_rotasi_plastis",
+                "konvergen",
+            ]
+        )
+        for p in result.points:
+            hinge = (
+                "" if p.max_hinge_rotation_ratio is None else f"{p.max_hinge_rotation_ratio:.6f}"
+            )
+            writer.writerow(
+                [
+                    p.step,
+                    f"{p.control_displacement:.9e}",
+                    f"{p.base_shear:.9e}",
+                    f"{p.drift_ratio:.9e}",
+                    hinge,
+                    int(p.converged),
+                ]
+            )
+    return path
 
 
 def run_phase1(out_dir: Path) -> int:
@@ -62,9 +118,10 @@ def run_phase1(out_dir: Path) -> int:
     Returns:
         Kode keluar (0 = sukses).
     """
-    example = _example_builders()
+    example = _load_example_module()
     model = example.build_example_model()
-    gravity_vector, seismic_vector, base_shear, period = example.build_example_load_vectors(model)
+    gravity_vector = example.example_gravity_vector(model)
+    seismic_vector, base_shear, period = example.build_example_seismic_forces(model)
 
     total_load = total_gravity_load_N(gravity_vector)
     solver = Frame2DSolver(model)
@@ -79,7 +136,6 @@ def run_phase1(out_dir: Path) -> int:
     result_g = solver.run_gravity(gravity_vector)
     ok, diff = reaction_equilibrium_check(result_g, total_load)
     print(f"[gravitasi] keseimbangan vertikal: {'OK' if ok else 'GAGAL'} (selisih {diff:.3e} N)")
-
     bundles.append(
         AnalysisBundle(
             label="GRAVITASI",
@@ -102,7 +158,7 @@ def run_phase1(out_dir: Path) -> int:
         )
     )
 
-    # --- Tulis keluaran ----------------------------------------------- #
+    # --- Tulis keluaran gravitasi & gempa ----------------------------- #
     out_dir.mkdir(parents=True, exist_ok=True)
     for bundle in bundles:
         suffix = "gravitasi" if "GRAVITASI" in bundle.label else "gempa"
@@ -110,13 +166,71 @@ def run_phase1(out_dir: Path) -> int:
         write_member_forces_csv(out_dir / f"gaya_dalam_{suffix}.csv", bundle)
 
     summary = format_summary(model, bundles)
-    summary_path = out_dir / "ringkasan.txt"
-    summary_path.write_text(summary, encoding="utf-8")
+    (out_dir / "ringkasan.txt").write_text(summary, encoding="utf-8")
     print()
     print(summary)
+
+    # --- Kasus 3: pushover (butuh model sendi plastis) ---------------- #
+    exit_code = _run_pushover_case(example, model, gravity_vector, out_dir)
+
     print()
     print(f"Keluaran ditulis ke: {out_dir.resolve()}")
     print(DISCLAIMER_ID)
+    return exit_code
+
+
+def _run_pushover_case(
+    example: Any,
+    model: Any,
+    gravity_vector: dict[int, tuple[float, float, float]],
+    out_dir: Path,
+) -> int:
+    """Jalankan pushover dan tulis laporannya.
+
+    Args:
+        example: Modul contoh.
+        model: Model bangunan.
+        gravity_vector: Beban gravitasi.
+        out_dir: Direktori keluaran.
+
+    Returns:
+        0 bila berhasil, kode non-nol bila gagal.
+    """
+    section = example.example_section()
+    yield_moment = example.SECTION_YIELD_MOMENT_NM
+    yield_stress = equivalent_yield_stress_from_moment(section, yield_moment)
+
+    try:
+        pushover_solver = Frame2DSolver(
+            model, nonlinear=NonlinearModel.PLASTIC_HINGE, yield_stress=yield_stress
+        )
+        target = 0.02 * (model.top_level - model.base_level)
+        result = pushover_solver.run_pushover(
+            gravity_vector,
+            LateralLoadPattern(example.example_lateral_pattern(model), "segitiga"),
+            PushoverSettings(target_displacement=target, max_steps=300, initial_step=0.0005),
+        )
+    except (AnalysisError, SolverUnavailableError) as exc:
+        print(f"\n[pushover] dilewati: {exc}", file=sys.stderr)
+        return 0
+
+    metrics = capacity_metrics(result.points)
+    report = format_pushover_report(model, result, metrics, yield_stress_mpa=yield_stress / 1e6)
+    (out_dir / "laporan_pushover.txt").write_text(report, encoding="utf-8")
+    _write_capacity_curve_csv(out_dir / "kurva_kapasitas.csv", result)
+
+    print()
+    print("-" * 74)
+    print("RINGKASAN PUSHOVER")
+    print("-" * 74)
+    print(f"Alasan berhenti : {result.termination.value}")
+    print(f"Titik kurva     : {len(result.points)}")
+    if metrics is not None:
+        print(f"Kekuatan maks   : {metrics.max_base_shear / 1000.0:.2f} kN")
+        print(f"Kekakuan awal   : {metrics.initial_stiffness / 1e6:.2f} MN/m")
+        print(f"Daktilitas mu   : {metrics.ductility:.2f}")
+        if metrics.is_brittle:
+            print("Peringatan      : respons cenderung GETAS (mu < 2)")
     return 0
 
 
@@ -124,13 +238,16 @@ def main(argv: list[str] | None = None) -> int:
     """Entry point CLI."""
     parser = argparse.ArgumentParser(
         prog="structcollapse",
-        description="StructCollapse AI - analisis rangka 2D Fase 1 (gravitasi + gempa).",
+        description=(
+            "StructCollapse AI - analisis rangka 2D: gravitasi, gempa statik "
+            "ekuivalen, dan pushover. ALAT BANTU ANALISIS AWAL."
+        ),
     )
     parser.add_argument(
         "--out",
         type=Path,
         default=Path("results"),
-        help="Direktori keluaran CSV dan ringkasan (default: results)",
+        help="Direktori keluaran CSV dan laporan (default: results)",
     )
     args = parser.parse_args(argv)
 
