@@ -1,1 +1,150 @@
-# dexter
+# StructCollapse AI
+
+Platform **digital stress-test** untuk bangunan: menemukan titik lemah dan
+mode kegagalan sebuah desain pada fase perancangan, **sebelum dibangun**.
+
+> ## DISCLAIMER
+>
+> **Alat bantu analisis awal. Tidak menggantikan perhitungan dan pengesahan
+> insinyur sipil bersertifikat.**
+>
+> Hasil simulasi dan prediksi AI dalam proyek ini **tidak boleh** dijadikan
+> satu-satunya dasar keputusan desain atau keselamatan bangunan.
+
+## Status
+
+| Fase | Isi | Status |
+|------|-----|--------|
+| **0** | Setup monorepo, Docker, lint, CI, ADR, audit lisensi | ✅ **SELESAI** |
+| 1 | Inti simulasi 2D: gravitasi, pushover, gempa, kurva kapasitas | ⏭ berikutnya |
+| 2 | Kolom hilang + deteksi keruntuhan progresif | — |
+| **3** | **Validasi benchmark — GERBANG KERAS** | — |
+| 4 | Model 3D + material nonlinear (fiber, korosi, kebakaran) | — |
+| 5 | Backend FastAPI + antrian + database | — |
+| 6 | Frontend editor & viewer 3D | — |
+| 7 | Pembangkit skenario multi-bahaya (LHS) | — |
+| 8 | Analisis probabilistik (fragility, robustness) | — |
+| 9 | Cek awal terhadap SNI 1726/1727/2847 | — |
+| 10 | Surrogate model + worst-case search | — |
+| 11 | Impor IFC/BIM | — |
+| 12 | Rekomendasi desain otomatis | — |
+| 13 | Laporan PDF Indonesia (LLM + guardrail) | — |
+| 14 | Visual keruntuhan lanjutan | — |
+| 15 | Produksi (auth, ops) | — |
+
+Rencana waktu lengkap: [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+## Mulai cepat (Windows / PowerShell)
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[solver,dev]"
+
+# Periksa lingkungan
+structcollapse-doctor
+
+# Jalankan tes
+python -m pytest
+
+# Audit lisensi dependensi
+structcollapse-licenses
+```
+
+Bila PowerShell menolak aktivasi venv:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
+Tanpa aktivasi: ganti `python` dengan `.\.venv\Scripts\python.exe`.
+
+## Perintah harian
+
+| Perintah | Fungsi |
+|----------|--------|
+| `python -m pytest` | Semua tes |
+| `python -m pytest -m solver` | Hanya tes yang butuh OpenSees |
+| `ruff check src tests` | Lint |
+| `ruff format src tests` | Format otomatis |
+| `mypy src` | Type check |
+| `structcollapse-doctor` | Periksa lingkungan |
+| `structcollapse-licenses` | Audit lisensi → `docs/DEPENDENCY_LICENSES.md` |
+| `structcollapse` | Jalankan analisis Fase 1 (setelah Fase 1) |
+
+## Struktur proyek
+
+```
+dexter/
+├── src/structcollapse/       # paket Python
+│   ├── core/                 # geometri, material, satuan (tanpa solver)
+│   ├── model/                # model bangunan & generator grid
+│   ├── loads/                # beban: gravitasi, gempa
+│   ├── engine/               # abstraksi + implementasi OpenSees
+│   ├── analysis/             # drift, gaya dalam, keseimbangan
+│   ├── output/               # laporan & ekspor
+│   ├── tools/                # audit lisensi, doctor
+│   ├── config.py             # konfigurasi terpusat (Pydantic)
+│   └── cli/                  # antarmuka baris perintah
+├── tests/                    # pytest
+├── config/default.yaml       # konfigurasi operasional (BUKAN parameter teknik)
+├── docs/
+│   ├── ARCHITECTURE.md       # arsitektur & alur data
+│   ├── ROADMAP.md            # rencana waktu & gerbang
+│   ├── LICENSES.md           # lisensi + risiko komersial
+│   ├── DEPENDENCY_LICENSES.md# audit otomatis (dibuat oleh tools)
+│   ├── PERFORMANCE_LOG.md    # angka waktu terukur
+│   ├── PHASE1_LIMITATIONS.md # batasan yang diketahui
+│   └── adr/                  # Architecture Decision Records
+├── examples/                 # model contoh
+├── Dockerfile                # ⚠ belum diuji (Docker tidak terpasang)
+└── docker-compose.yml        # ⚠ belum diuji
+```
+
+## Prinsip yang dipegang proyek ini
+
+1. **Kode asli.** Tidak ada kode/antarmuka/dokumentasi yang disalin dari
+   software lain (ELS, ETABS, SAP2000, ABAQUS, ANSYS). Teori publik dipakai
+   dengan sitasi.
+2. **Lisensi transparan.** Setiap pustaka dicatat; audit otomatis berjalan di
+   CI. Lihat [`docs/LICENSES.md`](docs/LICENSES.md).
+3. **Anti-halusinasi.** Parameter teknik (Sds, R, Ie, fy, fc', batas drift)
+   **tidak punya nilai bawaan**. Yang tidak pasti ditandai
+   `PERLU VERIFIKASI` beserta sumber yang harus dicek.
+4. **Validasi dulu.** Fase 3 adalah gerbang keras. Tidak ada fitur kompleks
+   sebelum fisika terbukti benar.
+5. **Ketidakpastian dinyatakan.** Prediksi AI wajib disertai tingkat
+   keyakinan dan dibedakan jelas dari hasil simulasi penuh.
+6. **Penggunaan bertanggung jawab.** Beban ledakan/benturan hanya pada tingkat
+   ekuivalen sesuai GSA/UFC untuk menilai ketahanan.
+
+## ⚠️ Peringatan lisensi OpenSees
+
+OpenSeesPy memakai lisensi **UC Berkeley yang bukan open source (OSI)** dan
+**membatasi penggunaan komersial**. Untuk tugas kuliah, penelitian, dan
+prototipe internal: boleh. Untuk produk yang dijual: **perlu izin UC Berkeley**
+atau ganti mesin simulasi.
+
+Detail & alternatif: [`docs/LICENSES.md`](docs/LICENSES.md).
+
+## ⚠️ Docker belum diuji
+
+Docker tidak terpasang di mesin pengembangan, sehingga `Dockerfile` dan
+`docker-compose.yml` **belum pernah dijalankan**. Jalur kerja utama adalah
+native Windows. Lihat [`docs/adr/0008-docker-optional.md`](docs/adr/0008-docker-optional.md).
+
+## Referensi metode (akan bertambah per fase)
+
+| Metode | Referensi |
+|--------|-----------|
+| Elemen balok-kolom 2D | Cook et al., *Concepts and Applications of Finite Element Analysis* |
+| Matriks transformasi | McGuire, Gallagher & Ziemian, *Matrix Structural Analysis* |
+| Reaksi & momen balok | Hibbeler, *Structural Analysis* |
+| Deformasi aksial | Gere & Goodno, *Mechanics of Materials* |
+| Gaya lateral ekuivalen | ASCE 7 Bab 12.8; SNI 1726 |
+| Berat seismik efektif | ASCE 7 §12.7.2; SNI 1726 |
+| Modulus beton | ACI 318 §19.2.2.1a; SNI 2847 |
+| Beban minimum | SNI 1727 |
+| Keruntuhan progresif | GSA *Alternate Path Analysis*; UFC 4-023-03 |
+| Latin Hypercube | McKay, Beckman & Conover (1979), *Technometrics* 21(2) |
+| Krylov-accelerated Newton | Scott & Fenves (2010), *Earthquake Eng. & Struct. Dyn.* 39(3) |

@@ -1,0 +1,35 @@
+# ---------------------------------------------------------------------------
+# StructCollapse AI - docker-compose (layanan INTI Fase 0-4)
+#
+# STATUS: BELUM DIUJI di mesin pengembangan (Docker tidak terpasang).
+# Lihat docs/adr/0008-docker-optional.md.
+#
+# Fase 5 akan menambahkan layanan: api, worker, db (PostgreSQL), redis.
+# Layanan itu sengaja TIDAK ditulis di sini sebelum fasenya dikerjakan,
+# agar konfigurasi tidak berisi sesuatu yang belum ada kodenya.
+# ---------------------------------------------------------------------------
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: structcollapse:dev
+    container_name: structcollapse-app
+    # Jalankan tes sebagai perintah default.
+    command: ["pytest", "-v"]
+    volumes:
+      # Mount kode untuk pengembangan (perubahan langsung terlihat).
+      - ./src:/app/src:ro
+      - ./tests:/app/tests:ro
+      - ./config:/app/config:ro
+      # Direktori hasil & dataset persisten di host.
+      - ./results:/app/results
+      - ./data:/app/data
+    environment:
+      # Nanti: kredensial DB & Redis lewat .env (jangan hard-code).
+      STRUCTCOLLAPSE_CONFIG: /app/config/default.yaml
+    # Batasi memori agar tidak menghabiskan RAM host (mesin dev hanya 7,8 GB).
+    deploy:
+      resources:
+        limits:
+          memory: 4g

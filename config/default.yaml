@@ -1,0 +1,105 @@
+# ---------------------------------------------------------------------------
+# StructCollapse AI - konfigurasi terpusat
+# ---------------------------------------------------------------------------
+# File ini adalah SATU-SATUNYA tempat nilai operasional disimpan.
+# Aturan #9: jangan hard-code parameter di kode. Semua dibaca lewat
+# structcollapse.config.load_config().
+#
+# PENTING - PEMISAHAN TEGAS:
+#   * File ini berisi parameter OPERASIONAL/PROGRAM (toleransi, jumlah
+#     iterasi, path, dsb). Nilai seperti ini boleh punya default.
+#   * Parameter TEKNIK (Sds, R, fy, fc', batas drift, faktor beban) TIDAK
+#     boleh punya default di file ini. Semuanya harus diinput pengguna
+#     per proyek, karena bergantung standar & lokasi. Tempatnya di database
+#     (Fase 5) atau file model, bukan di sini.
+# ---------------------------------------------------------------------------
+
+project:
+  name: "StructCollapse AI"
+  version: "0.1.0"
+  # Bahasa utama untuk laporan dan pesan pengguna.
+  language: "id"
+
+paths:
+  # Direktori hasil simulasi (relatif terhadap akar proyek atau absolut).
+  results_dir: "results"
+  # Direktori cache dataset (Fase 10).
+  dataset_dir: "data/datasets"
+  # Direktori file unggahan pengguna (Fase 5).
+  uploads_dir: "data/uploads"
+  # Direktori log.
+  logs_dir: "logs"
+
+solver:
+  # Mesin simulasi yang dipakai. Saat ini hanya "opensees".
+  # Abstraksi memungkinkan mesin lain ditambahkan (lihat ADR-0002).
+  backend: "opensees"
+  # Toleransi konvergensi norma perpindahan untuk analisis nonlinear.
+  # Nilai 1e-8 adalah konvensi umum untuk analisis statik nonlinear
+  # displacement-controlled; ini parameter NUMERIK, bukan parameter desain.
+  convergence_tol: 1.0e-8
+  # Jumlah iterasi maksimum per langkah analisis sebelum dinyatakan gagal.
+  max_iterations: 100
+  # Jumlah langkah minimum untuk analisis pushover (displacement-controlled).
+  # Jumlah sebenarnya bisa lebih besar; ini hanya batas bawah.
+  min_pushover_steps: 100
+  # Ukuran langkah awal pushover sebagai fraksi dari perpindahan target.
+  initial_step_fraction: 0.01
+  # Faktor pembesaran langkah bila konvergensi cepat (adaptive stepping).
+  step_growth_factor: 1.5
+  # Faktor pengecilan langkah bila divergen.
+  step_reduction_factor: 0.25
+  # Batas minimum ukuran langkah; di bawah ini analisis dihentikan dan
+  # dinyatakan "gagal konvergen" (kemungkinan keruntuhan).
+  min_step_size: 1.0e-8
+  # Algoritma solusi: "Newton", "ModifiedNewton", "KrylovNewton", "BFGS".
+  # "KrylovNewton" lebih robust untuk softening, "Newton" lebih cepat.
+  algorithm: "KrylovNewton"
+  # Sistem persamaan: "BandGeneral", "UmfPack", "SparseSYM", "FullGeneral".
+  # "UmfPack" lebih cepat untuk model besar.
+  system: "BandGeneral"
+
+analysis:
+  # Faktor gravitasi tahap 1 (beban mati penuh). Umumnya 1.0 - konstanta
+  # fisik, bukan parameter desain.
+  gravity_load_factor: 1.0
+  # Ambang "keruntuhan" untuk indikator: bila perpindahan lateral puncak
+  # melebihi ambang ini sementara gaya dasar turun, dinyatakan runtuh.
+  # Nilai 0.10 (10% tinggi bangunan) adalah konvensi literatur analisis
+  # pushover (mis. FEMA 356 untuk "collapse prevention"), PERLU VERIFIKASI
+  # terhadap standar yang dipakai proyek Anda.
+  collapse_drift_ratio: 0.10
+  # Rasio demand/capacity di atas nilai ini ditandai "kritis".
+  dcr_critical_threshold: 1.0
+  # Rasio DCR di atas nilai ini ditandai "waspada" (belum gagal).
+  dcr_warning_threshold: 0.8
+
+uncertainty:
+  # Metode sampling default untuk Monte Carlo / Latin Hypercube (Fase 7).
+  sampling_method: "lhs"
+  # Jumlah sampel default. Angka ini menentukan waktu komputasi;
+  # dengan mesin 4 core, 1000 sampel nonlinear 3D bisa memakan berjam-jam.
+  default_samples: 100
+  # Seed RNG agar hasil reproducible.
+  random_seed: 42
+
+api:
+  host: "127.0.0.1"
+  port: 8000
+  # Batas ukuran unggahan model (MB).
+  max_upload_mb: 50
+
+logging:
+  level: "INFO"
+  file: "logs/structcollapse.log"
+  # Format log terstruktur (mudah diparse) vs manusiawi.
+  structured: false
+
+features:
+  # Saklar fitur. Berguna untuk mematikan fitur yang belum lolos validasi.
+  # Aturan #5: jangan aktifkan fitur yang belum tervalidasi.
+  enable_3d: false
+  enable_surrogate: false
+  enable_pdf_report: false
+  enable_ifc_import: false
+  enable_llm_report: false

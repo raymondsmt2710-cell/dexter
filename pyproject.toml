@@ -1,0 +1,163 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "structcollapse"
+version = "0.1.0"
+description = "StructCollapse AI - platform digital stress-test bangunan (analisis kegagalan dan keruntuhan progresif)"
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+license = { text = "Proprietary" }
+authors = [{ name = "StructCollapse AI" }]
+keywords = ["structural-engineering", "progressive-collapse", "opensees", "seismic"]
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering",
+]
+
+# ---------------------------------------------------------------------------
+# Dependensi INTI: ringan dan aman untuk dipasang semua orang.
+# Semua lisensi permissive (PSF/BSD/MIT) - lihat docs/DEPENDENCY_LICENSES.md
+# ---------------------------------------------------------------------------
+dependencies = [
+    "numpy>=1.24",
+    "pydantic>=2.5",        # MIT  - validasi konfigurasi & skema API
+    "pydantic-settings>=2.1",  # MIT - konfigurasi dari env
+    "PyYAML>=6.0",          # MIT  - file konfigurasi
+]
+
+[project.optional-dependencies]
+# ---------------------------------------------------------------------------
+# SOLVER: OpenSeesPy. DIPISAH karena lisensinya MEMBATASI penggunaan
+# komersial (lisensi UC Berkeley, bukan OSI). Baca docs/LICENSES.md.
+# ---------------------------------------------------------------------------
+solver = ["openseespy>=3.5"]
+
+# ---------------------------------------------------------------------------
+# DEV: alat pengembangan dan uji.
+# ---------------------------------------------------------------------------
+dev = [
+    "pytest>=7.0",          # MIT
+    "pytest-cov>=4.1",      # MIT
+    "ruff>=0.4",            # MIT
+    "mypy>=1.8",            # MIT
+    "pip-licenses>=4.3",    # MIT
+]
+
+# ---------------------------------------------------------------------------
+# Fase 5+: backend API & antrian (belum dipasang, dideklarasikan untuk rencana)
+# ---------------------------------------------------------------------------
+api = [
+    "fastapi>=0.110",       # MIT
+    "uvicorn[standard]>=0.27",  # BSD-3-Clause
+    "sqlalchemy>=2.0",      # MIT
+    "alembic>=1.13",        # MIT
+    "psycopg[binary]>=3.1",  # LGPL-3.0 (perhatikan! lihat docs/LICENSES.md)
+    "celery>=5.3",          # BSD-3-Clause
+    "redis>=5.0",           # MIT
+    "websockets>=12.0",     # BSD-3-Clause
+]
+
+# ---------------------------------------------------------------------------
+# Fase 10+: ML (belum dipasang)
+# ---------------------------------------------------------------------------
+ml = [
+    "scikit-learn>=1.4",    # BSD-3-Clause
+    "torch>=2.2",           # BSD-3-Clause
+    "optuna>=3.5",          # MIT
+]
+
+# ---------------------------------------------------------------------------
+# Fase 13: laporan PDF (belum dipasang)
+# ---------------------------------------------------------------------------
+report = [
+    "weasyprint>=60",       # BSD-3-Clause
+    "jinja2>=3.1",          # BSD-3-Clause
+]
+
+# ---------------------------------------------------------------------------
+# Fase 11: IFC (belum dipasang). LGPL-3.0 - syarat tambahan untuk distribusi.
+# ---------------------------------------------------------------------------
+bim = ["ifcopenshell>=0.7"]
+
+[project.scripts]
+structcollapse = "structcollapse.cli.main:main"
+structcollapse-licenses = "structcollapse.tools.licenses:main"
+structcollapse-doctor = "structcollapse.tools.doctor:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# ===========================================================================
+# KONFIGURASI TOOLS
+# ===========================================================================
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+    "solver: tes yang membutuhkan OpenSeesPy (dilewati bila tidak terpasang)",
+    "slow: tes yang lambat (> 5 detik)",
+    "validation: tes validasi terhadap benchmark literatur (Fase 3)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "N",    # pep8-naming
+    "UP",   # pyupgrade
+    "B",    # bugbear
+    "C4",   # comprehensions
+    "SIM",  # simplify
+    "RET",  # return
+    "PTH",  # pathlib
+    "PL",   # pylint
+    "RUF",  # ruff-specific
+]
+ignore = [
+    "PLR0913",   # terlalu banyak argumen - wajar untuk fungsi FE
+    "PLR2004",   # magic value comparison - angka teknik sering konstanta
+    "N803",      # nama argumen notasi teknik: node_i, node_j, moment_i, f_y
+    "N802",      # nama fungsi notasi teknik: F(), E(), G()
+    "N815",      # variabel mixedCase dalam class: w_y, w_x, sds (konvensi FE)
+    "PLC0415",   # import di dalam fungsi - disengaja untuk lazy import solver
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Frame2DModel.validate sengaja memeriksa banyak kondisi secara berurutan;
+# memecahnya menjadi banyak fungsi kecil akan menyulitkan pembacaan.
+"src/structcollapse/model/frame2d.py" = ["PLR0912"]
+"tests/*" = ["PLR0915", "S101", "RUF012", "RUF043", "C408", "E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["openseespy.*"]
+ignore_missing_imports = true
+
+[tool.coverage.run]
+source = ["src/structcollapse"]
+omit = ["*/cli/*"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]

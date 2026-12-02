@@ -1,0 +1,154 @@
+# Arsitektur StructCollapse AI
+
+> **DISCLAIMER**: Alat bantu analisis awal. Tidak menggantikan perhitungan dan
+> pengesahan insinyur sipil bersertifikat.
+
+Dokumen ini menjelaskan **bagaimana sistem disusun** dan **mengapa**.
+Keputusan individual dicatat di `docs/adr/`.
+
+## 1. Visi dalam satu paragraf
+
+Pengguna memberi model bangunan. Sistem membangkitkan banyak skenario bahaya
+(gempa, overload, kolom hilang, korosi, kebakaran, dan kombinasinya),
+menjalankannya pada mesin fisika nonlinear sampai keruntuhan, mencari
+kombinasi paling merusak dengan AI, lalu melaporkan titik lemah, urutan
+kegagalan, dan rekomendasi perkuatan dalam bahasa Indonesia.
+
+## 2. Alur data (target akhir)
+
+```
+ [Input model]          [Skenario]          [Simulasi]         [Analisis]        [Keluaran]
+ ┌───────────┐         ┌──────────┐        ┌──────────┐       ┌──────────┐      ┌──────────┐
+ │ Editor 3D │         │ LHS/MC   │        │ OpenSees │       │ Fragility│      │ Laporan  │
+ │ IFC/BIM   │────────▶│ Kombinasi│───────▶│ Pushover │──────▶│ DCR      │─────▶│ PDF (ID) │
+ │ JSON/API  │         │ Worst-case│       │ Time-hist│       │ Robustness│     │ Viewer 3D│
+ └───────────┘         └──────────┘        └──────────┘       └──────────┘      └──────────┘
+                              ▲                                       │
+                              │              ┌──────────┐             │
+                              └──────────────│ Surrogate│◀────────────┘
+                                             │ (verifikasi wajib)     │
+                                             └──────────┘
+```
+
+## 3. Lapisan kode (dijaga ketat)
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  Antarmuka    cli/  (Fase 6: web/)  (Fase 5: api/)              │
+├─────────────────────────────────────────────────────────────────┤
+│  Orkestrasi   scenarios/ (Fase 7)   reporting/ (Fase 13)        │
+├─────────────────────────────────────────────────────────────────┤
+│  Analisis     analysis/   → drift, DCR, keruntuhan, fragility   │
+├─────────────────────────────────────────────────────────────────┤
+│  Mesin        engine/     → abstraksi + implementasi OpenSees   │
+├─────────────────────────────────────────────────────────────────┤
+│  Domain       model/  loads/  → bangunan, beban, skenario       │
+├─────────────────────────────────────────────────────────────────┤
+│  Fondasi      core/   config.py  → geometri, material, satuan   │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**Aturan ketergantungan:** panah hanya boleh mengarah ke bawah. `core` tidak
+boleh mengimpor `engine`; `analysis` tidak boleh mengimpor `cli`.
+
+Konsekuensi penting: **`core`, `model`, `loads`, `analysis` dapat diuji tanpa
+OpenSees terpasang.** Ini yang membuat CI cepat dan mesin bisa diganti.
+
+## 4. Mengapa ada abstraksi mesin simulasi
+
+Lihat [ADR-0002](adr/0002-solver-abstraction.md). Ringkas: OpenSeesPy
+lisensinya membatasi komersial ([ADR-0003](adr/0003-licensing-strategy.md)),
+dan untuk unit test memuat OpenSees itu lambat.
+
+```python
+# engine/base.py (Fase 1)
+class SimulationEngine(Protocol):
+    def run_gravity(self, loads) -> AnalysisResult: ...
+    def run_pushover(self, target) -> PushoverResult: ...
+    def run_seismic(self, gravity, lateral) -> AnalysisResult: ...
+```
+
+`AnalysisResult` adalah dataclass netral — tidak tahu solver mana yang
+menghasilkannya. Normalisasi (mis. konvensi tanda) terjadi **di dalam** engine.
+
+## 5. Pemisahan parameter: operasional vs teknik
+
+Ini prinsip yang paling sering dilanggar di proyek semacam ini.
+
+| Jenis | Contoh | Tempat | Default? |
+|-------|--------|--------|----------|
+| Operasional | toleransi konvergensi, iterasi maks, path, port | `config/default.yaml` | Boleh |
+| Teknik | Sds, R, Ie, fy, fc', batas drift, faktor beban | Input pengguna per proyek | **Tidak boleh** |
+
+Alasan: memberi default `Sds = 0.6` berarti sistem **mengarang parameter gempa**
+untuk lokasi yang tidak diketahuinya. Ini berbahaya dan melanggar aturan #4.
+Lihat [ADR-0004](adr/0004-config-and-validation.md).
+
+## 6. Rencana komponen per fase
+
+| Fase | Komponen | Lapisan |
+|------|----------|---------|
+| 0 | config, tools, ADR, CI | fondasi |
+| 1 | core, model, loads, engine, analysis (2D) | domain + mesin |
+| 2 | analysis (keruntuhan), engine (remove element) | analisis |
+| 3 | tests/validation, docs/VALIDATION_REPORT.md | verifikasi |
+| 4 | core (material nonlinear), model (3D) | domain |
+| 5 | api/, services/, db/ | antarmuka + infra |
+| 6 | web/ (React + Three.js) | antarmuka |
+| 7 | scenarios/ | orkestrasi |
+| 8 | analysis/fragility.py | analisis |
+| 9 | standards/ (SNI) | domain |
+| 10 | ml/ | orkestrasi |
+| 11 | bim/ (IfcOpenShell) | input |
+| 12 | design/ (rekomendasi) | orkestrasi |
+| 13 | reporting/ (PDF + LLM) | keluaran |
+| 14 | viz/ (puing) | visual |
+| 15 | auth, ops | infra |
+
+## 7. Alur eksekusi satu skenario (target Fase 7)
+
+```
+1. Validasi model                  → ModelValidationError
+2. Bangun skenario (parameter)     → Scenario
+3. Bangun model OpenSees           → engine.build()
+4. Tahap 1: gravitasi              → harus konvergen
+5. Tahap 2: bahaya (pushover/gempa/kolom hilang)
+6. Loop: periksa kriteria gagal    → hapus elemen, lanjut
+7. Kumpulkan riwayat               → FailureSequence
+8. Pasca-proses                     → DCR, drift, luas keruntuhan
+9. Simpan hasil (serializable)     → ScenarioResult
+```
+
+Setiap langkah bisa gagal, dan **kegagalan adalah data**: "tidak konvergen"
+pada langkah 5 adalah indikasi keruntuhan, bukan bug. Ini harus dibedakan
+dengan hati-hati dari bug numerik.
+
+## 8. Kejujuran: apa yang sistem ini BUKAN
+
+1. **Bukan pengganti insinyur.** Semua keluaran berlabel disclaimer.
+2. **Bukan alat desain.** Ia menilai ketahanan, bukan menghasilkan gambar kerja.
+3. **Prediksi AI bukan hasil fisika.** Setiap keluaran surrogate wajib
+   ditandai "prediksi model" + ukuran ketidakpastian, dan temuan kritis wajib
+   diverifikasi simulasi penuh (aturan #6).
+4. **Visual keruntuhan (Fase 14) adalah visualisasi, bukan hasil teknik.**
+   Harus diberi label jelas di UI.
+5. **Beban ledakan/benturan hanya tingkat ekuivalen** sesuai GSA/UFC untuk
+   menilai ketahanan. Tidak ada detail yang membantu merancang serangan
+   (aturan #8).
+
+## 9. Batasan perangkat keras
+
+Mesin pengembangan: i5-10210U (4 core), 7,8 GB RAM, MX250 2 GB, tanpa Docker.
+Konsekuensi pada ruang lingkup ada di
+[ADR-0006](adr/0006-compute-budget.md). Ringkas: **2D dulu, dataset kecil,
+ML mulai dari MLP, paralelisasi lewat proses.**
+
+## 10. Utang teknis yang dicatat
+
+| Utang | Kapan dilunasi | Risiko |
+|-------|----------------|--------|
+| Antrian kerja ditunda | Fase 5 | Fase 7 bergantung padanya |
+| Docker belum diuji | Sebelum deploy | Bisa gagal saat dibutuhkan |
+| Aturan ketergantungan lapisan tidak dicek otomatis | Kapan saja (tambah `import-linter`) | Spaghetti code perlahan |
+| Belum ada autentikasi | Fase 15 | Jangan deploy publik sebelum ini |
+| Validasi nonlinear belum ada | Fase 3 (gerbang) | **Blocker** untuk fase berikutnya |
