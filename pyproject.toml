@@ -86,6 +86,7 @@ bim = ["ifcopenshell>=0.7"]
 structcollapse = "structcollapse.cli.main:main"
 structcollapse-licenses = "structcollapse.tools.licenses:main"
 structcollapse-doctor = "structcollapse.tools.doctor:main"
+structcollapse-validate = "structcollapse.validation.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

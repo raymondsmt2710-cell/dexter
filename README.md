@@ -18,8 +18,8 @@ mode kegagalan sebuah desain pada fase perancangan, **sebelum dibangun**.
 | 0 | Setup monorepo, Docker, lint, CI, ADR, audit lisensi | ✅ SELESAI |
 | **1** | **Inti simulasi 2D: gravitasi, gempa, pushover, kurva kapasitas** | ✅ **SELESAI** |
 | **2** | **Kolom hilang + deteksi keruntuhan progresif** | ✅ **SELESAI** |
-| **3** | **Validasi benchmark — GERBANG KERAS** | ⏭ berikutnya |
-| 4 | Model 3D + material nonlinear (fiber, korosi, kebakaran) | — |
+| **3** | **Validasi benchmark — GERBANG KERAS** | ✅ **LULUS (analitik + independen)** |
+| 4 | Model 3D + material nonlinear (fiber, korosi, kebakaran) | ⏭ berikutnya |
 | 5 | Backend FastAPI + antrian + database | — |
 | 6 | Frontend editor & viewer 3D | — |
 | 7 | Pembangkit skenario multi-bahaya (LHS) | — |
@@ -72,6 +72,7 @@ Tanpa aktivasi: ganti `python` dengan `.\.venv\Scripts\python.exe`.
 | `structcollapse-licenses` | Audit lisensi → `docs/DEPENDENCY_LICENSES.md` |
 | `structcollapse --out results` | Analisis lengkap: gravitasi + gempa + pushover + kolom hilang |
 | `structcollapse --out results --dlf 1.5` | Sama, dengan faktor dinamis kolom hilang 1.5 |
+| `structcollapse-validate` | Jalankan benchmark validasi → `docs/VALIDATION_REPORT.md` |
 
 ## Keluaran analisis (Fase 1 & 2)
 
@@ -114,6 +115,34 @@ DCR hanya lentur. Baca [`docs/PHASE2_LIMITATIONS.md`](docs/PHASE2_LIMITATIONS.md
 sebelum memakai hasil. Nilai DLF 2.0 dan ambang 20% **PERLU VERIFIKASI**
 terhadap GSA/UFC dan standar proyek Anda.
 
+## Validasi (Fase 3)
+
+Fase 3 menjawab pertanyaan: **apakah program menghitung kasus yang
+jawabannya sudah diketahui dengan benar?**
+
+```powershell
+python -m structcollapse.validation
+structcollapse-validate --out docs/VALIDATION_REPORT.md
+```
+
+Isi validasi:
+
+| Kasus | Pembanding | Selisih |
+|-------|-----------|--------:|
+| Kantilever lateral | rumus 3EI/L³, PL²/2EI, PL | 0.00% |
+| Kantilever aksial | rumus PL/EA | 0.00% |
+| Balok sederhana | rumus PL³/48EI, PL/4 | 0.00% |
+| Portal 1 bentang | solver referensi NumPy independen | 0.00% |
+| Pushover kantilever | teori kekakuan awal & leleh | 1.45% |
+
+**Yang sudah dibuktikan:** implementasi elemen, assembling, tumpuan, beban,
+dan konvensi tanda benar untuk kasus elastis.
+
+**Yang BELUM:** eksperimen laboratorium, software komersial, kurva
+pasca-leleh, dan benchmark keruntuhan progresif. Baca
+[`docs/VALIDATION.md`](docs/VALIDATION.md) dan
+[`docs/VALIDATION_REPORT.md`](docs/VALIDATION_REPORT.md).
+
 ## Struktur proyek
 
 ```
@@ -125,10 +154,11 @@ dexter/
 │   ├── engine/               # abstraksi + OpenSees + objek hasil
 │   ├── analysis/             # drift, gaya dalam, kapasitas, kolom hilang
 │   ├── output/               # laporan teks & ekspor
+│   ├── validation/           # solver referensi, benchmark, laporan validasi
 │   ├── tools/                # audit lisensi, doctor
 │   ├── config.py             # konfigurasi terpusat (Pydantic)
 │   └── cli/                  # antarmuka baris perintah
-├── tests/                    # pytest (269 tes)
+├── tests/                    # pytest (298 tes)
 ├── config/default.yaml       # konfigurasi operasional (BUKAN parameter teknik)
 ├── docs/
 │   ├── ARCHITECTURE.md       # arsitektur & alur data
@@ -138,7 +168,9 @@ dexter/
 │   ├── PERFORMANCE_LOG.md    # angka waktu terukur
 │   ├── PHASE1_LIMITATIONS.md # batasan Fase 1 (WAJIB DIBACA)
 │   ├── PHASE2_LIMITATIONS.md # batasan Fase 2 (WAJIB DIBACA)
-│   └── adr/                  # 10 Architecture Decision Records
+│   ├── VALIDATION.md         # metodologi validasi (WAJIB DIBACA)
+│   ├── VALIDATION_REPORT.md  # hasil validasi otomatis
+│   └── adr/                  # 11 Architecture Decision Records
 ├── examples/                 # model contoh
 ├── Dockerfile                # ⚠ belum diuji (Docker tidak terpasang)
 └── docker-compose.yml        # ⚠ belum diuji
@@ -154,8 +186,9 @@ dexter/
 3. **Anti-halusinasi.** Parameter teknik (Sds, R, Ie, fy, fc', batas drift)
    **tidak punya nilai bawaan**. Yang tidak pasti ditandai
    `PERLU VERIFIKASI` beserta sumber yang harus dicek.
-4. **Validasi dulu.** Fase 3 adalah gerbang keras. Tidak ada fitur kompleks
-   sebelum fisika terbukti benar.
+4. **Validasi dulu.** Fase 3 adalah gerbang keras. Validasi analitik dan
+   solver independen sudah lulus; validasi eksperimen/komersial **belum**.
+   Tidak ada fitur kompleks sebelum fisika terbukti benar.
 5. **Ketidakpastian dinyatakan.** Prediksi AI wajib disertai tingkat
    keyakinan dan dibedakan jelas dari hasil simulasi penuh.
 6. **Penggunaan bertanggung jawab.** Beban ledakan/benturan hanya pada tingkat
@@ -195,3 +228,5 @@ native Windows. Lihat [`docs/adr/0008-docker-optional.md`](docs/adr/0008-docker-
 | Sendi plastis HingeRadau | Scott & Fenves (2006), *J. Struct. Eng.* 132(2):244-252 |
 | Kurva kapasitas & pushover | FEMA 356; ATC-40; FEMA 440 |
 | Modulus penampang plastis | Gere & Goodno, *Mechanics of Materials* |
+| Solver referensi (direct stiffness) | McGuire, Gallagher & Ziemian, *Matrix Structural Analysis* |
+| Verifikasi vs validasi | ASME V&V 10-2019; Scott & Fenves (2006) |

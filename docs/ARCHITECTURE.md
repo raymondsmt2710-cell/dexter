@@ -91,7 +91,7 @@ Lihat [ADR-0004](adr/0004-config-and-validation.md).
 | 0 | config, tools, ADR, CI | fondasi |
 | 1 | core, model, loads, engine, analysis (2D) | domain + mesin |
 | 2 | analysis (keruntuhan), engine (remove element) | analisis (✅) |
-| 3 | tests/validation, docs/VALIDATION_REPORT.md | verifikasi |
+| 3 | validation/ (solver referensi, benchmark), docs/VALIDATION_REPORT.md | verifikasi (✅) |
 | 4 | core (material nonlinear), model (3D) | domain |
 | 5 | api/, services/, db/ | antarmuka + infra |
 | 6 | web/ (React + Three.js) | antarmuka |
@@ -104,6 +104,29 @@ Lihat [ADR-0004](adr/0004-config-and-validation.md).
 | 13 | reporting/ (PDF + LLM) | keluaran |
 | 14 | viz/ (puing) | visual |
 | 15 | auth, ops | infra |
+
+### Lapisan validasi (Fase 3)
+
+`validation/` sengaja **tidak** bergantung pada `engine`. Ia berisi:
+
+```
+reference.py    solver elastis independen (direct stiffness, NumPy)
+benchmarks.py   kasus + nilai acuan + toleransi + referensi
+runner.py       jalankan OpenSees, hitung selisih, catat kegagalan
+report.py       laporan Markdown jujur
+__main__.py     CLI python -m structcollapse.validation
+```
+
+Aturan: `validation` boleh mengimpor `engine` (untuk menjalankan mesin
+utama) dan `model`/`core`, tetapi **`engine` tidak boleh mengimpor
+`validation`**. Validasi adalah pengamat, bukan bagian dari jalur produksi.
+
+Kegagalan satu kasus dicatat dan dilaporkan; ia tidak menghentikan kasus
+lain. Kode keluar CLI 1 bila ada kegagalan, sehingga bisa dipakai sebagai
+gerbang CI.
+
+Lihat [ADR-0011](adr/0011-validation-strategy.md) dan
+[VALIDATION.md](VALIDATION.md).
 
 ## 7. Alur eksekusi satu skenario (target Fase 7)
 
