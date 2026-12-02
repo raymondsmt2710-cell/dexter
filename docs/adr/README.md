@@ -50,3 +50,4 @@ Setiap ADR memakai struktur ringkas:
 | [0007](0007-defer-job-queue.md) | Menunda antrian kerja sampai Fase 5 | Accepted | 2026-01-01 |
 | [0008](0008-docker-optional.md) | Docker opsional, pengembangan native Windows | Accepted | 2026-01-01 |
 | [0009](0009-nonlinear-modeling-strategy.md) | Sendi plastis terkonsentrasi vs fiber section | Accepted | 2026-01-01 |
+| [0010](0010-progressive-collapse-analysis.md) | Analisis kolom hilang: statik iteratif dengan DCR | Accepted | 2026-01-02 |

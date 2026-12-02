@@ -17,8 +17,8 @@ produk, dan target waktu).
 | Minggu | Fase | Definition of Done |
 |--------|------|--------------------|
 | 1 | 0 ✅ | `pytest` hijau, lint hijau, CI hijau, ADR lengkap |
-| 2–3 | 1 | Pushover 2D; kurva kapasitas cocok hand-calc; drift & gaya dalam |
-| 4–5 | 2 | Urutan kegagalan + DCR + luas keruntuhan keluar & teruji |
+| 2–3 | 1 ✅ | Pushover 2D; kurva kapasitas cocok hand-calc; drift & gaya dalam |
+| 4–5 | 2 ✅ | Urutan kegagalan + DCR + luas keruntuhan keluar & teruji |
 | 6 | **3 GATE** | Selisih vs benchmark < ambang, **terdokumentasi jujur** |
 | 7–8 | 4 | 3D + fiber section; kurva M–φ cocok teoritis |
 | 9–10 | 5 | API + antrian + DB; jalankan skenario via HTTP dengan progres |

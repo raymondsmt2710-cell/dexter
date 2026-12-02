@@ -50,9 +50,11 @@ Jangan memakai solver ini paralel dalam satu proses; gunakan proses terpisah.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
+from structcollapse.core.geometry import FrameElement
 from structcollapse.engine.opensees_bridge import (
     ElementModelInfo,
     ModelBuildError,
@@ -193,6 +195,7 @@ class Frame2DSolver:
         nonlinear: NonlinearModel = NonlinearModel.ELASTIC,
         yield_stress: float | None = None,
         hinge_config: PlasticHingeConfig | None = None,
+        removed_element_tags: Iterable[int] = (),
     ) -> None:
         self.model = model
         self.nonlinear = nonlinear
@@ -202,6 +205,22 @@ class Frame2DSolver:
         self._built = False
         self.element_infos: dict[int, ElementModelInfo] = {}
         self._gravity_applied = False
+
+        removed = frozenset(int(tag) for tag in removed_element_tags)
+        unknown = removed - set(model.element_by_tag)
+        if unknown:
+            raise ValueError(f"Tag elemen yang akan dihapus tidak ada di model: {sorted(unknown)}")
+        self.removed_element_tags = removed
+        self.active_elements: tuple[FrameElement, ...] = tuple(
+            e for e in model.elements if e.tag not in removed
+        )
+        if not self.active_elements:
+            raise ValueError("Semua elemen dihapus; tidak ada struktur yang tersisa")
+        self.active_element_tags: frozenset[int] = frozenset(e.tag for e in self.active_elements)
+        self._active_node_tags: frozenset[int] = frozenset(
+            {tag for e in self.active_elements for tag in (e.node_i, e.node_j)}
+            | set(model.supports)
+        )
 
     # ------------------------------------------------------------------ #
     # Pembangunan model
@@ -214,9 +233,21 @@ class Frame2DSolver:
             nonlinear=self.nonlinear,
             yield_stress=self.yield_stress,
             hinge_config=self.hinge_config,
+            removed_element_tags=self.removed_element_tags,
         )
         self._built = True
         self._gravity_applied = False
+
+    def _filter_nodal_loads(
+        self, loads: dict[int, tuple[float, float, float]]
+    ) -> dict[int, tuple[float, float, float]]:
+        """Buang beban pada node yang tidak ada di model OpenSees.
+
+        Setelah elemen dihapus, sebuah node bisa menjadi yatim dan tidak
+        dibuat. Beban pada node semacam itu tidak bisa dipikul dan dibuang.
+        Kejadian ini dicatat oleh pemanggil agar transparan.
+        """
+        return {tag: value for tag, value in loads.items() if tag in self._active_node_tags}
 
     # ------------------------------------------------------------------ #
     # Konfigurasi analisis
@@ -339,15 +370,19 @@ class Frame2DSolver:
 
         disp: dict[int, tuple[float, float, float]] = {}
         for node in self.model.nodes:
+            if node.tag not in self._active_node_tags:
+                continue
             disp[node.tag] = _pad_to_three(_jobject_to_flat(ops.nodeDisp(node.tag)))
 
         reactions: dict[int, tuple[float, float, float]] = {}
         for tag in self.model.supports:
+            if tag not in self._active_node_tags:
+                continue
             reactions[tag] = _pad_to_three(_jobject_to_flat(ops.nodeReaction(tag)))
 
         element_forces: dict[int, tuple[float, float, float, float]] = {}
         hinge_rotations: dict[int, tuple[float, float]] = {}
-        for elem in self.model.elements:
+        for elem in self.active_elements:
             raw = _jobject_to_flat(ops.eleResponse(elem.tag, "basicForce"))
             if len(raw) < 3:
                 raise AnalysisError(
@@ -455,50 +490,70 @@ class Frame2DSolver:
     def run_gravity(
         self,
         load_vector: dict[int, tuple[float, float, float]],
+        *,
+        load_steps: int = 1,
     ) -> AnalysisResult:
-        """Analisis gravitasi (linier atau nonlinear, satu langkah).
+        """Analisis gravitasi (linier atau nonlinear).
 
         Untuk model sendi plastis, gravitasi diterapkan dengan
-        LoadControl 1.0 dan algoritma nonlinear. Bila tidak konvergen,
+        LoadControl dan algoritma nonlinear. Bila tidak konvergen,
         biasanya berarti ada masalah stabilitas atau beban berlebih.
 
         Args:
             load_vector: node_tag -> (fx, fy, mz) dalam N dan N*m.
+            load_steps: Jumlah increment pembebanan. Default 1 (satu
+                langkah penuh). Nilai > 1 membantu konvergensi pada
+                struktur yang sudah rusak (analisis kolom hilang).
+                Total beban tetap 100%; hanya jalan pembebanannya dibagi.
 
         Returns:
             AnalysisResult.
 
         Raises:
-            ValueError: Bila vektor beban kosong.
+            ValueError: Bila vektor beban kosong atau load_steps < 1.
             AnalysisError: Bila tidak konvergen.
         """
         if not load_vector:
             raise ValueError("Vektor beban gravitasi kosong")
+        if load_steps < 1:
+            raise ValueError("load_steps harus >= 1")
+
+        active_loads = self._filter_nodal_loads(load_vector)
+        dropped = set(load_vector) - set(active_loads)
+        if not active_loads:
+            raise ValueError("Tidak ada beban gravitasi pada node aktif setelah elemen dihapus")
 
         self._build()
-        self._apply_gravity(load_vector)
+        self._apply_gravity(active_loads)
 
         if self.nonlinear is NonlinearModel.ELASTIC:
             self._configure_analysis(tolerance=1.0e-10, max_iterations=10, algorithm="Linear")
         else:
             self._configure_analysis(tolerance=1.0e-8, max_iterations=100, algorithm="KrylovNewton")
 
-        self._ops.integrator("LoadControl", 1.0)
+        self._ops.integrator("LoadControl", 1.0 / load_steps)
         self._ops.analysis("Static")
         try:
-            code = self._ops.analyze(1)
+            code = self._ops.analyze(load_steps)
         except Exception as exc:  # pragma: no cover - bergantung solver
             raise AnalysisError(f"[gravitasi] error dari OpenSees: {exc}", "solver_error") from exc
 
         if code != 0:
             raise AnalysisError(
-                f"[gravitasi] analisis tidak konvergen (kode {code}). "
-                "Periksa tumpuan, nilai modulus, dan besarnya beban.",
+                f"[gravitasi] analisis tidak konvergen pada increment ke-{load_steps} "
+                f"(kode {code}). Periksa tumpuan, nilai modulus, dan besarnya beban.",
                 "not_converged",
             )
 
         self._gravity_applied = True
-        return self._collect()
+        result = self._collect()
+        if dropped:
+            result.notes.append(
+                "Beban pada node yang tidak lagi terhubung elemen aktif dibuang: "
+                f"{sorted(dropped)}. Periksa apakah beban itu seharusnya "
+                "dialihkan ke node lain."
+            )
+        return result
 
     # ------------------------------------------------------------------ #
     # Analisis: pushover
@@ -553,7 +608,16 @@ class Frame2DSolver:
 
         # Langkah 3: pola lateral (dinormalkan agar kondisi numerik baik).
         scaled_pattern = self._scale_lateral_pattern(lateral_pattern, gravity_load_vector)
-        self._apply_lateral_pattern(scaled_pattern)
+        self._apply_lateral_pattern(
+            LateralLoadPattern(
+                {
+                    tag: force
+                    for tag, force in scaled_pattern.nodal_forces.items()
+                    if tag in self._active_node_tags
+                },
+                scaled_pattern.name,
+            )
+        )
 
         # Langkah 4: konfigurasi displacement control.
         self._configure_analysis(
@@ -651,11 +715,11 @@ class Frame2DSolver:
         return result
 
     def _default_control_node(self) -> int:
-        """Node kontrol default: node pada elevasi tertinggi, indeks terkecil."""
+        """Node kontrol default: node aktif pada elevasi tertinggi, indeks terkecil."""
         top = self.model.top_level
-        tags = self.model.nodes_at_level(top)
+        tags = [tag for tag in self.model.nodes_at_level(top) if tag in self._active_node_tags]
         if not tags:
-            raise ValueError("Tidak ada node pada elevasi puncak")
+            raise ValueError("Tidak ada node aktif pada elevasi puncak")
         return tags[0]
 
     def _summarize_pushover(self, result: PushoverResult) -> None:
@@ -735,10 +799,11 @@ class Frame2DSolver:
         flipped = {
             tag: (fx * direction_sign, fy * direction_sign, mz * direction_sign)
             for tag, (fx, fy, mz) in seismic_nodal_forces.items()
+            if tag in self._active_node_tags
         }
 
         self._build()
-        self._apply_gravity(gravity_load_vector)
+        self._apply_gravity(self._filter_nodal_loads(gravity_load_vector))
         if self.nonlinear is NonlinearModel.ELASTIC:
             self._configure_analysis(tolerance=1.0e-10, max_iterations=10, algorithm="Linear")
         else:

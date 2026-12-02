@@ -1,8 +1,9 @@
-"""CLI Fase 1: gravitasi, gempa statik ekuivalen, dan pushover.
+"""CLI Fase 1 & 2: gravitasi, gempa, pushover, dan kolom hilang.
 
 Pemakaian (dari akar proyek, dengan virtual environment aktif):
 
     structcollapse --out results
+    structcollapse --out results --dlf 1.5
     python -m structcollapse.cli.main --out results
 
 Menghasilkan di direktori keluaran:
@@ -13,8 +14,13 @@ Menghasilkan di direktori keluaran:
     gaya_dalam_gempa.csv           gaya dalam elemen (gempa)
     kurva_kapasitas.csv            kurva kapasitas pushover
     laporan_pushover.txt           laporan pushover lengkap
+    laporan_keruntuhan.txt         laporan skenario kolom hilang
+    keruntuhan_ringkasan.csv       ringkasan status per skenario
+    keruntuhan_iterasi.csv         riwayat iterasi kegagalan
+    keruntuhan_demand.csv          DCR setiap elemen per iterasi
 
-Analisis pushover hanya dijalankan bila OpenSeesPy terpasang.
+Analisis pushover dan kolom hilang hanya dijalankan bila OpenSeesPy
+terpasang.
 """
 
 from __future__ import annotations
@@ -26,11 +32,14 @@ from typing import Any
 
 from structcollapse import DISCLAIMER_ID
 from structcollapse.analysis.capacity import capacity_metrics
+from structcollapse.analysis.column_loss_config import ColumnLossConfig
+from structcollapse.analysis.progressive_collapse import run_progressive_collapse
 from structcollapse.analysis.results import (
     compute_story_drifts,
     extract_member_forces,
     reaction_equilibrium_check,
 )
+from structcollapse.analysis.scenarios import generate_column_loss_scenarios
 from structcollapse.core.plastic_section import equivalent_yield_stress_from_moment
 from structcollapse.engine.frame2d_solver import (
     AnalysisError,
@@ -42,6 +51,12 @@ from structcollapse.engine.opensees_bridge import SolverUnavailableError
 from structcollapse.engine.results import PushoverResult
 from structcollapse.loads.gravity import total_gravity_load_N
 from structcollapse.model.nonlinear import NonlinearModel
+from structcollapse.output.collapse_report import (
+    format_collapse_report,
+    write_collapse_demands_csv,
+    write_collapse_iterations_csv,
+    write_collapse_summary_csv,
+)
 from structcollapse.output.pushover_report import format_pushover_report
 from structcollapse.output.reports import (
     AnalysisBundle,
@@ -109,11 +124,13 @@ def _write_capacity_curve_csv(path: Path, result: PushoverResult) -> Path:
     return path
 
 
-def run_phase1(out_dir: Path) -> int:
-    """Jalankan seluruh alur Fase 1 dan tulis keluaran.
+def run_phase1(out_dir: Path, *, dlf: float = 2.0) -> int:
+    """Jalankan seluruh alur Fase 1 & 2 dan tulis keluaran.
 
     Args:
         out_dir: Direktori keluaran.
+        dlf: Faktor pembebanan dinamis untuk skenario kolom hilang.
+            Default 2.0 (konvensi GSA; PERLU VERIFIKASI).
 
     Returns:
         Kode keluar (0 = sukses).
@@ -172,6 +189,9 @@ def run_phase1(out_dir: Path) -> int:
 
     # --- Kasus 3: pushover (butuh model sendi plastis) ---------------- #
     exit_code = _run_pushover_case(example, model, gravity_vector, out_dir)
+
+    # --- Kasus 4: skenario kolom hilang (Fase 2) ---------------------- #
+    _run_column_loss_cases(example, model, gravity_vector, out_dir, dlf=dlf)
 
     print()
     print(f"Keluaran ditulis ke: {out_dir.resolve()}")
@@ -234,13 +254,74 @@ def _run_pushover_case(
     return 0
 
 
+def _run_column_loss_cases(
+    example: Any,
+    model: Any,
+    gravity_vector: dict[int, tuple[float, float, float]],
+    out_dir: Path,
+    *,
+    dlf: float,
+) -> None:
+    """Jalankan semua skenario kolom hilang dan tulis laporan/CSV.
+
+    Args:
+        example: Modul contoh (menyediakan penampang & kapasitas momen).
+        model: Model bangunan.
+        gravity_vector: Beban gravitasi.
+        out_dir: Direktori keluaran.
+        dlf: Faktor pembebanan dinamis.
+    """
+    section = example.example_section()
+    yield_moment = example.SECTION_YIELD_MOMENT_NM
+    yield_stress = equivalent_yield_stress_from_moment(section, yield_moment)
+    config = ColumnLossConfig(dynamic_load_factor=dlf)
+    scenarios = generate_column_loss_scenarios(model, config=config)
+    if not scenarios:
+        print("\n[kolom hilang] dilewati: tidak ada kolom lantai dasar.")
+        return
+
+    results = []
+    try:
+        for scenario in scenarios:
+            results.append(
+                run_progressive_collapse(
+                    model,
+                    gravity_vector,
+                    scenario,
+                    yield_stress=yield_stress,
+                )
+            )
+    except (AnalysisError, SolverUnavailableError) as exc:
+        print(f"\n[kolom hilang] dilewati: {exc}", file=sys.stderr)
+        return
+
+    write_collapse_summary_csv(out_dir / "keruntuhan_ringkasan.csv", results)
+    write_collapse_iterations_csv(out_dir / "keruntuhan_iterasi.csv", results)
+    write_collapse_demands_csv(out_dir / "keruntuhan_demand.csv", results)
+    report = format_collapse_report(model, results, yield_stress_mpa=yield_stress / 1e6)
+    (out_dir / "laporan_keruntuhan.txt").write_text(report, encoding="utf-8")
+
+    print()
+    print("-" * 74)
+    print("RINGKASAN KERUNTUHAN PROGRESIF (SKENARIO KOLOM HILANG)")
+    print("-" * 74)
+    print(f"DLF             : {dlf:.2f} (statik, bukan dinamis)")
+    for result in results:
+        print(
+            f"{result.scenario.name:44s} -> {result.status.value:20s} "
+            f"(gagal tambahan: {len(result.additional_failed_tags)})"
+        )
+    print("Laporan lengkap : laporan_keruntuhan.txt")
+
+
 def main(argv: list[str] | None = None) -> int:
     """Entry point CLI."""
     parser = argparse.ArgumentParser(
         prog="structcollapse",
         description=(
             "StructCollapse AI - analisis rangka 2D: gravitasi, gempa statik "
-            "ekuivalen, dan pushover. ALAT BANTU ANALISIS AWAL."
+            "ekuivalen, pushover, dan skenario kolom hilang. "
+            "ALAT BANTU ANALISIS AWAL."
         ),
     )
     parser.add_argument(
@@ -249,10 +330,21 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("results"),
         help="Direktori keluaran CSV dan laporan (default: results)",
     )
+    parser.add_argument(
+        "--dlf",
+        type=float,
+        default=2.0,
+        help=(
+            "Faktor pembebanan dinamis untuk skenario kolom hilang "
+            "(default: 2.0; PERLU VERIFIKASI terhadap GSA/UFC)"
+        ),
+    )
     args = parser.parse_args(argv)
+    if args.dlf < 1.0:
+        parser.error("--dlf harus >= 1.0")
 
     try:
-        return run_phase1(args.out)
+        return run_phase1(args.out, dlf=args.dlf)
     except SolverUnavailableError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

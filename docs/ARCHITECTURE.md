@@ -90,7 +90,7 @@ Lihat [ADR-0004](adr/0004-config-and-validation.md).
 |------|----------|---------|
 | 0 | config, tools, ADR, CI | fondasi |
 | 1 | core, model, loads, engine, analysis (2D) | domain + mesin |
-| 2 | analysis (keruntuhan), engine (remove element) | analisis |
+| 2 | analysis (keruntuhan), engine (remove element) | analisis (✅) |
 | 3 | tests/validation, docs/VALIDATION_REPORT.md | verifikasi |
 | 4 | core (material nonlinear), model (3D) | domain |
 | 5 | api/, services/, db/ | antarmuka + infra |
@@ -122,6 +122,30 @@ Lihat [ADR-0004](adr/0004-config-and-validation.md).
 Setiap langkah bisa gagal, dan **kegagalan adalah data**: "tidak konvergen"
 pada langkah 5 adalah indikasi keruntuhan, bukan bug. Ini harus dibedakan
 dengan hati-hati dari bug numerik.
+
+### Implementasi Fase 2 (kolom hilang)
+
+```
+analysis/column_loss_config.py   konfigurasi + validasi (DLF, kriteria, ambang)
+analysis/scenarios.py            skenario per kolom lantai dasar
+analysis/progressive_collapse.py loop: analisis -> DCR -> hapus -> ulangi
+output/collapse_report.py        laporan Indonesia + CSV
+engine/opensees_bridge.py        filter elemen/node yang dihapus
+engine/frame2d_solver.py         removed_element_tags + load_steps
+```
+
+Urutan satu iterasi:
+
+```
+1. bangun model tanpa elemen yang sudah gagal
+2. analisis gravitasi (LoadControl bertahap, beban x DLF)
+3. tolak hasil bila perpindahan nodal > 10% tinggi (tidak fisik)
+4. hitung DCR = max(|M_i|,|M_j|)/Mp dan rotasi plastis
+5. elemen gagal -> tambahkan ke daftar hapus -> ulangi
+```
+
+Lihat [ADR-0010](adr/0010-progressive-collapse-analysis.md) dan
+[PHASE2_LIMITATIONS.md](PHASE2_LIMITATIONS.md).
 
 ## 8. Kejujuran: apa yang sistem ini BUKAN
 

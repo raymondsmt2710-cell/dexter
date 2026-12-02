@@ -56,6 +56,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from structcollapse.core.geometry import FrameElement
 from structcollapse.core.material import RectangularSection
 from structcollapse.core.plastic_section import (
     PlasticSectionProperties,
@@ -195,14 +196,60 @@ def _effective_shear_rigidity(
     return shear_modulus * (5.0 / 6.0) * section.area
 
 
-def build_elastic_model(ops: Any, model: Frame2DModel) -> None:
+def _active_elements(
+    model: Frame2DModel, removed_element_tags: frozenset[int]
+) -> tuple[FrameElement, ...]:
+    """Elemen yang masih aktif setelah skenario penghapusan.
+
+    Args:
+        model: Model bangunan.
+        removed_element_tags: Tag elemen yang dihapus.
+
+    Returns:
+        Tuple elemen aktif, urutan tetap seperti model asli.
+    """
+    return tuple(e for e in model.elements if e.tag not in removed_element_tags)
+
+
+def _active_node_tags(model: Frame2DModel, elements: tuple[FrameElement, ...]) -> set[int]:
+    """Node yang harus dibuat di OpenSees.
+
+    Node yang tidak terhubung elemen aktif DAN bukan tumpuan tidak dibuat.
+    Alasannya: node bebas tanpa elemen memiliki kekakuan nol -> matriks
+    singular. Node tumpuan tetap dibuat karena semua DOF-nya terkekang.
+
+    Args:
+        model: Model bangunan.
+        elements: Elemen aktif.
+
+    Returns:
+        Himpunan tag node yang perlu dibuat.
+    """
+    connected: set[int] = set()
+    for elem in elements:
+        connected.add(elem.node_i)
+        connected.add(elem.node_j)
+    connected.update(model.supports)
+    return connected
+
+
+def build_elastic_model(
+    ops: Any,
+    model: Frame2DModel,
+    *,
+    removed_element_tags: frozenset[int] = frozenset(),
+) -> None:
     """Bangun model elastis linier (`elasticBeamColumn`).
 
     Args:
         ops: Modul openseespy.opensees.
         model: Model bangunan.
+        removed_element_tags: Tag elemen yang tidak dibuat (skenario
+            kolom hilang). Node yang menjadi yatim (tidak terhubung elemen
+            aktif dan bukan tumpuan) juga tidak dibuat.
     """
-    _build_nodes_and_supports(ops, model)
+    active = _active_elements(model, removed_element_tags)
+    _build_nodes_and_supports(ops, model, _active_node_tags(model, active))
     ops.geomTransf("Linear", _TRANSF_TAG, -1.0, 0.0, 0.0)
 
     area = model.section.area
@@ -210,7 +257,7 @@ def build_elastic_model(ops: Any, model: Frame2DModel) -> None:
     elastic_modulus = model.material.elastic_modulus
 
     # SIGNATURE 2D: element('elasticBeamColumn', tag, i, j, A, E, Iz, transfTag)
-    for elem in model.elements:
+    for elem in active:
         ops.element(
             "elasticBeamColumn",
             int(elem.tag),
@@ -229,6 +276,8 @@ def build_plastic_hinge_model(
     yield_stress: float,
     hinge_config: PlasticHingeConfig,
     pdelta: bool = True,
+    *,
+    removed_element_tags: frozenset[int] = frozenset(),
 ) -> dict[int, ElementModelInfo]:
     """Bangun model sendi plastis (`forceBeamColumn` + `HingeRadau`).
 
@@ -250,6 +299,8 @@ def build_plastic_hinge_model(
         hinge_config: Konfigurasi sendi plastis.
         pdelta: Aktifkan transformasi P-Delta. Direkomendasikan untuk
             pushover karena efek orde kedua penting pada drift besar.
+        removed_element_tags: Tag elemen yang tidak dibuat (skenario
+            kolom hilang).
 
     Returns:
         Pemetaan element_tag -> ElementModelInfo (untuk pelaporan).
@@ -258,8 +309,9 @@ def build_plastic_hinge_model(
         model.section, model.material.elastic_modulus, yield_stress
     )
     infos = compute_element_infos(model, yield_stress, hinge_config)
+    active = _active_elements(model, removed_element_tags)
 
-    _build_nodes_and_supports(ops, model)
+    _build_nodes_and_supports(ops, model, _active_node_tags(model, active))
     # P-Delta menangkap efek orde kedua (buckling global, amplifikasi drift).
     # Referensi: konsep standar analisis orde kedua; lihat McGuire et al.
     ops.geomTransf("PDelta" if pdelta else "Linear", _TRANSF_TAG, -1.0, 0.0, 0.0)
@@ -325,7 +377,7 @@ def build_plastic_hinge_model(
         integration_by_lp[lp] = next_integration_tag
         next_integration_tag += 1
 
-    for elem in model.elements:
+    for elem in active:
         info = infos[elem.tag]
         tag = integration_by_lp[round(info.hinge_length, 9)]
         ops.element(
@@ -339,13 +391,26 @@ def build_plastic_hinge_model(
     return infos
 
 
-def _build_nodes_and_supports(ops: Any, model: Frame2DModel) -> None:
-    """Bangun domain, node, dan tumpuan (langkah bersama kedua jenis elemen)."""
+def _build_nodes_and_supports(
+    ops: Any, model: Frame2DModel, node_tags: set[int] | None = None
+) -> None:
+    """Bangun domain, node, dan tumpuan (langkah bersama kedua jenis elemen).
+
+    Args:
+        ops: Modul openseespy.opensees.
+        model: Model bangunan.
+        node_tags: Bila diberikan, hanya node dengan tag ini yang dibuat.
+            Dipakai untuk skenario penghapusan elemen agar node yatim
+            (kekakuan nol) tidak membuat matriks singular.
+    """
     ops.wipe()
     ops.model("basic", "-ndm", 2, "-ndf", 3)
-    for node in model.nodes:
+    selected = model.nodes if node_tags is None else [n for n in model.nodes if n.tag in node_tags]
+    for node in selected:
         ops.node(int(node.tag), float(node.x), float(node.y))
     for tag, restraints in model.supports.items():
+        if node_tags is not None and tag not in node_tags:
+            continue
         ops.fix(int(tag), *[1 if r else 0 for r in restraints])
 
 
@@ -355,6 +420,8 @@ def build_model_in_ops(
     nonlinear: NonlinearModel = NonlinearModel.ELASTIC,
     yield_stress: float | None = None,
     hinge_config: PlasticHingeConfig | None = None,
+    *,
+    removed_element_tags: frozenset[int] = frozenset(),
 ) -> dict[int, ElementModelInfo]:
     """Bangun model di OpenSees dengan strategi elemen yang dipilih.
 
@@ -366,6 +433,8 @@ def build_model_in_ops(
             Tidak punya nilai bawaan karena bergantung material nyata
             (aturan anti-halusinasi).
         hinge_config: Konfigurasi sendi plastis. Default PlasticHingeConfig().
+        removed_element_tags: Tag elemen yang tidak dibuat (skenario
+            kolom hilang Fase 2).
 
     Returns:
         Pemetaan element_tag -> ElementModelInfo (kosong untuk ELASTIC).
@@ -375,7 +444,7 @@ def build_model_in_ops(
             atau strategi belum didukung.
     """
     if nonlinear is NonlinearModel.ELASTIC:
-        build_elastic_model(ops, model)
+        build_elastic_model(ops, model, removed_element_tags=removed_element_tags)
         return {}
 
     if nonlinear is NonlinearModel.PLASTIC_HINGE:
@@ -388,7 +457,13 @@ def build_model_in_ops(
                 "mengetahui kapasitas momen penampang."
             )
         config = hinge_config or PlasticHingeConfig()
-        return build_plastic_hinge_model(ops, model, yield_stress, config)
+        return build_plastic_hinge_model(
+            ops,
+            model,
+            yield_stress,
+            config,
+            removed_element_tags=removed_element_tags,
+        )
 
     if nonlinear is NonlinearModel.FIBER:
         raise ModelBuildError(

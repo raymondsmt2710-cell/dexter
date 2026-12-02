@@ -17,8 +17,8 @@ mode kegagalan sebuah desain pada fase perancangan, **sebelum dibangun**.
 |------|-----|--------|
 | 0 | Setup monorepo, Docker, lint, CI, ADR, audit lisensi | ✅ SELESAI |
 | **1** | **Inti simulasi 2D: gravitasi, gempa, pushover, kurva kapasitas** | ✅ **SELESAI** |
-| 2 | Kolom hilang + deteksi keruntuhan progresif | ⏭ berikutnya |
-| **3** | **Validasi benchmark — GERBANG KERAS** | — |
+| **2** | **Kolom hilang + deteksi keruntuhan progresif** | ✅ **SELESAI** |
+| **3** | **Validasi benchmark — GERBANG KERAS** | ⏭ berikutnya |
 | 4 | Model 3D + material nonlinear (fiber, korosi, kebakaran) | — |
 | 5 | Backend FastAPI + antrian + database | — |
 | 6 | Frontend editor & viewer 3D | — |
@@ -70,9 +70,10 @@ Tanpa aktivasi: ganti `python` dengan `.\.venv\Scripts\python.exe`.
 | `mypy src` | Type check |
 | `structcollapse-doctor` | Periksa lingkungan |
 | `structcollapse-licenses` | Audit lisensi → `docs/DEPENDENCY_LICENSES.md` |
-| `structcollapse --out results` | Analisis lengkap: gravitasi + gempa + pushover |
+| `structcollapse --out results` | Analisis lengkap: gravitasi + gempa + pushover + kolom hilang |
+| `structcollapse --out results --dlf 1.5` | Sama, dengan faktor dinamis kolom hilang 1.5 |
 
-## Keluaran analisis (Fase 1)
+## Keluaran analisis (Fase 1 & 2)
 
 ```
 results/
@@ -82,8 +83,36 @@ results/
 ├── gaya_dalam_gravitasi.csv   gaya aksial + momen ujung
 ├── gaya_dalam_gempa.csv
 ├── kurva_kapasitas.csv        kurva pushover (d, V, drift, sendi plastis)
-└── laporan_pushover.txt       laporan lengkap + interpretasi + disclaimer
+├── laporan_pushover.txt       laporan pushover + interpretasi + disclaimer
+├── laporan_keruntuhan.txt     laporan skenario kolom hilang
+├── keruntuhan_ringkasan.csv   status per skenario (stabil/lokal/runtuh)
+├── keruntuhan_iterasi.csv     riwayat iterasi kegagalan
+└── keruntuhan_demand.csv      DCR setiap elemen per iterasi
 ```
+
+## Analisis kolom hilang (Fase 2)
+
+Prosedur: hapus satu kolom lantai dasar, kalikan beban gravitasi dengan
+**faktor dinamis (DLF)**, analisis ulang, hitung **DCR = M/Mp**, lalu hapus
+elemen yang gagal dan ulangi. Ini menangkap **propagasi** kegagalan.
+
+```powershell
+structcollapse --out results              # DLF default 2.0
+structcollapse --out results --dlf 1.0    # analisis statik murni (lebih optimistis)
+```
+
+Status yang mungkin:
+
+| Status | Arti |
+|--------|------|
+| `stabil` | Tidak ada elemen tambahan yang gagal |
+| `kegagalan_lokal` | Ada elemen gagal, tetapi berhenti |
+| `runtuh_progresif` | Kegagalan meluas, tidak konvergen, atau deformasi tidak fisik |
+
+**Penting:** ini analisis **statik dengan DLF**, bukan analisis dinamis.
+DCR hanya lentur. Baca [`docs/PHASE2_LIMITATIONS.md`](docs/PHASE2_LIMITATIONS.md)
+sebelum memakai hasil. Nilai DLF 2.0 dan ambang 20% **PERLU VERIFIKASI**
+terhadap GSA/UFC dan standar proyek Anda.
 
 ## Struktur proyek
 
@@ -94,12 +123,12 @@ dexter/
 │   ├── model/                # model bangunan, generator, konfigurasi nonlinear
 │   ├── loads/                # beban: gravitasi, gempa
 │   ├── engine/               # abstraksi + OpenSees + objek hasil
-│   ├── analysis/             # drift, gaya dalam, kurva kapasitas
+│   ├── analysis/             # drift, gaya dalam, kapasitas, kolom hilang
 │   ├── output/               # laporan teks & ekspor
 │   ├── tools/                # audit lisensi, doctor
 │   ├── config.py             # konfigurasi terpusat (Pydantic)
 │   └── cli/                  # antarmuka baris perintah
-├── tests/                    # pytest (213 tes)
+├── tests/                    # pytest (269 tes)
 ├── config/default.yaml       # konfigurasi operasional (BUKAN parameter teknik)
 ├── docs/
 │   ├── ARCHITECTURE.md       # arsitektur & alur data
@@ -107,8 +136,9 @@ dexter/
 │   ├── LICENSES.md           # lisensi + risiko komersial
 │   ├── DEPENDENCY_LICENSES.md# audit otomatis (dibuat oleh tools)
 │   ├── PERFORMANCE_LOG.md    # angka waktu terukur
-│   ├── PHASE1_LIMITATIONS.md # batasan yang diketahui (WAJIB DIBACA)
-│   └── adr/                  # 9 Architecture Decision Records
+│   ├── PHASE1_LIMITATIONS.md # batasan Fase 1 (WAJIB DIBACA)
+│   ├── PHASE2_LIMITATIONS.md # batasan Fase 2 (WAJIB DIBACA)
+│   └── adr/                  # 10 Architecture Decision Records
 ├── examples/                 # model contoh
 ├── Dockerfile                # ⚠ belum diuji (Docker tidak terpasang)
 └── docker-compose.yml        # ⚠ belum diuji
@@ -158,7 +188,8 @@ native Windows. Lihat [`docs/adr/0008-docker-optional.md`](docs/adr/0008-docker-
 | Berat seismik efektif | ASCE 7 §12.7.2; SNI 1726 |
 | Modulus beton | ACI 318 §19.2.2.1a; SNI 2847 |
 | Beban minimum | SNI 1727 |
-| Keruntuhan progresif | GSA *Alternate Path Analysis*; UFC 4-023-03 |
+| Keruntuhan progresif | GSA *Alternate Path Analysis*; UFC 4-023-03; Starossek (2009) |
+| Desain terhadap beban abnormal | Ellingwood & Dusenberry (2005), *Computer-Aided Civil and Infrastructure Engineering* 20(3) |
 | Latin Hypercube | McKay, Beckman & Conover (1979), *Technometrics* 21(2) |
 | Krylov-accelerated Newton | Scott & Fenves (2010), *Earthquake Eng. & Struct. Dyn.* 39(3) |
 | Sendi plastis HingeRadau | Scott & Fenves (2006), *J. Struct. Eng.* 132(2):244-252 |
