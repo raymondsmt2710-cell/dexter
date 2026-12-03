@@ -19,7 +19,8 @@ mode kegagalan sebuah desain pada fase perancangan, **sebelum dibangun**.
 | **1** | **Inti simulasi 2D: gravitasi, gempa, pushover, kurva kapasitas** | ✅ **SELESAI** |
 | **2** | **Kolom hilang + deteksi keruntuhan progresif** | ✅ **SELESAI** |
 | **3** | **Validasi benchmark — GERBANG KERAS** | ✅ **LULUS (analitik + independen)** |
-| 4 | Model 3D + material nonlinear (fiber, korosi, kebakaran) | ⏭ berikutnya |
+| **4A** | **Rangka 3D elastis (6 DOF/node) + validasi** | ✅ **SELESAI (tervalidasi)** |
+| 4B | Material nonlinear (fiber, korosi, kebakaran) | ⏭ berikutnya |
 | 5 | Backend FastAPI + antrian + database | — |
 | 6 | Frontend editor & viewer 3D | — |
 | 7 | Pembangkit skenario multi-bahaya (LHS) | — |
@@ -72,7 +73,10 @@ Tanpa aktivasi: ganti `python` dengan `.\.venv\Scripts\python.exe`.
 | `structcollapse-licenses` | Audit lisensi → `docs/DEPENDENCY_LICENSES.md` |
 | `structcollapse --out results` | Analisis lengkap: gravitasi + gempa + pushover + kolom hilang |
 | `structcollapse --out results --dlf 1.5` | Sama, dengan faktor dinamis kolom hilang 1.5 |
-| `structcollapse-validate` | Jalankan benchmark validasi → `docs/VALIDATION_REPORT.md` |
+| `structcollapse-validate` | Jalankan benchmark validasi 2D → `docs/VALIDATION_REPORT.md` |
+| `structcollapse-validate --suite 3d` | Benchmark validasi 3D → `docs/VALIDATION_3D_REPORT.md` |
+| `structcollapse-validate --suite all` | Jalankan kedua suite validasi |
+| `python examples/phase4a_3d_frame.py` | Contoh rangka 3D elastis (butuh OpenSees) |
 
 ## Keluaran analisis (Fase 1 & 2)
 
@@ -143,6 +147,30 @@ pasca-leleh, dan benchmark keruntuhan progresif. Baca
 [`docs/VALIDATION.md`](docs/VALIDATION.md) dan
 [`docs/VALIDATION_REPORT.md`](docs/VALIDATION_REPORT.md).
 
+## Validasi 3D (Fase 4A)
+
+Fase 4A menambahkan rangka 3D **elastis linier** dengan enam DOF per node
+(`UX, UY, UZ, RX, RY, RZ`). Modul 3D terpisah agar jalur 2D yang sudah
+divalidasi tidak berubah (lihat [ADR-0012](docs/adr/0012-3d-elastic-model.md)).
+
+```powershell
+python -m structcollapse.validation --suite 3d
+```
+
+| Kasus 3D | Pembanding | Toleransi |
+|----------|-----------|-----------|
+| Kantilever aksial | `PL/EA` | 1e-6 relatif |
+| Kantilever lentur X–Y | `PL³/3EIz`, `PL²/2EIz` | 1e-6 relatif |
+| Kantilever lentur X–Z | `PL³/3EIy`, `PL²/2EIy` | 1e-6 relatif |
+| Kantilever torsi | `TL/GJ` | 1e-6 relatif |
+| Portal 3D | solver referensi NumPy independen | 1e-6 relatif |
+| Ekuivalensi 2D–3D | solver referensi 2D Fase 3 | 1e-6 relatif |
+
+**Yang BELUM di Fase 4A:** fiber section, nonlinearitas, P-Delta, diafragma
+pelat, beban terbagi, kolom hilang 3D, serta perbandingan eksperimen/software
+komersial. Baca [`docs/PHASE4A_LIMITATIONS.md`](docs/PHASE4A_LIMITATIONS.md)
+dan [`docs/VALIDATION_3D_REPORT.md`](docs/VALIDATION_3D_REPORT.md).
+
 ## Struktur proyek
 
 ```
@@ -158,7 +186,7 @@ dexter/
 │   ├── tools/                # audit lisensi, doctor
 │   ├── config.py             # konfigurasi terpusat (Pydantic)
 │   └── cli/                  # antarmuka baris perintah
-├── tests/                    # pytest (298 tes)
+├── tests/                    # pytest (351 tes)
 ├── config/default.yaml       # konfigurasi operasional (BUKAN parameter teknik)
 ├── docs/
 │   ├── ARCHITECTURE.md       # arsitektur & alur data
@@ -168,9 +196,11 @@ dexter/
 │   ├── PERFORMANCE_LOG.md    # angka waktu terukur
 │   ├── PHASE1_LIMITATIONS.md # batasan Fase 1 (WAJIB DIBACA)
 │   ├── PHASE2_LIMITATIONS.md # batasan Fase 2 (WAJIB DIBACA)
+│   ├── PHASE4A_LIMITATIONS.md# batasan Fase 4A (WAJIB DIBACA)
 │   ├── VALIDATION.md         # metodologi validasi (WAJIB DIBACA)
-│   ├── VALIDATION_REPORT.md  # hasil validasi otomatis
-│   └── adr/                  # 11 Architecture Decision Records
+│   ├── VALIDATION_REPORT.md  # hasil validasi 2D otomatis
+│   ├── VALIDATION_3D_REPORT.md# hasil validasi 3D otomatis
+│   └── adr/                  # 12 Architecture Decision Records
 ├── examples/                 # model contoh
 ├── Dockerfile                # ⚠ belum diuji (Docker tidak terpasang)
 └── docker-compose.yml        # ⚠ belum diuji

@@ -5,7 +5,7 @@
 **Status keseluruhan:** ✅ LULUS
 **Kasus lulus:** 5 dari 5
 **Kasus gagal:** 0
-**Dibuat:** 2026-12-03 05:12
+**Dibuat:** 2026-12-03 09:44
 
 Dokumen ini dihasilkan otomatis oleh `python -m structcollapse.validation`. Angka di bawah berasal dari eksekusi nyata, bukan perkiraan.
 

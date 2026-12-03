@@ -17,7 +17,7 @@ publik yang tercantum di literatur terbuka, bukan salinan tabel standar:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import pi, sqrt
+from math import pi, sqrt, tanh
 from typing import Literal
 
 
@@ -73,13 +73,48 @@ class RectangularSection:
         return self.width * self.depth
 
     @property
-    def inertia(self) -> float:
-        """Momen inersia terhadap sumbu kuat lentur: I = b * h^3 / 12 (m^4).
+    def inertia_z(self) -> float:
+        """Momen inersia terhadap sumbu lokal z (sumbu kuat): b * h^3 / 12.
 
         Untuk rangka 2D dalam bidang X-Y, lentur terjadi terhadap sumbu Z
-        yang tegak lurus bidang. Inilah I yang dipakai elemen `elasticBeamColumn`.
+        yang tegak lurus bidang. Ini adalah I lama dan tetap menjadi default.
         """
         return self.width * self.depth**3 / 12.0
+
+    @property
+    def inertia_y(self) -> float:
+        """Momen inersia terhadap sumbu lokal y (sumbu lemah): h * b^3 / 12.
+
+        Dipakai elemen rangka 3D saat lentur terjadi terhadap sumbu lemah.
+        """
+        return self.depth * self.width**3 / 12.0
+
+    @property
+    def inertia(self) -> float:
+        """Alias ``inertia_z`` untuk menjaga kompatibilitas kode 2D."""
+        return self.inertia_z
+
+    @property
+    def torsion_constant(self) -> float:
+        """Konstanta torsi St. Venant untuk penampang persegi panjang (m^4).
+
+        Untuk sisi ``A >= B``:
+
+        ``J = (A B^3 / 3) * [1 - (192 B / (pi^5 A)) *
+        sum_{n odd} tanh(n pi A / (2 B)) / n^5]``
+
+        Referensi: Timoshenko & Goodier, *Theory of Elasticity*; Roark's
+        *Formulas for Stress and Strain*, tabel torsi persegi panjang.
+
+        PERLU VERIFIKASI: edisi dan notasi yang dipakai; nilai baku persegi
+        adalah ``J ~= 0.1406 s^4`` dan dipakai sebagai pemeriksaan tes.
+        """
+        a = max(self.width, self.depth)
+        b = min(self.width, self.depth)
+        series = 0.0
+        for n in range(1, 100, 2):
+            series += tanh(n * pi * a / (2.0 * b)) / n**5
+        return (a * b**3 / 3.0) * (1.0 - (192.0 * b / (pi**5 * a)) * series)
 
 
 def concrete_elastic_modulus(fc_mpa: float, unit_weight_kg_m3: float = 2320.0) -> float:
