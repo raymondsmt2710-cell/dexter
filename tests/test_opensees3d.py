@@ -61,6 +61,23 @@ def test_run_lateral_menjumlahkan_gravitasi_dan_lateral() -> None:
     assert result.uy(2) == pytest.approx(expected.uy(2), rel=1e-6)
 
 
+def test_run_lateral_tanpa_gravitasi_tidak_analisis_gravitasi() -> None:
+    lateral = {2: (0.0, P, 0.0, 0.0, 0.0, 0.0)}
+    solver = Frame3DSolver(_cantilever())
+    calls: list[str] = []
+    original = solver._analyze
+
+    def spy(label: str) -> None:
+        calls.append(label)
+        original(label)
+
+    solver._analyze = spy
+    result = solver.run_lateral({}, lateral)
+
+    assert calls == ["lateral"]
+    assert result.uy(2) == pytest.approx(P * L**3 / (3 * E * SECTION.inertia_z), rel=1e-6)
+
+
 def test_portal_3d_vs_referensi() -> None:
     model = generate_frame3d(
         Frame3DGeneratorConfig(

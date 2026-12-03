@@ -118,15 +118,22 @@ class Frame3DModel:
                         f"Elemen {elem.tag} merujuk node {tag} yang tidak ada"
                     )
 
-        # Deteksi koordinat duplikat.
-        seen: dict[tuple[float, float, float], int] = {}
+        # Deteksi koordinat duplikat dengan toleransi eksplisit. Pembulatan
+        # bisa salah di dekat batas; model 3D berukuran kecil, jadi
+        # pemeriksaan berpasangan masih murah dan jelas.
+        seen: list[Node3D] = []
         for node in self.nodes:
-            key = (round(node.x, 6), round(node.y, 6), round(node.z, 6))
-            if key in seen:
-                raise Model3DValidationError(
-                    f"Node {node.tag} dan node {seen[key]} berada di koordinat yang sama {key}"
-                )
-            seen[key] = node.tag
+            for other in seen:
+                if (
+                    abs(node.x - other.x) <= _COORD_TOL
+                    and abs(node.y - other.y) <= _COORD_TOL
+                    and abs(node.z - other.z) <= _COORD_TOL
+                ):
+                    raise Model3DValidationError(
+                        f"Node {node.tag} dan node {other.tag} berada di koordinat "
+                        f"yang sama ({node.x}, {node.y}, {node.z})"
+                    )
+            seen.append(node)
 
         # Deteksi node yatim.
         connected: set[int] = set()
@@ -147,6 +154,10 @@ class Frame3DModel:
             if len(tuple(restraints)) != DOF_PER_NODE_3D:
                 raise Model3DValidationError(
                     f"Tumpuan node {tag} harus berisi 6 nilai boolean (UX, UY, UZ, RX, RY, RZ)"
+                )
+            if not all(isinstance(value, bool) for value in restraints):
+                raise Model3DValidationError(
+                    f"Tumpuan node {tag} harus berisi nilai boolean, bukan angka lain"
                 )
             if not any(restraints):
                 raise Model3DValidationError(f"Tumpuan node {tag} tidak menahan DOF apa pun")

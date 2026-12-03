@@ -37,6 +37,39 @@ def test_tumpuan_harus_enam_nilai() -> None:
         )
 
 
+def test_tumpuan_harus_boolean() -> None:
+    with pytest.raises(Model3DValidationError, match="boolean"):
+        Frame3DModel(
+            nodes=[Node3D(1, 0, 0, 0), Node3D(2, 0, 3, 0)],
+            elements=[FrameElement(1, 1, 2, "column")],
+            material=ElasticMaterial("baja", 200e9, 0.3, 7850.0),
+            section=RectangularSection(0.3, 0.5),
+            supports={1: (1, 1, 1, 1, 1, 1)},
+        )
+
+
+def test_node_berbeda_di_bawah_toleransi_ditolak() -> None:
+    with pytest.raises(Model3DValidationError, match="koordinat yang sama"):
+        Frame3DModel(
+            nodes=[Node3D(1, 0, 0, 0), Node3D(2, 1e-10, 0, 0)],
+            elements=[FrameElement(1, 1, 2, "column")],
+            material=ElasticMaterial("baja", 200e9, 0.3, 7850.0),
+            section=RectangularSection(0.3, 0.5),
+            supports={1: (True, True, True, True, True, True)},
+        )
+
+
+def test_node_berbeda_di_atas_toleransi_diterima() -> None:
+    model = Frame3DModel(
+        nodes=[Node3D(1, 0, 0, 0), Node3D(2, 1e-8, 0, 0)],
+        elements=[FrameElement(1, 1, 2, "column")],
+        material=ElasticMaterial("baja", 200e9, 0.3, 7850.0),
+        section=RectangularSection(0.3, 0.5),
+        supports={1: (True, True, True, True, True, True)},
+    )
+    assert model.get_node(2).x == pytest.approx(1e-8)
+
+
 def test_node_duplikat_ditolak() -> None:
     with pytest.raises(Model3DValidationError, match="koordinat yang sama"):
         Frame3DModel(

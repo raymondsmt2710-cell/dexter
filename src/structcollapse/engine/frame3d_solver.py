@@ -180,11 +180,16 @@ class Frame3DSolver:
         self._build()
         if gravity_loads:
             self._apply_pattern(gravity_loads, pattern_tag=1, time_series_tag=1)
-        self._configure_linear_analysis()
-        self._analyze("gravitasi")
+            self._configure_linear_analysis()
+            self._analyze("gravitasi")
 
-        # Bekukan beban gravitasi pada level saat ini sebelum menambah lateral.
-        self._ops.loadConst("-time", 0.0)
+            # Bekukan beban gravitasi pada level saat ini sebelum menambah lateral.
+            self._ops.loadConst("-time", 0.0)
+        else:
+            # Tanpa gravitasi, tidak perlu analisis kosong; langsung siapkan
+            # analisis untuk pola lateral.
+            self._configure_linear_analysis()
+
         self._apply_pattern(lateral_loads, pattern_tag=2, time_series_tag=2)
         self._analyze("lateral")
 
