@@ -44,6 +44,15 @@ dev = [
     "ruff>=0.4",            # MIT
     "mypy>=1.8",            # MIT
     "pip-licenses>=4.3",    # MIT
+    "httpx2>=2.0",          # BSD-3-Clause - TestClient FastAPI/Starlette modern
+]
+
+# ---------------------------------------------------------------------------
+# WEB: backend GUI vertical slice (Fase 5A). Tanpa database/antrian.
+# ---------------------------------------------------------------------------
+web = [
+    "fastapi>=0.110",       # MIT
+    "uvicorn[standard]>=0.27",  # BSD-3-Clause
 ]
 
 # ---------------------------------------------------------------------------
@@ -87,6 +96,7 @@ structcollapse = "structcollapse.cli.main:main"
 structcollapse-licenses = "structcollapse.tools.licenses:main"
 structcollapse-doctor = "structcollapse.tools.doctor:main"
 structcollapse-validate = "structcollapse.validation.__main__:main"
+structcollapse-api = "structcollapse.api.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
