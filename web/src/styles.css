@@ -85,6 +85,17 @@ button:focus-visible {
   outline-offset: 1px;
 }
 
+.field-invalid input {
+  border-color: var(--danger);
+}
+
+.field-error {
+  color: #fca5a5;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
 .app-shell {
   width: min(1440px, calc(100% - 2rem));
   margin: 0 auto;

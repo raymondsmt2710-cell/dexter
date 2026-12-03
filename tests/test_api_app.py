@@ -1,9 +1,11 @@
 """Tes endpoint FastAPI GUI."""
 
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
-from structcollapse.api.app import app
+from structcollapse.api.app import app, create_app
 from structcollapse.engine.opensees_bridge import is_solver_available
 
 client = TestClient(app)
@@ -43,3 +45,20 @@ def test_solver_tidak_ada_503(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(api_app, "is_solver_available", lambda: False)
     response = client.post("/api/analyze", json=client.get("/api/demo").json())
     assert response.status_code == 503
+
+
+def test_static_root_bila_dist_ada(tmp_path: Path) -> None:
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<html>GUI uji</html>", encoding="utf-8")
+
+    static_client = TestClient(create_app(web_dist=dist))
+    response = static_client.get("/")
+
+    assert response.status_code == 200
+    assert "GUI uji" in response.text
+
+
+def test_static_root_404_tanpa_dist(tmp_path: Path) -> None:
+    static_client = TestClient(create_app(web_dist=tmp_path / "tidak-ada"))
+    assert static_client.get("/").status_code == 404

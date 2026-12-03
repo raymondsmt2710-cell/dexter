@@ -25,12 +25,17 @@ from structcollapse.model.frame3d import Model3DValidationError
 _WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
 
 
-def create_app() -> FastAPI:
+def create_app(web_dist: Path | None = None) -> FastAPI:
     """Buat instance FastAPI beserta seluruh route dan static serving.
+
+    Args:
+        web_dist: Folder build frontend. ``None`` memakai ``web/dist`` bawaan;
+            path yang tidak ada berarti UI tidak dipasang.
 
     Returns:
         Aplikasi FastAPI siap dijalankan oleh uvicorn atau TestClient.
     """
+    dist = _WEB_DIST if web_dist is None else web_dist
     app = FastAPI(
         title="StructCollapse AI API",
         version=__version__,
@@ -94,8 +99,8 @@ def create_app() -> FastAPI:
                 detail=f"Model atau beban tidak dapat dianalisis: {exc}",
             ) from exc
 
-    if _WEB_DIST.is_dir():
-        app.mount("/", StaticFiles(directory=_WEB_DIST, html=True), name="web")
+    if dist.is_dir():
+        app.mount("/", StaticFiles(directory=dist, html=True), name="web")
 
     return app
 

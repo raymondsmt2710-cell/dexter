@@ -1,3 +1,7 @@
+import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent } from "react";
+
+import { parseNumericInput } from "../numeric";
 import type {
   AnalyzeRequest,
   FrameConfigIn,
@@ -16,13 +20,81 @@ interface ControlPanelProps {
   onToggleDeformed: (show: boolean) => void;
 }
 
-function toNumber(value: string): number {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : 0;
+interface NumericFieldProps {
+  label: string;
+  value: number;
+  onCommit: (value: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  className?: string;
 }
 
-function toInteger(value: string): number {
-  return Math.round(toNumber(value));
+function NumericField({
+  label,
+  value,
+  onCommit,
+  min,
+  max,
+  step = 0.1,
+  className,
+}: NumericFieldProps) {
+  const [raw, setRaw] = useState(() => String(value));
+  const [invalid, setInvalid] = useState(false);
+  const focusedRef = useRef(false);
+
+  useEffect(() => {
+    if (!focusedRef.current) {
+      setRaw(String(value));
+      setInvalid(false);
+    }
+  }, [value]);
+
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const next = event.target.value;
+    setRaw(next);
+    const result = parseNumericInput(next, min, max);
+    setInvalid(!result.valid);
+    if (result.valid && result.value !== null) {
+      onCommit(result.value);
+    }
+  };
+
+  const handleBlur = () => {
+    focusedRef.current = false;
+    // Tampilkan nilai yang benar-benar tersimpan, termasuk hasil pembulatan
+    // atau nilai valid terakhir bila input sebelumnya tidak valid.
+    setRaw(String(value));
+    setInvalid(false);
+  };
+
+  const classes = [className, invalid ? "field-invalid" : ""]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <label className={classes}>
+      <span>{label}</span>
+      <input
+        type="number"
+        min={min}
+        max={max}
+        step={step}
+        value={raw}
+        aria-invalid={invalid}
+        onFocus={() => {
+          focusedRef.current = true;
+        }}
+        onChange={handleChange}
+        onBlur={handleBlur}
+      />
+      {invalid && (
+        <small className="field-error">
+          Masukkan angka valid sesuai rentang.
+        </small>
+      )}
+    </label>
+  );
 }
 
 export default function ControlPanel({
@@ -57,88 +129,62 @@ export default function ControlPanel({
       <fieldset className="control-group">
         <legend>Geometri</legend>
         <div className="control-grid">
-          <label>
-            <span>Bentang X</span>
-            <input
-              type="number"
-              min={1}
-              max={10}
-              step={1}
-              value={request.config.n_bays_x}
-              onChange={(event) =>
-                updateConfig({ n_bays_x: toInteger(event.target.value) })
-              }
-            />
-          </label>
-          <label>
-            <span>Bentang Z</span>
-            <input
-              type="number"
-              min={1}
-              max={10}
-              step={1}
-              value={request.config.n_bays_z}
-              onChange={(event) =>
-                updateConfig({ n_bays_z: toInteger(event.target.value) })
-              }
-            />
-          </label>
-          <label>
-            <span>Lantai</span>
-            <input
-              type="number"
-              min={1}
-              max={10}
-              step={1}
-              value={request.config.n_stories}
-              onChange={(event) =>
-                updateConfig({ n_stories: toInteger(event.target.value) })
-              }
-            />
-          </label>
-          <label>
-            <span>Lebar X (m)</span>
-            <input
-              type="number"
-              min={0.1}
-              step={0.1}
-              value={request.config.bay_width_x}
-              onChange={(event) =>
-                updateConfig({ bay_width_x: toNumber(event.target.value) })
-              }
-            />
-          </label>
-          <label>
-            <span>Lebar Z (m)</span>
-            <input
-              type="number"
-              min={0.1}
-              step={0.1}
-              value={request.config.bay_width_z}
-              onChange={(event) =>
-                updateConfig({ bay_width_z: toNumber(event.target.value) })
-              }
-            />
-          </label>
-          <label>
-            <span>Tinggi lantai (m)</span>
-            <input
-              type="number"
-              min={0.1}
-              step={0.1}
-              value={request.config.story_height}
-              onChange={(event) =>
-                updateConfig({ story_height: toNumber(event.target.value) })
-              }
-            />
-          </label>
+          <NumericField
+            label="Bentang X"
+            value={request.config.n_bays_x}
+            min={1}
+            max={10}
+            step={1}
+            onCommit={(value) => updateConfig({ n_bays_x: Math.round(value) })}
+          />
+          <NumericField
+            label="Bentang Z"
+            value={request.config.n_bays_z}
+            min={1}
+            max={10}
+            step={1}
+            onCommit={(value) => updateConfig({ n_bays_z: Math.round(value) })}
+          />
+          <NumericField
+            label="Lantai"
+            value={request.config.n_stories}
+            min={1}
+            max={10}
+            step={1}
+            onCommit={(value) => updateConfig({ n_stories: Math.round(value) })}
+          />
+          <NumericField
+            label="Lebar X (m)"
+            value={request.config.bay_width_x}
+            min={0.1}
+            max={100}
+            step={0.1}
+            onCommit={(value) => updateConfig({ bay_width_x: value })}
+          />
+          <NumericField
+            label="Lebar Z (m)"
+            value={request.config.bay_width_z}
+            min={0.1}
+            max={100}
+            step={0.1}
+            onCommit={(value) => updateConfig({ bay_width_z: value })}
+          />
+          <NumericField
+            label="Tinggi lantai (m)"
+            value={request.config.story_height}
+            min={0.1}
+            max={20}
+            step={0.1}
+            onCommit={(value) => updateConfig({ story_height: value })}
+          />
           <label className="control-span">
             <span>Tumpuan</span>
             <select
               value={request.config.support_type}
               onChange={(event) =>
                 updateConfig({
-                  support_type: event.target.value === "pinned" ? "pinned" : "fixed",
+                  support_type:
+                    event.target.value === "pinned" ? "pinned" : "fixed",
                 })
               }
             >
@@ -152,101 +198,71 @@ export default function ControlPanel({
       <fieldset className="control-group">
         <legend>Penampang &amp; material</legend>
         <div className="control-grid">
-          <label>
-            <span>Lebar b (m)</span>
-            <input
-              type="number"
-              min={0.01}
-              step={0.01}
-              value={request.section.width}
-              onChange={(event) =>
-                updateSection({ width: toNumber(event.target.value) })
-              }
-            />
-          </label>
-          <label>
-            <span>Tinggi h (m)</span>
-            <input
-              type="number"
-              min={0.01}
-              step={0.01}
-              value={request.section.depth}
-              onChange={(event) =>
-                updateSection({ depth: toNumber(event.target.value) })
-              }
-            />
-          </label>
-          <label>
-            <span>E (GPa)</span>
-            <input
-              type="number"
-              min={0.1}
-              step={1}
-              value={request.material.elastic_modulus / 1e9}
-              onChange={(event) =>
-                updateMaterial({
-                  elastic_modulus: toNumber(event.target.value) * 1e9,
-                })
-              }
-            />
-          </label>
-          <label>
-            <span>Poisson ν</span>
-            <input
-              type="number"
-              min={-0.99}
-              max={0.49}
-              step={0.01}
-              value={request.material.poisson_ratio}
-              onChange={(event) =>
-                updateMaterial({ poisson_ratio: toNumber(event.target.value) })
-              }
-            />
-          </label>
-          <label className="control-span">
-            <span>Massa jenis ρ (kg/m³)</span>
-            <input
-              type="number"
-              min={1}
-              step={10}
-              value={request.material.density}
-              onChange={(event) =>
-                updateMaterial({ density: toNumber(event.target.value) })
-              }
-            />
-          </label>
+          <NumericField
+            label="Lebar b (m)"
+            value={request.section.width}
+            min={0.01}
+            max={10}
+            step={0.01}
+            onCommit={(value) => updateSection({ width: value })}
+          />
+          <NumericField
+            label="Tinggi h (m)"
+            value={request.section.depth}
+            min={0.01}
+            max={10}
+            step={0.01}
+            onCommit={(value) => updateSection({ depth: value })}
+          />
+          <NumericField
+            label="E (GPa)"
+            value={request.material.elastic_modulus / 1e9}
+            min={0.1}
+            step={1}
+            onCommit={(value) =>
+              updateMaterial({ elastic_modulus: value * 1e9 })
+            }
+          />
+          <NumericField
+            label="Poisson ν"
+            value={request.material.poisson_ratio}
+            min={-0.99}
+            max={0.49}
+            step={0.01}
+            onCommit={(value) => updateMaterial({ poisson_ratio: value })}
+          />
+          <NumericField
+            label="Massa jenis ρ (kg/m³)"
+            value={request.material.density}
+            min={1}
+            step={10}
+            className="control-span"
+            onCommit={(value) => updateMaterial({ density: value })}
+          />
         </div>
       </fieldset>
 
       <fieldset className="control-group">
         <legend>Beban</legend>
         <div className="control-grid">
-          <label className="control-span">
-            <span>Gravitasi per node lantai (kN)</span>
-            <input
-              type="number"
-              min={0}
-              step={1}
-              value={request.loads.gravity_per_floor_node / 1000}
-              onChange={(event) =>
-                updateLoads({
-                  gravity_per_floor_node: toNumber(event.target.value) * 1000,
-                })
-              }
-            />
-          </label>
-          <label className="control-span">
-            <span>Lateral di atap (kN)</span>
-            <input
-              type="number"
-              min={0}
-              step={1}
-              value={request.loads.lateral_top / 1000}
-              onChange={(event) =>
-                updateLoads({ lateral_top: toNumber(event.target.value) * 1000 })
-              }
-            />
-          </label>
+          <NumericField
+            label="Gravitasi per node lantai (kN)"
+            value={request.loads.gravity_per_floor_node / 1000}
+            min={0}
+            step={1}
+            className="control-span"
+            onCommit={(value) =>
+              updateLoads({ gravity_per_floor_node: value * 1000 })
+            }
+          />
+          <NumericField
+            label="Lateral di atap (kN)"
+            value={request.loads.lateral_top / 1000}
+            min={0}
+            step={1}
+            className="control-span"
+            onCommit={(value) => updateLoads({ lateral_top: value * 1000 })}
+          />
           <label className="control-span">
             <span>Arah lateral</span>
             <select

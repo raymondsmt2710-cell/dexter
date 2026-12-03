@@ -23,3 +23,13 @@ def test_lateral_arah_z() -> None:
     req.loads.lateral_direction = "Z"
     out = analyze_request(req)
     assert out.summary.total_fz == pytest.approx(-15_000.0, rel=1e-6)
+
+
+def test_tumpuan_pinned_dan_ringkasan_geometri() -> None:
+    req = demo_request()
+    req.config.support_type = "pinned"
+    out = analyze_request(req)
+    assert out.summary.story_count == 2
+    assert out.summary.height == pytest.approx(7.0)
+    assert len(out.reactions) == 6
+    assert out.summary.total_fy == pytest.approx(240_000.0, rel=1e-6)
