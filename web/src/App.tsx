@@ -7,10 +7,10 @@ import ResultsPanel from "./components/ResultsPanel";
 import type { AnalysisOut, AnalyzeRequest, HealthOut } from "./types";
 
 const FALLBACK_DISCLAIMER =
-  "StructCollapse AI adalah alat bantu analisis awal untuk edukasi dan " +
-  "penelitian. Hasil simulasi TIDAK menggantikan analisis oleh insinyur " +
-  "sipil struktural bersertifikat. Jangan gunakan hasil ini sebagai satu-" +
-  "satunya dasar keputusan desain atau keselamatan bangunan.";
+  "Alat bantu analisis awal. Tidak menggantikan perhitungan dan pengesahan " +
+  "insinyur sipil bersertifikat. StructCollapse AI ditujukan untuk edukasi " +
+  "dan penelitian; jangan gunakan hasil ini sebagai satu-satunya dasar " +
+  "keputusan desain atau keselamatan bangunan.";
 
 function toMessage(error: unknown): string {
   if (error instanceof Error) {

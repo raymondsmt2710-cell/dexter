@@ -25,6 +25,13 @@ def test_lateral_arah_z() -> None:
     assert out.summary.total_fz == pytest.approx(-15_000.0, rel=1e-6)
 
 
+def test_disclaimer_memuat_kalimat_wajib() -> None:
+    assert DISCLAIMER_ID.startswith(
+        "Alat bantu analisis awal. Tidak menggantikan perhitungan dan "
+        "pengesahan insinyur sipil bersertifikat."
+    )
+
+
 def test_tumpuan_pinned_dan_ringkasan_geometri() -> None:
     req = demo_request()
     req.config.support_type = "pinned"
