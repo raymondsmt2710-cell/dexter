@@ -21,8 +21,10 @@ mode kegagalan sebuah desain pada fase perancangan, **sebelum dibangun**.
 | **3** | **Validasi benchmark — GERBANG KERAS** | ✅ **LULUS (analitik + independen)** |
 | **4A** | **Rangka 3D elastis (6 DOF/node) + validasi** | ✅ **SELESAI (tervalidasi)** |
 | 4B | Material nonlinear (fiber, korosi, kebakaran) | ⏭ berikutnya |
-| 5 | Backend FastAPI + antrian + database | — |
-| 6 | Frontend editor & viewer 3D | — |
+| **5A** | **Backend FastAPI: health/demo/analyze** | ✅ **SELESAI (vertical slice)** |
+| 5B | Antrian + database + progres WebSocket | — |
+| **6A** | **Frontend viewer 3D + panel hasil** | ✅ **SELESAI (vertical slice)** |
+| 6B | Editor penuh + simpan model | — |
 | 7 | Pembangkit skenario multi-bahaya (LHS) | — |
 | 8 | Analisis probabilistik (fragility, robustness) | — |
 | 9 | Cek awal terhadap SNI 1726/1727/2847 | — |
@@ -35,12 +37,16 @@ mode kegagalan sebuah desain pada fase perancangan, **sebelum dibangun**.
 
 Rencana waktu lengkap: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
+Catatan: 5A/6A adalah **vertical slice antarmuka** yang sengaja mendahului 4B.
+Fisika nonlinear (4B) tetap fase berikutnya; GUI saat ini hanya memakai solver
+3D elastis yang sudah tervalidasi.
+
 ## Mulai cepat (Windows / PowerShell)
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -e ".[solver,dev]"
+pip install -e ".[solver,web,dev]"
 
 # Periksa lingkungan
 structcollapse-doctor
@@ -50,6 +56,14 @@ python -m pytest
 
 # Audit lisensi dependensi
 structcollapse-licenses
+
+# Bangun frontend sekali, lalu jalankan GUI
+cd web
+npm install
+npm run build
+cd ..
+structcollapse-api
+# buka http://127.0.0.1:8000
 ```
 
 Bila PowerShell menolak aktivasi venv:
@@ -77,6 +91,9 @@ Tanpa aktivasi: ganti `python` dengan `.\.venv\Scripts\python.exe`.
 | `structcollapse-validate --suite 3d` | Benchmark validasi 3D → `docs/VALIDATION_3D_REPORT.md` |
 | `structcollapse-validate --suite all` | Jalankan kedua suite validasi |
 | `python examples/phase4a_3d_frame.py` | Contoh rangka 3D elastis (butuh OpenSees) |
+| `structcollapse-api` | Jalankan GUI + API di `http://127.0.0.1:8000` |
+| `cd web; npm run build` | Bangun frontend ke `web/dist` |
+| `cd web; npm run dev` | Mode pengembangan frontend (port 5173, proxy `/api`) |
 
 ## Keluaran analisis (Fase 1 & 2)
 
@@ -171,6 +188,41 @@ pelat, beban terbagi, kolom hilang 3D, serta perbandingan eksperimen/software
 komersial. Baca [`docs/PHASE4A_LIMITATIONS.md`](docs/PHASE4A_LIMITATIONS.md)
 dan [`docs/VALIDATION_3D_REPORT.md`](docs/VALIDATION_3D_REPORT.md).
 
+## GUI vertical slice (Fase 5A/6A)
+
+GUI pertama menjalankan satu perjalanan ujung-ke-ujung: model contoh →
+analisis elastis 3D → viewer deformasi → ringkasan perpindahan/reaksi.
+
+```powershell
+pip install -e ".[solver,web,dev]"
+cd web
+npm install
+npm run build
+cd ..
+structcollapse-api
+# buka http://127.0.0.1:8000
+```
+
+Endpoint:
+
+| Endpoint | Fungsi |
+|----------|--------|
+| `GET /api/health` | Status API + ketersediaan OpenSeesPy |
+| `GET /api/demo` | Request contoh 2×1 bentang, 2 lantai |
+| `POST /api/analyze` | Analisis elastis linier 3D + JSON hasil |
+
+Catatan penting:
+
+- FastAPI menyajikan `web/dist` bila ada. Tanpa build frontend, endpoint
+  `/api/*` tetap berjalan tetapi UI belum tersedia.
+- Tanpa OpenSeesPy, `/api/analyze` mengembalikan **503** dengan pesan
+  instalasi; API tetap start.
+- Viewer menampilkan bentuk terdeformasi dengan faktor skala otomatis.
+  Faktor itu alat bantu visual, bukan deformasi sebenarnya.
+- Ini **bukan** analisis nonlinear, P-Delta, diafragma pelat, kolom hilang 3D,
+  atau prediksi AI. Baca
+  [`docs/PHASE5_6_LIMITATIONS.md`](docs/PHASE5_6_LIMITATIONS.md).
+
 ## Struktur proyek
 
 ```
@@ -184,9 +236,13 @@ dexter/
 │   ├── output/               # laporan teks & ekspor
 │   ├── validation/           # solver referensi, benchmark, laporan validasi
 │   ├── tools/                # audit lisensi, doctor
+│   ├── api/                  # FastAPI: skema, service, endpoint, runner
 │   ├── config.py             # konfigurasi terpusat (Pydantic)
 │   └── cli/                  # antarmuka baris perintah
-├── tests/                    # pytest (351 tes)
+├── web/                      # Vite + React + TypeScript + Three.js
+│   ├── src/components/       # viewer, panel kontrol, panel hasil
+│   └── dist/                 # hasil build (tidak di-commit)
+├── tests/                    # pytest (365 tes)
 ├── config/default.yaml       # konfigurasi operasional (BUKAN parameter teknik)
 ├── docs/
 │   ├── ARCHITECTURE.md       # arsitektur & alur data
@@ -197,10 +253,11 @@ dexter/
 │   ├── PHASE1_LIMITATIONS.md # batasan Fase 1 (WAJIB DIBACA)
 │   ├── PHASE2_LIMITATIONS.md # batasan Fase 2 (WAJIB DIBACA)
 │   ├── PHASE4A_LIMITATIONS.md# batasan Fase 4A (WAJIB DIBACA)
+│   ├── PHASE5_6_LIMITATIONS.md# batasan GUI Fase 5A/6A (WAJIB DIBACA)
 │   ├── VALIDATION.md         # metodologi validasi (WAJIB DIBACA)
 │   ├── VALIDATION_REPORT.md  # hasil validasi 2D otomatis
 │   ├── VALIDATION_3D_REPORT.md# hasil validasi 3D otomatis
-│   └── adr/                  # 12 Architecture Decision Records
+│   └── adr/                  # 13 Architecture Decision Records
 ├── examples/                 # model contoh
 ├── Dockerfile                # ⚠ belum diuji (Docker tidak terpasang)
 └── docker-compose.yml        # ⚠ belum diuji

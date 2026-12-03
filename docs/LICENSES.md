@@ -20,6 +20,7 @@
 | ruff | 0+ | MIT | ✅ |
 | mypy | 0+ | MIT | ✅ |
 | pip-licenses | 0+ | MIT | ✅ |
+| httpx2 | 5A+ | BSD-3-Clause | ✅ |
 | **OpenSeesPy / OpenSees** | **1+** | **UC Berkeley (non-OSI, non-komersial)** | ⚠️ **TIDAK** tanpa izin |
 | FastAPI | 5+ | MIT | ✅ |
 | Uvicorn | 5+ | BSD-3-Clause | ✅ |
@@ -30,7 +31,11 @@
 | Redis (klien) | 5+ | MIT | ✅ |
 | websockets | 5+ | BSD-3-Clause | ✅ |
 | React | 6+ | MIT | ✅ |
+| React DOM | 6+ | MIT | ✅ |
 | Three.js | 6+ | MIT | ✅ |
+| Vite | 6+ | MIT | ✅ |
+| TypeScript | 6+ | Apache-2.0 | ✅ |
+| @types/react, @types/react-dom, @types/three | 6+ | MIT | ✅ |
 | scikit-learn | 10+ | BSD-3-Clause | ✅ |
 | PyTorch | 10+ | BSD-3-Clause | ✅ |
 | Optuna | 10+ | MIT | ✅ |
@@ -122,6 +127,9 @@ kewajiban utama: **menyertakan notice hak cipta** pada distribusi Anda.
    komponen non-OSI.
 4. Tandai bagian kode yang berasal dari pihak ketiga (tidak ada saat ini —
    seluruh kode proyek ditulis sendiri).
+5. Untuk frontend, periksa juga lisensi transitif di `web/package-lock.json`.
+   Audit otomatis Python belum mencakup paket npm; jalankan `npm ls --all`
+   dan periksa teks lisensi sebelum distribusi.
 
 ## 6. Keputusan lisensi proyek ini
 

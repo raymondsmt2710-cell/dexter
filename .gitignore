@@ -26,6 +26,9 @@ web/.vite/
 .env.*
 !.env.example
 
+# Scratch workspace agen/superpowers (tidak dipakai runtime)
+.superpowers/
+
 # Editor
 .vscode/
 .idea/
