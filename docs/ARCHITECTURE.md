@@ -92,7 +92,8 @@ Lihat [ADR-0004](adr/0004-config-and-validation.md).
 | 1 | core, model, loads, engine, analysis (2D) | domain + mesin |
 | 2 | analysis (keruntuhan), engine (remove element) | analisis (✅) |
 | 3 | validation/ (solver referensi, benchmark), docs/VALIDATION_REPORT.md | verifikasi (✅) |
-| 4 | core (material nonlinear), model (3D) | domain |
+| 4A | core/geometry3d, model/frame3d, engine/frame3d_solver (elastis) | domain + mesin (✅) |
+| 4B | core (material nonlinear/fiber), analisis 3D nonlinear | domain |
 | 5 | api/, services/, db/ | antarmuka + infra |
 | 6 | web/ (React + Three.js) | antarmuka |
 | 7 | scenarios/ | orkestrasi |
@@ -127,6 +128,37 @@ gerbang CI.
 
 Lihat [ADR-0011](adr/0011-validation-strategy.md) dan
 [VALIDATION.md](VALIDATION.md).
+
+### Modul 3D terpisah (Fase 4A)
+
+Rangka 3D sengaja **tidak** dibuat dengan merefaktor kode 2D. Modul 3D
+berdiri sendiri agar jalur 2D yang sudah divalidasi tetap utuh
+([ADR-0012](adr/0012-3d-elastic-model.md)).
+
+```
+core/geometry3d.py          Node3D, sumbu lokal, transformasi 3D
+model/frame3d.py            Frame3DModel + validasi 6 DOF
+model/generator3d.py        generator grid 3D deterministik
+engine/opensees_bridge3d.py pembangunan model OpenSees 3D
+engine/frame3d_solver.py    solver elastis 3D
+engine/results3d.py         Frame3DResult (6-tuple / 12-tuple)
+validation/reference3d.py   solver referensi direct stiffness 3D
+validation/benchmarks3d.py  enam kasus validasi 3D
+validation/runner3d.py      runner + penilaian selisih
+validation/report3d.py      laporan Markdown 3D
+```
+
+**Aturan ketergantungan:**
+
+```
+3D boleh mengimpor core/model/engine yang sudah ada.
+2D TIDAK boleh mengimpor modul 3D.
+engine tidak boleh mengimpor validation.
+```
+
+Konsekuensi: `--suite 2d` dan `--suite 3d` dijalankan terpisah; keduanya
+harus lulus di CI. Fase 4A hanya elastis linier; fiber, P-Delta, diafragma,
+dan kolom hilang 3D belum ada.
 
 ## 7. Alur eksekusi satu skenario (target Fase 7)
 

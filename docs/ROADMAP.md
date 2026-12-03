@@ -1,8 +1,8 @@
 # Roadmap StructCollapse AI
 
-Status: **Fase 0 selesai**. Rencana di bawah adalah **usulan**, menunggu
-konfirmasi pemilik proyek (terutama tujuan: tugas akhir / penelitian /
-produk, dan target waktu).
+Status: **Fase 0–3 dan Fase 4A selesai**. Rencana di bawah adalah **usulan**,
+menunggu konfirmasi pemilik proyek (terutama tujuan: tugas akhir /
+penelitian / produk, dan target waktu).
 
 ## Asumsi roadmap
 
@@ -20,7 +20,8 @@ produk, dan target waktu).
 | 2–3 | 1 ✅ | Pushover 2D; kurva kapasitas cocok hand-calc; drift & gaya dalam |
 | 4–5 | 2 ✅ | Urutan kegagalan + DCR + luas keruntuhan keluar & teruji |
 | 6 | **3 GATE** ✅ | Selisih vs benchmark < ambang, **terdokumentasi jujur** (analitik + independen; eksperimen belum) |
-| 7–8 | 4 | 3D + fiber section; kurva M–φ cocok teoritis |
+| 7 | **4A** ✅ | Rangka 3D elastis 6 DOF; validasi analitik + solver independen lulus |
+| 8 | 4B | Fiber section 3D; kurva M–φ cocok teoritis |
 | 9–10 | 5 | API + antrian + DB; jalankan skenario via HTTP dengan progres |
 | 11 | 6 | Viewer deformasi 3D di browser |
 | 12–13 | 7–8 | LHS + kurva kerapuhan + indeks ketahanan |
