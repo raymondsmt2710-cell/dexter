@@ -1,7 +1,7 @@
 # Roadmap StructCollapse AI
 
-Status: **Fase 0–3 dan Fase 4A selesai**. Rencana di bawah adalah **usulan**,
-menunggu konfirmasi pemilik proyek (terutama tujuan: tugas akhir /
+Status: **Fase 0–3, 4A, 5A, dan 6A selesai**. Rencana di bawah adalah
+**usulan**, menunggu konfirmasi pemilik proyek (terutama tujuan: tugas akhir /
 penelitian / produk, dan target waktu).
 
 ## Asumsi roadmap
@@ -22,8 +22,10 @@ penelitian / produk, dan target waktu).
 | 6 | **3 GATE** ✅ | Selisih vs benchmark < ambang, **terdokumentasi jujur** (analitik + independen; eksperimen belum) |
 | 7 | **4A** ✅ | Rangka 3D elastis 6 DOF; validasi analitik + solver independen lulus |
 | 8 | 4B | Fiber section 3D; kurva M–φ cocok teoritis |
-| 9–10 | 5 | API + antrian + DB; jalankan skenario via HTTP dengan progres |
-| 11 | 6 | Viewer deformasi 3D di browser |
+| 9–10 | **5A** ✅ | FastAPI health/demo/analyze + GUI satu perintah |
+| 9–10 | 5B | Antrian + DB + progres WebSocket |
+| 11 | **6A** ✅ | Viewer deformasi 3D + panel hasil di browser |
+| 11 | 6B | Editor node/element penuh + simpan/muat model |
 | 12–13 | 7–8 | LHS + kurva kerapuhan + indeks ketahanan |
 | 13–14 | 9 | Cek awal SNI, tiap rule bertanda pasal |
 | 15–16 | 13 | Laporan PDF Indonesia dengan guardrail LLM |

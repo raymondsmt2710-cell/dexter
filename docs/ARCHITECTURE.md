@@ -34,7 +34,7 @@ kegagalan, dan rekomendasi perkuatan dalam bahasa Indonesia.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  Antarmuka    cli/  (Fase 6: web/)  (Fase 5: api/)              │
+│  Antarmuka    cli/  api/ (Fase 5A)  web/ (Fase 6A)              │
 ├─────────────────────────────────────────────────────────────────┤
 │  Orkestrasi   scenarios/ (Fase 7)   reporting/ (Fase 13)        │
 ├─────────────────────────────────────────────────────────────────┤
@@ -94,8 +94,10 @@ Lihat [ADR-0004](adr/0004-config-and-validation.md).
 | 3 | validation/ (solver referensi, benchmark), docs/VALIDATION_REPORT.md | verifikasi (✅) |
 | 4A | core/geometry3d, model/frame3d, engine/frame3d_solver (elastis) | domain + mesin (✅) |
 | 4B | core (material nonlinear/fiber), analisis 3D nonlinear | domain |
-| 5 | api/, services/, db/ | antarmuka + infra |
-| 6 | web/ (React + Three.js) | antarmuka |
+| 5A | api/ (FastAPI health/demo/analyze) | antarmuka (✅) |
+| 5B | services/, db/, antrian, progres | infra |
+| 6A | web/ (React + Three.js viewer) | antarmuka (✅) |
+| 6B | editor penuh, simpan/muat model | antarmuka |
 | 7 | scenarios/ | orkestrasi |
 | 8 | analysis/fragility.py | analisis |
 | 9 | standards/ (SNI) | domain |
@@ -159,6 +161,50 @@ engine tidak boleh mengimpor validation.
 Konsekuensi: `--suite 2d` dan `--suite 3d` dijalankan terpisah; keduanya
 harus lulus di CI. Fase 4A hanya elastis linier; fiber, P-Delta, diafragma,
 dan kolom hilang 3D belum ada.
+
+### GUI vertical slice (Fase 5A/6A)
+
+Slice pertama menghubungkan solver 3D yang sudah tervalidasi ke browser tanpa
+mengubah jalur fisika:
+
+```text
+web/ (Vite + React + TypeScript)
+  ControlPanel   form parameter grid
+  FrameViewer    Three.js: garis rangka + deformasi
+  ResultsPanel   ringkasan perpindahan/reaksi + disclaimer
+        │ HTTP JSON
+        ▼
+src/structcollapse/api/
+  schemas.py     kontrak Pydantic request/response
+  service.py     generate_frame3d → Frame3DSolver → serialisasi
+  app.py         endpoint + static serving web/dist
+  __main__.py    runner uvicorn (structcollapse-api)
+        │
+        ▼
+model/generator3d.py → engine/frame3d_solver.py → OpenSeesPy
+```
+
+**Aturan ketergantungan:**
+
+```text
+api boleh mengimpor model/engine/core.
+engine dan model TIDAK boleh mengimpor api.
+web hanya bicara JSON; tidak tahu OpenSees.
+```
+
+**Kontrak endpoint:**
+
+| Endpoint | Isi |
+|----------|-----|
+| `GET /api/health` | `status`, `solver_available`, `version` |
+| `GET /api/demo` | request contoh bertanda `PERLU VERIFIKASI` |
+| `POST /api/analyze` | geometri, perpindahan, reaksi, ringkasan, disclaimer |
+
+Bila `web/dist` ada, FastAPI memasangnya di `/` setelah route API. Bila tidak,
+API tetap berjalan dan UI hanya tersedia setelah `npm run build`. Tanpa
+OpenSeesPy, `/api/analyze` mengembalikan 503, bukan 500. Lihat
+[ADR-0013](adr/0013-gui-vertical-slice.md) dan
+[PHASE5_6_LIMITATIONS.md](PHASE5_6_LIMITATIONS.md).
 
 ## 7. Alur eksekusi satu skenario (target Fase 7)
 
@@ -226,7 +272,7 @@ ML mulai dari MLP, paralelisasi lewat proses.**
 
 | Utang | Kapan dilunasi | Risiko |
 |-------|----------------|--------|
-| Antrian kerja ditunda | Fase 5 | Fase 7 bergantung padanya |
+| Antrian kerja + database ditunda | Fase 5B | Fase 7 bergantung padanya |
 | Docker belum diuji | Sebelum deploy | Bisa gagal saat dibutuhkan |
 | Aturan ketergantungan lapisan tidak dicek otomatis | Kapan saja (tambah `import-linter`) | Spaghetti code perlahan |
 | Belum ada autentikasi | Fase 15 | Jangan deploy publik sebelum ini |

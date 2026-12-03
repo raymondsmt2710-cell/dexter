@@ -53,3 +53,4 @@ Setiap ADR memakai struktur ringkas:
 | [0010](0010-progressive-collapse-analysis.md) | Analisis kolom hilang: statik iteratif dengan DCR | Accepted | 2026-01-02 |
 | [0011](0011-validation-strategy.md) | Validasi berlapis dengan solver referensi independen | Accepted | 2026-01-03 |
 | [0012](0012-3d-elastic-model.md) | Modul 3D terpisah untuk rangka elastis | Accepted | 2026-12-03 |
+| [0013](0013-gui-vertical-slice.md) | GUI vertical slice FastAPI + React/Three.js | Accepted | 2026-12-03 |
