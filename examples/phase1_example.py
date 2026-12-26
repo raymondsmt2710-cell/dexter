@@ -182,6 +182,6 @@ __all__ = [
     "example_gravity_vector",
     "example_lateral_pattern",
     "example_material",
-    "example_seismic_parameters",
     "example_section",
+    "example_seismic_parameters",
 ]
