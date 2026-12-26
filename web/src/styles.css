@@ -597,3 +597,258 @@ tbody tr:last-child td {
     display: none;
   }
 }
+
+/* =====================================================================
+   Dexter — halaman panduan, proyek, estimasi, standar
+   ===================================================================== */
+
+.dexter-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.25rem;
+}
+
+.dexter-brand-link {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.dexter-brand-link h1 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+.dexter-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.dexter-nav-link {
+  text-decoration: none;
+  color: var(--muted);
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.dexter-nav-link.is-active,
+.dexter-nav-link:hover {
+  color: var(--text);
+  background: var(--panel-strong);
+}
+
+.dexter-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.dexter-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  max-width: 900px;
+}
+
+.dexter-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+}
+
+.dexter-hero h2 {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+
+.dexter-disclaimer {
+  padding: 0.75rem 0.9rem;
+  border-left: 3px solid var(--amber);
+  background: rgba(245, 158, 11, 0.08);
+  border-radius: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.dexter-button {
+  align-self: flex-start;
+  text-decoration: none;
+  background: linear-gradient(180deg, #38bdf8, #0ea5e9);
+  color: #04111f;
+  font-weight: 700;
+  padding: 0.65rem 1rem;
+  border-radius: 0.65rem;
+}
+
+.dexter-menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.dexter-card {
+  text-decoration: none;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.dexter-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.dexter-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.dexter-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dexter-list-item {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  padding: 0.75rem 0.9rem;
+}
+
+.dexter-list-item a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.dexter-list-item h3,
+.dexter-list-item h4 {
+  margin: 0 0 0.25rem;
+}
+
+.dexter-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.dexter-table th,
+.dexter-table td {
+  text-align: left;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.dexter-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.dexter-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.dexter-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+
+.dexter-form input,
+.dexter-form select,
+.dexter-form textarea {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  color: var(--text);
+}
+
+.dexter-form-full {
+  grid-column: 1 / -1;
+}
+
+.dexter-summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0;
+}
+
+.dexter-summary dt {
+  color: var(--muted);
+}
+
+.dexter-summary dd {
+  margin: 0;
+}
+
+/* Responsif: layar sedang dan ponsel */
+@media (max-width: 768px) {
+  .dexter-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .dexter-nav {
+    width: 100%;
+  }
+
+  .dexter-table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .dexter-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dexter-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .dexter-hero h2 {
+    font-size: 1.3rem;
+  }
+
+  .dexter-page,
+  .dexter-hero {
+    padding: 0.75rem;
+  }
+
+  .dexter-table {
+    font-size: 0.82rem;
+  }
+}

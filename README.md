@@ -223,6 +223,57 @@ Catatan penting:
   atau prediksi AI. Baca
   [`docs/PHASE5_6_LIMITATIONS.md`](docs/PHASE5_6_LIMITATIONS.md).
 
+## Dexter — panduan & estimasi (Fase 1)
+
+Dexter adalah wajah produk untuk belajar dan merencanakan struktur bangunan:
+panduan 6 komponen, data proyek, estimasi material, standar SNI, dan
+konsultasi. Modul analisis 3D tetap ada di rute `/analisis`.
+
+```powershell
+# jalankan API + UI di satu port
+structcollapse-api
+# buka http://127.0.0.1:8000
+```
+
+Rute UI:
+
+| Rute | Halaman |
+|------|---------|
+| `/` | Beranda |
+| `/panduan` | Daftar panduan struktur (6 komponen) |
+| `/panduan/:slug` | Detail satu komponen (fungsi, rumus, asumsi, satuan) |
+| `/proyek` | Form data proyek |
+| `/proyek/:id` | Ringkasan proyek + komponen yang perlu diperhatikan |
+| `/estimasi` | Estimasi material (perkiraan awal) |
+| `/standar` | Daftar SNI + status verifikasi |
+| `/konsultasi` | Kapan perlu insinyur, hal yang wajib dicek |
+| `/analisis` | Viewer 3D (modul lama) |
+| `/tentang` | Batasan, lisensi, sumber |
+
+Endpoint API:
+
+| Endpoint | Fungsi |
+|----------|--------|
+| `GET /api/standar` | Daftar referensi SNI |
+| `GET /api/panduan` | Daftar artikel panduan |
+| `GET /api/panduan/{slug}` | Detail artikel panduan |
+| `POST /api/proyek` | Validasi + simpan proyek (201; 422 bila tidak valid) |
+| `GET /api/proyek/{id}` | Ambil proyek (404 bila tidak ada) |
+| `POST /api/estimasi` | Estimasi material (perkiraan awal) |
+
+Catatan penting:
+
+- **Semua hasil adalah perkiraan awal**, bukan desain final. Estimasi material
+  memakai koefisien per m² lantai yang bisa diubah — bukan ketentuan SNI.
+- **Edisi SNI belum terverifikasi**; halaman `/standar` menampilkan status
+  `perlu_konfirmasi`. Tidak ada angka standar yang ditampilkan sebelum
+  edisinya dikonfirmasi.
+- Validasi dilakukan di form **dan** di API; request langsung ke API tetap
+  ditolak 422.
+- Proyek disimpan di SQLite (`data/dexter.db`, sudah di-gitignore).
+- Baca [`docs/PHASE1_DEXTER_LIMITATIONS.md`](docs/PHASE1_DEXTER_LIMITATIONS.md)
+  sebelum memakai hasil.
+
 ## Struktur proyek
 
 ```

@@ -12,8 +12,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, JSONResponse
 
 from structcollapse import __version__
 from structcollapse.api.dexter import router as dexter_router
@@ -116,7 +115,24 @@ def create_app(
     app.include_router(dexter_router)
 
     if dist.is_dir():
-        app.mount("/", StaticFiles(directory=dist, html=True), name="web")
+        index_html = dist / "index.html"
+
+        @app.get("/{full_path:path}")
+        def _spa_fallback(full_path: str) -> FileResponse:
+            """Sajikan aset statis bila ada, selain itu ``index.html`` (SPA).
+
+            Router React menangani rute sisi klien (`/panduan`, `/proyek/...`).
+            Tanpa fallback ini, membuka rute tersebut langsung akan 404.
+            """
+            candidate = (dist / full_path).resolve()
+            try:
+                candidate.relative_to(dist.resolve())
+            except ValueError:
+                # Cegah path traversal keluar dari folder dist.
+                return FileResponse(index_html)
+            if full_path and candidate.is_file():
+                return FileResponse(candidate)
+            return FileResponse(index_html)
 
     return app
 
