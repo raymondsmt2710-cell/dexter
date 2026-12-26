@@ -5,6 +5,9 @@ import { RouterProvider, createBrowserRouter } from "react-router-dom";
 import App from "./App";
 import Layout from "./pages/Layout";
 import Home from "./pages/Home";
+import Guide from "./pages/Guide";
+import GuideDetail from "./pages/GuideDetail";
+import Standards from "./pages/Standards";
 import "./styles.css";
 
 const router = createBrowserRouter([
@@ -20,7 +23,23 @@ const router = createBrowserRouter([
     path: "/panduan",
     element: (
       <Layout>
-        <p>Panduan struktur (segera).</p>
+        <Guide />
+      </Layout>
+    ),
+  },
+  {
+    path: "/panduan/:slug",
+    element: (
+      <Layout>
+        <GuideDetail />
+      </Layout>
+    ),
+  },
+  {
+    path: "/standar",
+    element: (
+      <Layout>
+        <Standards />
       </Layout>
     ),
   },

@@ -112,3 +112,85 @@ export interface HealthOut {
   solver_available: boolean;
   version: string;
 }
+
+export interface StandardOut {
+  kode: string;
+  judul: string;
+  edisi: string;
+  status_verifikasi: string;
+  sumber_url: string | null;
+  catatan: string;
+}
+
+export interface FormulaOut {
+  name: string;
+  ekspresi: string;
+  satuan: string;
+  keterangan: string;
+}
+
+export interface GuideSummaryOut {
+  slug: string;
+  judul: string;
+  ringkasan: string;
+}
+
+export interface GuideOut {
+  slug: string;
+  judul: string;
+  ringkasan: string;
+  fungsi: string[];
+  rumus: FormulaOut[];
+  asumsi: string[];
+  kesalahan_umum: string[];
+  satuan: string[];
+}
+
+export interface KomponenOut {
+  kode: string;
+  judul: string;
+  alasan: string;
+  prioritas: "tinggi" | "sedang";
+}
+
+export interface ProjectOut {
+  id: number;
+  nama: string;
+  fungsi: string;
+  provinsi: string;
+  kabupaten: string;
+  luas_m2: number;
+  jumlah_lantai: number;
+  tinggi_lantai_m: number;
+  sistem_struktur: string;
+  catatan: string;
+  komponen_perhatian: KomponenOut[];
+}
+
+export interface ProjectIn {
+  nama: string;
+  fungsi: string;
+  provinsi: string;
+  kabupaten: string;
+  luas_m2: number;
+  jumlah_lantai: number;
+  tinggi_lantai_m: number;
+  sistem_struktur: string;
+  catatan: string;
+}
+
+export interface EstimateLineOut {
+  komponen: string;
+  material: string;
+  volume: number;
+  satuan: string;
+  rumus: string;
+  asumsi: string;
+}
+
+export interface EstimateOut {
+  lines: EstimateLineOut[];
+  disclaimer: string;
+  perkiraan_awal: boolean;
+  label: string;
+}
