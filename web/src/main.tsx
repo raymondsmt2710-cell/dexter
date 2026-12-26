@@ -11,6 +11,9 @@ import Standards from "./pages/Standards";
 import ProjectForm from "./pages/ProjectForm";
 import ProjectDetail from "./pages/ProjectDetail";
 import Estimate from "./pages/Estimate";
+import Consult from "./pages/Consult";
+import About from "./pages/About";
+import NotFound from "./pages/NotFound";
 import "./styles.css";
 
 const router = createBrowserRouter([
@@ -75,10 +78,26 @@ const router = createBrowserRouter([
     element: <App />,
   },
   {
+    path: "/konsultasi",
+    element: (
+      <Layout>
+        <Consult />
+      </Layout>
+    ),
+  },
+  {
+    path: "/tentang",
+    element: (
+      <Layout>
+        <About />
+      </Layout>
+    ),
+  },
+  {
     path: "*",
     element: (
       <Layout>
-        <p>Halaman tidak ditemukan.</p>
+        <NotFound />
       </Layout>
     ),
   },

@@ -14,6 +14,19 @@ import type {
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 
+/**
+ * Ubah error apa pun menjadi pesan berbahasa Indonesia yang bisa ditampilkan.
+ *
+ * Bila `error` adalah `Error`, pesannya diteruskan. Selain itu, kembalikan
+ * pesan umum agar UI tidak pernah menampilkan "undefined" atau objek mentah.
+ */
+export function describeApiError(error: unknown): string {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return "Terjadi kesalahan. Periksa koneksi ke server lalu coba lagi.";
+}
+
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
     headers: {
