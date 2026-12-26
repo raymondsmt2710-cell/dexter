@@ -8,6 +8,9 @@ import Home from "./pages/Home";
 import Guide from "./pages/Guide";
 import GuideDetail from "./pages/GuideDetail";
 import Standards from "./pages/Standards";
+import ProjectForm from "./pages/ProjectForm";
+import ProjectDetail from "./pages/ProjectDetail";
+import Estimate from "./pages/Estimate";
 import "./styles.css";
 
 const router = createBrowserRouter([
@@ -40,6 +43,30 @@ const router = createBrowserRouter([
     element: (
       <Layout>
         <Standards />
+      </Layout>
+    ),
+  },
+  {
+    path: "/proyek",
+    element: (
+      <Layout>
+        <ProjectForm />
+      </Layout>
+    ),
+  },
+  {
+    path: "/proyek/:id",
+    element: (
+      <Layout>
+        <ProjectDetail />
+      </Layout>
+    ),
+  },
+  {
+    path: "/estimasi",
+    element: (
+      <Layout>
+        <Estimate />
       </Layout>
     ),
   },
