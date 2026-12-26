@@ -19,6 +19,13 @@ estimasi, standar, konsultasi).
 ## 2. Yang BELUM ada
 
 - Akun pengguna dan penyimpanan proyek per pengguna.
+- Daftar proyek tersimpan: belum ada endpoint `GET /api/proyek` maupun halaman
+  daftar proyek. Proyek tetap tersimpan di SQLite; simpan ID dari URL
+  `/proyek/{id}` untuk membukanya kembali. Daftar proyek menyusul bersama akun
+  di Fase 2.
+- Migrasi skema database (Alembic): skema Fase 1 dibuat dengan `create_all`.
+  Migrasi awal wajib disiapkan sebelum Fase 2 mengubah skema, agar
+  `data/dexter.db` yang sudah ada tidak perlu dibuat ulang.
 - Kalkulator volume beton/besi/bata/semen/pasir terpisah (Fase 2).
 - RAB otomatis per daerah (Fase 2).
 - Ekspor PDF dan Excel (Fase 2).
