@@ -5,11 +5,13 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from structcollapse.api.dexter import PriceIn, RabLineOut
 from structcollapse.architecture.styles import (
     ArchitectureStyle,
     get_style,
     list_styles,
 )
+from structcollapse.estimate.rab import RabLine
 from structcollapse.geotech.hazard import (
     HAZARD_KINDS,
     HazardCard,
@@ -23,6 +25,10 @@ from structcollapse.geotech.soil import (
     validate_soil_data,
 )
 from structcollapse.materials.catalog import list_materials
+from structcollapse.recommendation.composer import (
+    RecommendationRequest,
+    susun_rekomendasi,
+)
 
 router = APIRouter(prefix="/api", tags=["perluasan"])
 
@@ -116,6 +122,24 @@ class BoringIn(_StrictModel):
     kedalaman_m: float = Field(gt=0.0)
 
 
+class RekomendasiIn(_StrictModel):
+    """Input komposer rekomendasi 2-3 opsi."""
+
+    luas_m2: float = Field(gt=0.0)
+    jumlah_lantai: int = Field(ge=1)
+    tinggi_lantai_m: float = Field(default=3.2, gt=0.0)
+    provinsi: str
+    kabupaten: str
+    fungsi: str = "rumah_tinggal"
+    sondir: SondirIn | None = None
+    boring: BoringIn | None = None
+    muka_air_tanah_m: float | None = Field(default=None, ge=0.0)
+    status_bahaya: dict[str, str] | None = None
+    preferensi_gaya: list[str] = Field(default_factory=list)
+    preferensi_material: list[str] = Field(default_factory=list)
+    prices: list[PriceIn] | None = None
+
+
 class KoordinatOut(_StrictModel):
     """Koordinat lokasi yang dicatat pengguna."""
 
@@ -155,6 +179,40 @@ class GeotechScreeningOut(_StrictModel):
     kartu_bahaya: list[HazardCardOut]
     skrining_pondasi: FoundationScreeningOut
     data_hilang: list[str]
+    disclaimer: str
+    perkiraan_awal: bool
+    label: str
+
+
+class RecommendationOptionOut(_StrictModel):
+    """Satu opsi rekomendasi beserta alasan, risiko, dan keyakinan."""
+
+    kode: str
+    judul: str
+    struktur: str
+    material: str
+    gaya: str
+    gaya_nama: str
+    pondasi_indikasi: str
+    estimasi_biaya: float
+    faktor_biaya: float
+    kelebihan: list[str]
+    risiko: list[str]
+    alasan: list[str]
+    data_hilang: list[str]
+    tingkat_keyakinan: str
+    alasan_keyakinan: str
+
+
+class RecommendationOut(_StrictModel):
+    """Respons rekomendasi: 2-3 opsi, skrining tanah, dan RAB dasar."""
+
+    lokasi: str
+    opsi: list[RecommendationOptionOut]
+    skrining_pondasi: FoundationScreeningOut
+    rab_dasar: list[RabLineOut]
+    total_rab_dasar: float
+    data_hilang_umum: list[str]
     disclaimer: str
     perkiraan_awal: bool
     label: str
@@ -242,6 +300,21 @@ def _skrining_out(hasil: FoundationScreening) -> FoundationScreeningOut:
         rujukan=list(hasil.rujukan),
         data_hilang=list(hasil.data_hilang),
         keyakinan=hasil.keyakinan,
+    )
+
+
+def _rab_out(line: RabLine) -> RabLineOut:
+    return RabLineOut(
+        material=line.material,
+        volume=line.volume,
+        satuan=line.satuan,
+        harga=line.harga,
+        subtotal=line.subtotal,
+        sumber=line.sumber,
+        wilayah=line.wilayah,
+        tanggal=line.tanggal,
+        rumus=line.rumus,
+        asumsi=line.asumsi,
     )
 
 
@@ -335,6 +408,68 @@ def post_geologi_skrining(payload: GeotechScreeningIn) -> GeotechScreeningOut:
         disclaimer=_DISCLAIMER_GEO,
         perkiraan_awal=True,
         label="perkiraan awal",
+    )
+
+
+@router.post("/rekomendasi", response_model=RecommendationOut)
+def post_rekomendasi(payload: RekomendasiIn) -> RecommendationOut:
+    """Susun 2-3 opsi rekomendasi awal dari lokasi, tanah, dan preferensi."""
+    try:
+        soil = validate_soil_data(
+            payload.sondir.model_dump() if payload.sondir is not None else None,
+            payload.boring.model_dump() if payload.boring is not None else None,
+            payload.muka_air_tanah_m,
+        )
+        prices = (
+            [price.model_dump() for price in payload.prices] if payload.prices is not None else None
+        )
+        hasil = susun_rekomendasi(
+            RecommendationRequest(
+                luas_m2=payload.luas_m2,
+                jumlah_lantai=payload.jumlah_lantai,
+                provinsi=payload.provinsi,
+                kabupaten=payload.kabupaten,
+                tinggi_lantai_m=payload.tinggi_lantai_m,
+                fungsi=payload.fungsi,
+                soil=soil,
+                status_bahaya=payload.status_bahaya,
+                preferensi_gaya=tuple(payload.preferensi_gaya),
+                preferensi_material=tuple(payload.preferensi_material),
+                prices=prices,
+            )
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return RecommendationOut(
+        lokasi=hasil.lokasi,
+        opsi=[
+            RecommendationOptionOut(
+                kode=o.kode,
+                judul=o.judul,
+                struktur=o.struktur,
+                material=o.material,
+                gaya=o.gaya,
+                gaya_nama=o.gaya_nama,
+                pondasi_indikasi=o.pondasi_indikasi,
+                estimasi_biaya=o.estimasi_biaya,
+                faktor_biaya=o.faktor_biaya,
+                kelebihan=o.kelebihan,
+                risiko=o.risiko,
+                alasan=o.alasan,
+                data_hilang=o.data_hilang,
+                tingkat_keyakinan=o.tingkat_keyakinan,
+                alasan_keyakinan=o.alasan_keyakinan,
+            )
+            for o in hasil.opsi
+        ],
+        skrining_pondasi=_skrining_out(hasil.skrining_pondasi),
+        rab_dasar=[_rab_out(line) for line in hasil.rab_dasar],
+        total_rab_dasar=hasil.total_rab_dasar,
+        data_hilang_umum=hasil.data_hilang_umum,
+        disclaimer=hasil.disclaimer,
+        perkiraan_awal=hasil.perkiraan_awal,
+        label=hasil.label,
     )
 
 
