@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { describeApiError, getGayaDetail } from "../api";
+import Alert from "../components/Alert";
+import PageHeader from "../components/PageHeader";
 import type { ArchitectureStyleOut } from "../types";
 
 const LABEL_KATEGORI: Record<string, string> = {
@@ -50,29 +52,21 @@ export default function GayaDetail() {
 
   return (
     <div className="dexter-page dexter-page-wide">
-      <p>
-        <Link to="/gaya" className="dexter-nav-link">
-          Kembali ke galeri gaya
-        </Link>
-      </p>
+      <Link to="/gaya" className="back-link">
+        ← Kembali ke galeri gaya
+      </Link>
 
-      {error && (
-        <div className="alert" role="alert">
-          <strong>Perhatian.</strong> {error}
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
 
       {loading ? (
-        <p>Memuat detail gaya...</p>
+        <p className="empty-state">Memuat detail gaya...</p>
       ) : gaya ? (
         <>
-          <div className="dexter-hero">
-            <p className="eyebrow">
-              Gaya {LABEL_KATEGORI[gaya.kategori] ?? gaya.kategori}
-            </p>
-            <h2>{gaya.nama}</h2>
-            <p className="lede">{gaya.ringkasan}</p>
-          </div>
+          <PageHeader
+            eyebrow={`Gaya ${LABEL_KATEGORI[gaya.kategori] ?? gaya.kategori}`}
+            title={gaya.nama}
+            lede={gaya.ringkasan}
+          />
 
           <div className="gaya-detail-layout">
             <figure className="guide-figure">
@@ -142,11 +136,9 @@ export default function GayaDetail() {
           <p className="dexter-disclaimer">
             <strong>Catatan sumber.</strong> {gaya.sumber_catatan}
           </p>
-          <p>
-            <Link to="/rekomendasi" className="dexter-button">
-              Gunakan gaya ini di rekomendasi
-            </Link>
-          </p>
+          <Link to="/rekomendasi" className="dexter-button">
+            Gunakan gaya ini di rekomendasi
+          </Link>
         </>
       ) : null}
     </div>

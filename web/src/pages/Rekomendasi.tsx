@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -7,7 +7,11 @@ import {
   getMaterialKatalog,
   postRekomendasi as kirimRekomendasi,
 } from "../api";
+import Alert from "../components/Alert";
+import PageHeader from "../components/PageHeader";
+import StatusBadge from "../components/StatusBadge";
 import { formatAngka, formatRupiah } from "../format";
+import { toneKeyakinan } from "../status";
 import { parseNumericInput } from "../numeric";
 import {
   HAZARD_KINDS,
@@ -217,39 +221,34 @@ export default function Rekomendasi() {
 
   return (
     <div className="dexter-page dexter-page-wide">
-      <div className="dexter-hero">
-        <p className="eyebrow">Rekomendasi Awal</p>
-        <h2>Susun 2-3 opsi struktur, material, gaya, dan biaya</h2>
-        <p className="lede">
-          Isi data bangunan, lokasi, data tanah bila ada, status bahaya dari
-          sumber resmi, serta preferensi gaya dan material. Dexter menyusun opsi
-          pembanding beserta asumsi, risiko, data yang hilang, dan tingkat
-          keyakinan.
-        </p>
-        <p className="dexter-disclaimer">
-          <strong>Perkiraan awal.</strong> Rekomendasi ini bukan pengganti
-          penyelidikan tanah, perhitungan struktur, desain arsitektur, atau
-          pengesahan insinyur sipil/ahli geoteknik. Tanpa data uji tanah, jenis
-          dan dimensi pondasi tidak ditentukan.
-        </p>
-        <div className="project-links">
-          <Link to="/tanah" className="dexter-button">
-            Isi data tanah & bahaya
-          </Link>
-          <Link to="/gaya" className="dexter-nav-link">
-            Lihat galeri gaya
-          </Link>
-          <Link to="/material" className="dexter-nav-link">
-            Lihat katalog material
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Rekomendasi Awal"
+        title="Susun 2-3 opsi struktur, material, gaya, dan biaya"
+        lede="Isi data bangunan, lokasi, data tanah bila ada, status bahaya dari sumber resmi, serta preferensi gaya dan material. Dexter menyusun opsi pembanding beserta asumsi, risiko, data yang hilang, dan tingkat keyakinan."
+        notes={
+          <p className="dexter-disclaimer">
+            <strong>Perkiraan awal.</strong> Rekomendasi ini bukan pengganti
+            penyelidikan tanah, perhitungan struktur, desain arsitektur, atau
+            pengesahan insinyur sipil/ahli geoteknik. Tanpa data uji tanah, jenis
+            dan dimensi pondasi tidak ditentukan.
+          </p>
+        }
+        actions={
+          <>
+            <Link to="/tanah" className="dexter-button">
+              Isi data tanah &amp; bahaya
+            </Link>
+            <Link to="/gaya" className="dexter-button dexter-button-secondary">
+              Lihat galeri gaya
+            </Link>
+            <Link to="/material" className="dexter-button dexter-button-secondary">
+              Lihat katalog material
+            </Link>
+          </>
+        }
+      />
 
-      {error && (
-        <div className="alert" role="alert">
-          <strong>Perhatian.</strong> {error}
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
 
       <section className="panel">
         <form
@@ -263,6 +262,7 @@ export default function Rekomendasi() {
             <span>Provinsi</span>
             <input
               type="text"
+              aria-invalid={Boolean(errors.provinsi)}
               value={provinsi}
               onChange={(event) => setProvinsi(event.target.value)}
             />
@@ -272,6 +272,7 @@ export default function Rekomendasi() {
             <span>Kabupaten / Kota</span>
             <input
               type="text"
+              aria-invalid={Boolean(errors.kabupaten)}
               value={kabupaten}
               onChange={(event) => setKabupaten(event.target.value)}
             />
@@ -282,6 +283,7 @@ export default function Rekomendasi() {
             <input
               type="text"
               inputMode="decimal"
+              aria-invalid={Boolean(errors.luas_m2)}
               value={luas}
               onChange={(event) => setLuas(event.target.value)}
             />
@@ -292,6 +294,7 @@ export default function Rekomendasi() {
             <input
               type="text"
               inputMode="numeric"
+              aria-invalid={Boolean(errors.jumlah_lantai)}
               value={jumlahLantai}
               onChange={(event) => setJumlahLantai(event.target.value)}
             />
@@ -304,6 +307,7 @@ export default function Rekomendasi() {
             <input
               type="text"
               inputMode="decimal"
+              aria-invalid={Boolean(errors.tinggi_lantai_m)}
               value={tinggiLantai}
               onChange={(event) => setTinggiLantai(event.target.value)}
             />
@@ -334,6 +338,7 @@ export default function Rekomendasi() {
                 <input
                   type="text"
                   inputMode="decimal"
+                  aria-invalid={Boolean(errors.sondir_qc)}
                   value={soilForm.sondir_qc}
                   onChange={(event) => ubahSoil({ sondir_qc: event.target.value })}
                 />
@@ -346,6 +351,7 @@ export default function Rekomendasi() {
                 <input
                   type="text"
                   inputMode="decimal"
+                  aria-invalid={Boolean(errors.sondir_kedalaman)}
                   value={soilForm.sondir_kedalaman}
                   onChange={(event) =>
                     ubahSoil({ sondir_kedalaman: event.target.value })
@@ -360,6 +366,7 @@ export default function Rekomendasi() {
                 <input
                   type="text"
                   inputMode="numeric"
+                  aria-invalid={Boolean(errors.boring_spt)}
                   value={soilForm.boring_spt}
                   onChange={(event) => ubahSoil({ boring_spt: event.target.value })}
                 />
@@ -372,6 +379,7 @@ export default function Rekomendasi() {
                 <input
                   type="text"
                   inputMode="decimal"
+                  aria-invalid={Boolean(errors.boring_kedalaman)}
                   value={soilForm.boring_kedalaman}
                   onChange={(event) =>
                     ubahSoil({ boring_kedalaman: event.target.value })
@@ -386,6 +394,7 @@ export default function Rekomendasi() {
                 <input
                   type="text"
                   inputMode="decimal"
+                  aria-invalid={Boolean(errors.muka_air_tanah)}
                   value={soilForm.muka_air_tanah}
                   onChange={(event) =>
                     ubahSoil({ muka_air_tanah: event.target.value })
@@ -410,6 +419,7 @@ export default function Rekomendasi() {
                 <label key={jenis}>
                   <span>{LABEL_BAHAYA[jenis]}</span>
                   <select
+                    aria-invalid={Boolean(errors["status_${jenis}"])}
                     value={soilForm.status_bahaya[jenis]}
                     onChange={(event) => ubahStatus(jenis, event.target.value)}
                   >
@@ -430,9 +440,7 @@ export default function Rekomendasi() {
           <fieldset className="dexter-fieldset dexter-form-full">
             <legend>Preferensi gaya dan material (opsional)</legend>
             {prefsError && (
-              <div className="alert" role="alert">
-                <strong>Gagal memuat pilihan preferensi.</strong> {prefsError}
-              </div>
+              <Alert title="Gagal memuat pilihan preferensi">{prefsError}</Alert>
             )}
             <p className="dexter-fieldset-note">
               Bila memilih beberapa gaya, opsi disusun mengikuti urutan daftar.
@@ -501,7 +509,7 @@ export default function Rekomendasi() {
         >
           <div className="dexter-hero">
             <p className="eyebrow">Hasil rekomendasi awal</p>
-            <h3>{result.lokasi}</h3>
+            <h2>{result.lokasi}</h2>
             <p className="dexter-disclaimer">
               <strong>{result.label}.</strong> {result.disclaimer}
             </p>
@@ -513,11 +521,9 @@ export default function Rekomendasi() {
               <article key={opsi.kode} className="dexter-card rekomendasi-card">
                 <div className="rekomendasi-card-head">
                   <h3>{opsi.judul}</h3>
-                  <span
-                    className={`tanah-status tanah-status-${opsi.tingkat_keyakinan}`}
-                  >
+                  <StatusBadge tone={toneKeyakinan(opsi.tingkat_keyakinan)}>
                     Keyakinan {labelStatus(opsi.tingkat_keyakinan)}
-                  </span>
+                  </StatusBadge>
                 </div>
                 <p className="rekomendasi-biaya">
                   {formatRupiah(opsi.estimasi_biaya)}
