@@ -139,6 +139,7 @@ export interface GuideOut {
   slug: string;
   judul: string;
   ringkasan: string;
+  gambar_url: string;
   fungsi: string[];
   rumus: FormulaOut[];
   asumsi: string[];

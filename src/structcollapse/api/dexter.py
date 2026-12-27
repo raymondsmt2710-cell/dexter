@@ -84,6 +84,7 @@ class GuideOut(_StrictModel):
     slug: str
     judul: str
     ringkasan: str
+    gambar_url: str
     fungsi: list[str]
     rumus: list[FormulaOut]
     asumsi: list[str]
@@ -365,6 +366,7 @@ def get_panduan_detail(slug: str) -> GuideOut:
         slug=article.slug,
         judul=article.judul,
         ringkasan=article.ringkasan,
+        gambar_url=article.gambar_url,
         fungsi=list(article.fungsi),
         rumus=[
             FormulaOut(
