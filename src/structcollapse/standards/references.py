@@ -79,6 +79,17 @@ STANDARD_REFS: tuple[StandardRef, ...] = (
         sumber_url=None,
         catatan=_CATATAN_UMUM,
     ),
+    StandardRef(
+        kode="SNI 8460",
+        judul="Persyaratan perancangan geoteknik",
+        edisi=_EDISI_BELUM,
+        status_verifikasi="perlu_konfirmasi",
+        sumber_url=None,
+        catatan=(
+            _CATATAN_UMUM + " Rujukan penyelidikan tanah dan perancangan pondasi wajib "
+            "divalidasi ahli geoteknik."
+        ),
+    ),
 )
 
 
