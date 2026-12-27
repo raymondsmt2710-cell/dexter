@@ -907,6 +907,60 @@ tbody tr:last-child td {
   opacity: 0.45;
 }
 
+.dexter-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.dexter-price-table input {
+  width: 100%;
+  min-width: 7.5rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  padding: 0.35rem 0.45rem;
+  color: var(--text);
+}
+
+.rab-total {
+  margin-top: 0.75rem;
+  font-size: 1.05rem;
+}
+
+.dexter-link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #38bdf8;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.dexter-inline-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-width: 16rem;
+  font-size: 0.9rem;
+}
+
+.dexter-inline-field input {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  color: var(--text);
+}
+
+.report-actions,
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
 .guide-figure {
   margin: 0;
   display: flex;

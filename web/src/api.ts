@@ -20,6 +20,11 @@ import type {
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 
+/** Bangun URL absolut API (untuk tautan unduhan langsung). */
+export function apiUrl(path: string): string {
+  return `${API_BASE}${path}`;
+}
+
 /**
  * Ubah error apa pun menjadi pesan berbahasa Indonesia yang bisa ditampilkan.
  *

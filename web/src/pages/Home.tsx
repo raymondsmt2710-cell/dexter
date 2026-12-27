@@ -20,6 +20,24 @@ const MENU: { to: string; title: string; description: string }[] = [
       "Dapatkan perkiraan awal volume material beserta rumus dan asumsinya.",
   },
   {
+    to: "/kalkulator",
+    title: "Kalkulator Material",
+    description:
+      "Hitung volume beton, berat besi, jumlah bata, serta semen dan pasir dari dimensi Anda, lengkap dengan rumus dan asumsi.",
+  },
+  {
+    to: "/rab",
+    title: "RAB per Daerah",
+    description:
+      "Susun rencana anggaran biaya awal dari estimasi material dan harga satuan berjejak wilayah, sumber, serta tanggal.",
+  },
+  {
+    to: "/laporan",
+    title: "Laporan PDF & Excel",
+    description:
+      "Unduh laporan proyek berisi data, estimasi material, RAB perkiraan awal, dan disclaimer untuk diperiksa insinyur.",
+  },
+  {
     to: "/standar",
     title: "Standar",
     description:

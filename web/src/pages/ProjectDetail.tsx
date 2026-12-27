@@ -105,8 +105,10 @@ export default function ProjectDetail() {
         </ul>
       </section>
 
-      <p>
+      <p className="project-links">
         <Link to="/estimasi">Lanjut ke estimasi material</Link>
+        <Link to={`/rab?proyek=${project.id}`}>Susun RAB proyek ini</Link>
+        <Link to={`/laporan?proyek=${project.id}`}>Unduh laporan PDF/Excel</Link>
       </p>
     </div>
   );

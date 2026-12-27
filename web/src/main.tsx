@@ -14,6 +14,8 @@ import Standards from "./pages/Standards";
 import ProjectForm from "./pages/ProjectForm";
 import ProjectDetail from "./pages/ProjectDetail";
 import Calculator from "./pages/Calculator";
+import Rab from "./pages/Rab";
+import Report from "./pages/Report";
 import Estimate from "./pages/Estimate";
 import Consult from "./pages/Consult";
 import About from "./pages/About";
@@ -90,6 +92,22 @@ const router = createBrowserRouter([
     element: (
       <Layout>
         <Calculator />
+      </Layout>
+    ),
+  },
+  {
+    path: "/rab",
+    element: (
+      <Layout>
+        <Rab />
+      </Layout>
+    ),
+  },
+  {
+    path: "/laporan",
+    element: (
+      <Layout>
+        <Report />
       </Layout>
     ),
   },
