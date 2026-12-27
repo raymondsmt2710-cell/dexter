@@ -21,6 +21,16 @@ from structcollapse.assessment.project import (
 )
 from structcollapse.estimate.estimate import PERKIRAAN_AWAL, estimate_material
 from structcollapse.guide.content import get_article, list_articles
+from structcollapse.material.calculator import (
+    hitung_berat_besi,
+    hitung_jumlah_bata,
+    hitung_mortar,
+    hitung_volume_balok,
+    hitung_volume_kolom,
+    hitung_volume_pelat,
+    hitung_volume_pondasi,
+    hitung_volume_sloof,
+)
 from structcollapse.standards.references import STANDARD_REFS
 from structcollapse.storage.db import (
     get_project_with_owner,
@@ -199,6 +209,81 @@ class EstimateOut(_StrictModel):
     label: str = PERKIRAAN_AWAL
 
 
+class KolomIn(_StrictModel):
+    """Dimensi kolom untuk kalkulator beton."""
+
+    b_m: float
+    h_m: float
+    tinggi_m: float
+    jumlah: int = 1
+
+
+class BalokIn(_StrictModel):
+    """Dimensi balok/sloof untuk kalkulator beton."""
+
+    b_m: float
+    h_m: float
+    panjang_m: float
+    jumlah: int = 1
+
+
+class PelatIn(_StrictModel):
+    """Dimensi pelat untuk kalkulator beton."""
+
+    luas_m2: float
+    tebal_m: float
+
+
+class PondasiIn(_StrictModel):
+    """Dimensi pondasi telapak untuk kalkulator beton."""
+
+    p_m: float
+    l_m: float
+    t_m: float
+    jumlah: int = 1
+
+
+class BesiIn(_StrictModel):
+    """Input besi beton untuk kalkulator."""
+
+    diameter_mm: float
+    panjang_m: float
+    jumlah: int = 1
+
+
+class BataIn(_StrictModel):
+    """Input bata untuk kalkulator (ukuran dalam mm)."""
+
+    luas_dinding_m2: float
+    panjang_bata_mm: float = 200.0
+    tinggi_bata_mm: float = 100.0
+    tebal_mortar_mm: float = 10.0
+
+
+class MortarIn(_StrictModel):
+    """Input mortar untuk kalkulator semen dan pasir."""
+
+    volume_mortar_m3: float
+    rasio_semen: float = 1.0
+    rasio_pasir: float = 4.0
+    faktor_kembang: float = 1.3
+    berat_semen_kg_per_m3: float = 1300.0
+    berat_sak_kg: float = 40.0
+
+
+class KalkulatorIn(_StrictModel):
+    """Permintaan kalkulator material; minimal satu kelompok diisi."""
+
+    kolom: KolomIn | None = None
+    balok: BalokIn | None = None
+    pelat: PelatIn | None = None
+    pondasi: PondasiIn | None = None
+    sloof: BalokIn | None = None
+    besi: BesiIn | None = None
+    bata: BataIn | None = None
+    mortar: MortarIn | None = None
+
+
 @router.get("/standar", response_model=list[StandardOut])
 def get_standar() -> list[StandardOut]:
     """Daftar referensi standar SNI beserta status verifikasinya."""
@@ -292,6 +377,112 @@ def read_project(project_id: int, request: Request) -> ProjectOut:
     """Ambil satu proyek tersimpan; 404 bila tidak ada atau bukan milik Anda."""
     project = _ambil_proyek(request, project_id)
     return _project_out(project_id, project)
+
+
+@router.post("/kalkulator", response_model=EstimateOut)
+def post_kalkulator(payload: KalkulatorIn) -> EstimateOut:
+    """Hitung volume/jumlah material dari dimensi yang diisi pengguna."""
+    if not any(
+        (
+            payload.kolom,
+            payload.balok,
+            payload.pelat,
+            payload.pondasi,
+            payload.sloof,
+            payload.besi,
+            payload.bata,
+            payload.mortar,
+        )
+    ):
+        raise HTTPException(status_code=422, detail="Isi minimal satu kelompok perhitungan.")
+
+    try:
+        lines = []
+        if payload.kolom is not None:
+            lines.append(
+                hitung_volume_kolom(
+                    payload.kolom.b_m,
+                    payload.kolom.h_m,
+                    payload.kolom.tinggi_m,
+                    payload.kolom.jumlah,
+                )
+            )
+        if payload.balok is not None:
+            lines.append(
+                hitung_volume_balok(
+                    payload.balok.b_m,
+                    payload.balok.h_m,
+                    payload.balok.panjang_m,
+                    payload.balok.jumlah,
+                )
+            )
+        if payload.pelat is not None:
+            lines.append(hitung_volume_pelat(payload.pelat.luas_m2, payload.pelat.tebal_m))
+        if payload.pondasi is not None:
+            lines.append(
+                hitung_volume_pondasi(
+                    payload.pondasi.p_m,
+                    payload.pondasi.l_m,
+                    payload.pondasi.t_m,
+                    payload.pondasi.jumlah,
+                )
+            )
+        if payload.sloof is not None:
+            lines.append(
+                hitung_volume_sloof(
+                    payload.sloof.b_m,
+                    payload.sloof.h_m,
+                    payload.sloof.panjang_m,
+                    payload.sloof.jumlah,
+                )
+            )
+        if payload.besi is not None:
+            lines.append(
+                hitung_berat_besi(
+                    payload.besi.diameter_mm,
+                    payload.besi.panjang_m,
+                    payload.besi.jumlah,
+                )
+            )
+        if payload.bata is not None:
+            lines.append(
+                hitung_jumlah_bata(
+                    payload.bata.luas_dinding_m2,
+                    payload.bata.panjang_bata_mm,
+                    payload.bata.tinggi_bata_mm,
+                    payload.bata.tebal_mortar_mm,
+                )
+            )
+        if payload.mortar is not None:
+            lines.extend(
+                hitung_mortar(
+                    payload.mortar.volume_mortar_m3,
+                    payload.mortar.rasio_semen,
+                    payload.mortar.rasio_pasir,
+                    payload.mortar.faktor_kembang,
+                    payload.mortar.berat_semen_kg_per_m3,
+                    payload.mortar.berat_sak_kg,
+                )
+            )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return EstimateOut(
+        lines=[
+            EstimateLineOut(
+                komponen=line.komponen,
+                material=line.material,
+                volume=line.volume,
+                satuan=line.satuan,
+                rumus=line.rumus,
+                asumsi=line.asumsi,
+            )
+            for line in lines
+        ],
+        disclaimer=DISCLAIMER_ID,
+        perkiraan_awal=True,
+        label=PERKIRAAN_AWAL,
+    )
 
 
 @router.post("/estimasi", response_model=EstimateOut)
