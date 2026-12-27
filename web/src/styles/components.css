@@ -424,6 +424,18 @@ a.dexter-card:hover {
   margin: 0 0 0.25rem;
 }
 
+.dexter-list-bullet {
+  margin: 0;
+  padding-left: 1.15rem;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.dexter-list-bullet li + li {
+  margin-top: 0.3rem;
+}
+
 .dexter-list-item p {
   margin: 0;
   color: var(--text-muted);

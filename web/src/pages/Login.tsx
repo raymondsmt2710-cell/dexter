@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth";
 import { validateLoginForm } from "../authValidation";
+import Alert from "../components/Alert";
+import PageHeader from "../components/PageHeader";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -33,21 +35,16 @@ export default function Login() {
 
   return (
     <div className="dexter-page">
-      <p className="eyebrow">Akun</p>
-      <h2>Masuk ke Dexter</h2>
-      <p className="lede">
-        Setelah masuk, proyek yang Anda simpan tercatat atas nama akun Anda dan dapat
-        dibuka kembali kapan saja.
-      </p>
+      <PageHeader
+        eyebrow="Akun"
+        title="Masuk ke Dexter"
+        lede="Setelah masuk, proyek yang Anda simpan tercatat atas nama akun Anda dan dapat dibuka kembali kapan saja."
+      />
 
-      {submitError && (
-        <div className="alert" role="alert">
-          <strong>Perhatian.</strong> {submitError}
-        </div>
-      )}
+      {submitError && <Alert>{submitError}</Alert>}
 
       <form
-        className="dexter-form"
+        className="dexter-form panel auth-panel"
         onSubmit={(event) => {
           event.preventDefault();
           void handleSubmit();
