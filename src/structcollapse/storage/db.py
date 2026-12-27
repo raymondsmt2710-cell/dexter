@@ -281,6 +281,15 @@ def get_studi_kasus(engine: Engine, studi_id: int) -> tuple[StudiKasusData, int]
         return _row_to_studi_kasus(row), row.user_id
 
 
+def get_studi_kasus_row(engine: Engine, studi_id: int) -> dict[str, datetime] | None:
+    """Ambil metadata waktu satu studi kasus; ``None`` bila tidak ada."""
+    with Session(engine) as session:
+        row = session.get(StudiKasusRow, studi_id)
+        if row is None:
+            return None
+        return {"dibuat_pada": row.dibuat_pada, "diperbarui_pada": row.diperbarui_pada}
+
+
 def list_studi_kasus_by_user(engine: Engine, user_id: int) -> list[tuple[int, StudiKasusData]]:
     """Kembalikan studi kasus milik satu pengguna, terbaru dulu (id menurun)."""
     with Session(engine) as session:
@@ -350,6 +359,7 @@ __all__ = [
     "get_project",
     "get_project_with_owner",
     "get_studi_kasus",
+    "get_studi_kasus_row",
     "get_user_by_email",
     "get_user_by_id",
     "init_db",

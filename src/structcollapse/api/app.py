@@ -24,6 +24,7 @@ from structcollapse.api.dexter import router as dexter_router
 from structcollapse.api.expansion import router as expansion_router
 from structcollapse.api.schemas import AnalysisOut, AnalyzeRequest, HealthOut, demo_request
 from structcollapse.api.service import analyze_request
+from structcollapse.api.studikasus import router as studikasus_router
 from structcollapse.engine.frame3d_solver import Frame3DAnalysisError
 from structcollapse.engine.opensees_bridge import is_solver_available
 from structcollapse.model.frame3d import Model3DValidationError
@@ -152,6 +153,7 @@ def create_app(
     app.include_router(auth_router)
     app.include_router(dexter_router)
     app.include_router(expansion_router)
+    app.include_router(studikasus_router)
 
     if dist.is_dir():
         index_html = dist / "index.html"
