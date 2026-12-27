@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+
+import { useAuth } from "../auth";
 
 const DISCLAIMER =
   "Alat bantu analisis awal. Tidak menggantikan perhitungan dan pengesahan " +
@@ -21,6 +23,14 @@ interface LayoutProps {
 }
 
 export default function Layout({ children }: LayoutProps) {
+  const navigate = useNavigate();
+  const { user, loading, logout } = useAuth();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/");
+  };
+
   return (
     <div className="app-shell">
       <header className="dexter-header">
@@ -44,6 +54,29 @@ export default function Layout({ children }: LayoutProps) {
             </NavLink>
           ))}
         </nav>
+        <div className="dexter-account" aria-label="Akun pengguna">
+          {loading ? null : user ? (
+            <>
+              <span className="dexter-account-name">Halo, {user.nama}</span>
+              <button
+                type="button"
+                className="dexter-button-secondary"
+                onClick={() => void handleLogout()}
+              >
+                Keluar
+              </button>
+            </>
+          ) : (
+            <>
+              <Link className="dexter-nav-link" to="/masuk">
+                Masuk
+              </Link>
+              <Link className="dexter-nav-link" to="/daftar">
+                Daftar
+              </Link>
+            </>
+          )}
+        </div>
       </header>
 
       <main className="dexter-main">{children}</main>

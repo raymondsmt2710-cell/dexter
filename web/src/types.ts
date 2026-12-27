@@ -195,3 +195,115 @@ export interface EstimateOut {
   perkiraan_awal: boolean;
   label: string;
 }
+
+/** Akun pengguna yang dikirim API (tanpa hash kata sandi). */
+export interface UserOut {
+  id: number;
+  email: string;
+  nama: string;
+  peran: string;
+}
+
+export interface MeOut {
+  user: UserOut | null;
+}
+
+/** Ringkasan proyek untuk daftar "Proyek saya". */
+export interface ProjectSummaryOut {
+  id: number;
+  nama: string;
+  fungsi: string;
+  provinsi: string;
+  kabupaten: string;
+  luas_m2: number;
+  jumlah_lantai: number;
+}
+
+export interface KolomIn {
+  b_m: number;
+  h_m: number;
+  tinggi_m: number;
+  jumlah?: number;
+}
+
+export interface BalokIn {
+  b_m: number;
+  h_m: number;
+  panjang_m: number;
+  jumlah?: number;
+}
+
+export interface PelatIn {
+  luas_m2: number;
+  tebal_m: number;
+}
+
+export interface PondasiIn {
+  p_m: number;
+  l_m: number;
+  t_m: number;
+  jumlah?: number;
+}
+
+export interface BesiIn {
+  diameter_mm: number;
+  panjang_m: number;
+  jumlah?: number;
+}
+
+export interface BataIn {
+  luas_dinding_m2: number;
+  panjang_bata_mm?: number;
+  tinggi_bata_mm?: number;
+  tebal_mortar_mm?: number;
+}
+
+export interface MortarIn {
+  volume_mortar_m3: number;
+  rasio_semen?: number;
+  rasio_pasir?: number;
+  faktor_kembang?: number;
+  berat_semen_kg_per_m3?: number;
+  berat_sak_kg?: number;
+}
+
+export interface KalkulatorIn {
+  kolom?: KolomIn;
+  balok?: BalokIn;
+  pelat?: PelatIn;
+  pondasi?: PondasiIn;
+  sloof?: BalokIn;
+  besi?: BesiIn;
+  bata?: BataIn;
+  mortar?: MortarIn;
+}
+
+export interface PriceIn {
+  material: string;
+  satuan: string;
+  wilayah: string;
+  harga: number;
+  sumber: string;
+  tanggal: string;
+}
+
+export interface RabLineOut {
+  material: string;
+  volume: number;
+  satuan: string;
+  harga: number;
+  subtotal: number;
+  sumber: string;
+  wilayah: string;
+  tanggal: string;
+  rumus: string;
+  asumsi: string;
+}
+
+export interface RabOut {
+  lines: RabLineOut[];
+  total: number;
+  disclaimer: string;
+  perkiraan_awal: boolean;
+  label: string;
+}

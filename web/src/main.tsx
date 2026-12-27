@@ -3,8 +3,11 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider, createBrowserRouter } from "react-router-dom";
 
 import App from "./App";
+import { AuthProvider } from "./auth";
 import Layout from "./pages/Layout";
 import Home from "./pages/Home";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 import Guide from "./pages/Guide";
 import GuideDetail from "./pages/GuideDetail";
 import Standards from "./pages/Standards";
@@ -46,6 +49,22 @@ const router = createBrowserRouter([
     element: (
       <Layout>
         <Standards />
+      </Layout>
+    ),
+  },
+  {
+    path: "/masuk",
+    element: (
+      <Layout>
+        <Login />
+      </Layout>
+    ),
+  },
+  {
+    path: "/daftar",
+    element: (
+      <Layout>
+        <Register />
       </Layout>
     ),
   },
@@ -111,6 +130,8 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
   </StrictMode>,
 );
