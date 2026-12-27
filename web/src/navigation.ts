@@ -16,6 +16,7 @@ export const NAV_GROUPS: NavGroup[] = [
     id: "rencana",
     label: "Rencana",
     items: [
+      { to: "/studi-kasus", label: "Studi Kasus" },
       { to: "/proyek", label: "Proyek" },
       { to: "/tanah", label: "Tanah" },
       { to: "/material", label: "Material" },

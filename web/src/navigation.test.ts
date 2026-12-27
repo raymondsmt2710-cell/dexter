@@ -14,6 +14,7 @@ describe("navigasi Dexter", () => {
       NAV_GROUPS.map((g) => [g.label, g.items.map((i) => i.to)]),
     );
     expect(byGroup.Rencana).toEqual([
+      "/studi-kasus",
       "/proyek",
       "/tanah",
       "/material",
@@ -41,6 +42,8 @@ describe("navigasi Dexter", () => {
   });
 
   it("groupAktif menentukan grup dari pathname", () => {
+    expect(groupAktif("/studi-kasus")).toBe("rencana");
+    expect(groupAktif("/studi-kasus/3")).toBe("rencana");
     expect(groupAktif("/gaya/joglo")).toBe("rencana");
     expect(groupAktif("/laporan")).toBe("hitung");
     expect(groupAktif("/panduan/pondasi")).toBe("belajar");

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router-dom";
 
 import PageHeader from "../components/PageHeader";
 
@@ -10,20 +10,27 @@ const LANGKAH: {
 }[] = [
   {
     nomor: "01",
+    judul: "Studi Kasus Rumah Saya",
+    deskripsi:
+      "Catat lokasi dan lahan rumah Anda, lalu lanjut ke denah, analisis, RAB, dan laporan pada tahap berikutnya.",
+    tautan: [{ to: "/studi-kasus", label: "Mulai studi kasus" }],
+  },
+  {
+    nomor: "02",
     judul: "Data proyek dan lokasi",
     deskripsi:
       "Isi fungsi bangunan, lokasi, luas, dan jumlah lantai untuk melihat komponen yang perlu diperhatikan.",
     tautan: [{ to: "/proyek", label: "Isi data proyek" }],
   },
   {
-    nomor: "02",
+    nomor: "03",
     judul: "Tanah dan geologi",
     deskripsi:
       "Pilih perkiraan lokasi, catat data uji tanah dan status bahaya dari sumber resmi, lalu lihat skrining pondasi awal.",
     tautan: [{ to: "/tanah", label: "Skrining lokasi dan tanah" }],
   },
   {
-    nomor: "03",
+    nomor: "04",
     judul: "Material dan gaya",
     deskripsi:
       "Bandingkan tujuh material bangunan dan jelajahi sembilan gaya arsitektur tropis, modern, dan Nusantara.",
@@ -33,14 +40,14 @@ const LANGKAH: {
     ],
   },
   {
-    nomor: "04",
+    nomor: "05",
     judul: "Rekomendasi awal",
     deskripsi:
       "Susun 2-3 opsi struktur, material, gaya, dan estimasi biaya lengkap dengan kelebihan, risiko, data hilang, dan tingkat keyakinan.",
     tautan: [{ to: "/rekomendasi", label: "Susun rekomendasi" }],
   },
   {
-    nomor: "05",
+    nomor: "06",
     judul: "Biaya dan laporan",
     deskripsi:
       "Hitung volume material, susun RAB per daerah dengan jejak harga, lalu unduh laporan PDF dan Excel.",
