@@ -457,3 +457,62 @@ export interface RecommendationOut {
   perkiraan_awal: boolean;
   label: string;
 }
+
+export interface KetentuanLokalOut {
+  status: string;
+  catatan: string;
+}
+
+export interface StudiKasusOut {
+  id: number;
+  nama: string;
+  alamat: string;
+  latitude: number | null;
+  longitude: number | null;
+  sumber_koordinat: string | null;
+  panjang_m: number;
+  lebar_m: number;
+  arah_hadap: string;
+  kemiringan: string;
+  riwayat_banjir: string;
+  catatan: string;
+  dibuat_pada: string;
+  diperbarui_pada: string;
+  ketentuan_lokal: KetentuanLokalOut;
+}
+
+export interface StudiKasusSummaryOut {
+  id: number;
+  nama: string;
+  alamat: string;
+  panjang_m: number;
+  lebar_m: number;
+  diperbarui_pada: string;
+}
+
+export interface StudiKasusIn {
+  nama: string;
+  alamat: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  sumber_koordinat?: string | null;
+  panjang_m: number;
+  lebar_m: number;
+  arah_hadap: string;
+  kemiringan: string;
+  riwayat_banjir?: string;
+  catatan?: string;
+}
+
+export interface StudiKasusPatchIn {
+  nama?: string;
+  alamat?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  panjang_m?: number;
+  lebar_m?: number;
+  arah_hadap?: string;
+  kemiringan?: string;
+  riwayat_banjir?: string;
+  catatan?: string;
+}

@@ -22,6 +22,10 @@ import type {
   RecommendationOut,
   SourceOut,
   StandardOut,
+  StudiKasusIn,
+  StudiKasusOut,
+  StudiKasusPatchIn,
+  StudiKasusSummaryOut,
   UserOut,
 } from "./types";
 
@@ -71,6 +75,30 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   return (await response.json()) as T;
+}
+
+async function requestVoid(path: string, init?: RequestInit): Promise<void> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+    ...init,
+  });
+
+  if (!response.ok) {
+    let message = `Permintaan gagal (HTTP ${response.status}).`;
+    try {
+      const body = (await response.json()) as { detail?: unknown };
+      if (typeof body.detail === "string") {
+        message = body.detail;
+      }
+    } catch {
+      // Respons bukan JSON; pakai pesan status di atas.
+    }
+    throw new Error(message);
+  }
 }
 
 export function getHealth(): Promise<HealthOut> {
@@ -203,4 +231,33 @@ export function postRekomendasi(
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export function getStudiKasusList(): Promise<StudiKasusSummaryOut[]> {
+  return requestJson<StudiKasusSummaryOut[]>("/api/studikasus");
+}
+
+export function getStudiKasus(id: number | string): Promise<StudiKasusOut> {
+  return requestJson<StudiKasusOut>(`/api/studikasus/${id}`);
+}
+
+export function postStudiKasus(payload: StudiKasusIn): Promise<StudiKasusOut> {
+  return requestJson<StudiKasusOut>("/api/studikasus", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function patchStudiKasus(
+  id: number | string,
+  payload: StudiKasusPatchIn,
+): Promise<StudiKasusOut> {
+  return requestJson<StudiKasusOut>(`/api/studikasus/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteStudiKasus(id: number | string): Promise<void> {
+  return requestVoid(`/api/studikasus/${id}`, { method: "DELETE" });
 }
