@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { getProject } from "../api";
+import Alert from "../components/Alert";
+import PageHeader from "../components/PageHeader";
 import type { ProjectOut } from "../types";
 
 export default function ProjectDetail() {
@@ -42,7 +44,7 @@ export default function ProjectDetail() {
   if (loading) {
     return (
       <div className="dexter-page">
-        <p>Memuat proyek…</p>
+        <p className="empty-state">Memuat proyek…</p>
       </div>
     );
   }
@@ -50,22 +52,19 @@ export default function ProjectDetail() {
   if (error || !project) {
     return (
       <div className="dexter-page">
-        <div className="alert" role="alert">
-          <strong>Perhatian.</strong> {error ?? "Proyek tidak ditemukan."}
-        </div>
-        <p>
-          <Link to="/proyek">Kembali ke data proyek</Link>
-        </p>
+        <Alert>{error ?? "Proyek tidak ditemukan."}</Alert>
+        <Link to="/proyek" className="back-link">
+          ← Kembali ke data proyek
+        </Link>
       </div>
     );
   }
 
   return (
     <div className="dexter-page">
-      <p className="eyebrow">Ringkasan Proyek</p>
-      <h2>{project.nama}</h2>
+      <PageHeader eyebrow="Ringkasan Proyek" title={project.nama} />
 
-      <dl className="dexter-summary">
+      <dl className="dexter-summary panel">
         <dt>Fungsi</dt>
         <dd>{project.fungsi}</dd>
         <dt>Lokasi</dt>
@@ -82,12 +81,12 @@ export default function ProjectDetail() {
         <dd>{project.sistem_struktur}</dd>
       </dl>
 
-      <section>
-        <h3>Komponen yang perlu diperhatikan</h3>
+      <section className="panel">
+        <h2>Komponen yang perlu diperhatikan</h2>
         <ul className="dexter-list">
           {project.komponen_perhatian.map((k) => (
             <li key={k.kode} className="dexter-list-item">
-              <h4>
+              <h3>
                 {k.judul}{" "}
                 <span
                   className={
@@ -98,18 +97,27 @@ export default function ProjectDetail() {
                 >
                   prioritas {k.prioritas}
                 </span>
-              </h4>
+              </h3>
               <p>{k.alasan}</p>
             </li>
           ))}
         </ul>
       </section>
 
-      <p className="project-links">
-        <Link to="/estimasi">Lanjut ke estimasi material</Link>
-        <Link to={`/rab?proyek=${project.id}`}>Susun RAB proyek ini</Link>
-        <Link to={`/laporan?proyek=${project.id}`}>Unduh laporan PDF/Excel</Link>
-      </p>
+      <div className="project-links">
+        <Link to="/estimasi" className="dexter-button dexter-button-secondary">
+          Lanjut ke estimasi material
+        </Link>
+        <Link to={`/rab?proyek=${project.id}`} className="dexter-button dexter-button-secondary">
+          Susun RAB proyek ini
+        </Link>
+        <Link
+          to={`/laporan?proyek=${project.id}`}
+          className="dexter-button dexter-button-secondary"
+        >
+          Unduh laporan PDF/Excel
+        </Link>
+      </div>
     </div>
   );
 }
