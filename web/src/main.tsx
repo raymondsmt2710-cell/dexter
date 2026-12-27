@@ -13,6 +13,7 @@ import GuideDetail from "./pages/GuideDetail";
 import Standards from "./pages/Standards";
 import ProjectForm from "./pages/ProjectForm";
 import ProjectDetail from "./pages/ProjectDetail";
+import Calculator from "./pages/Calculator";
 import Estimate from "./pages/Estimate";
 import Consult from "./pages/Consult";
 import About from "./pages/About";
@@ -81,6 +82,14 @@ const router = createBrowserRouter([
     element: (
       <Layout>
         <ProjectDetail />
+      </Layout>
+    ),
+  },
+  {
+    path: "/kalkulator",
+    element: (
+      <Layout>
+        <Calculator />
       </Layout>
     ),
   },
