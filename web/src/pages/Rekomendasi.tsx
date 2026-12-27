@@ -494,7 +494,11 @@ export default function Rekomendasi() {
       </section>
 
       {result && (
-        <section className="hasil-skrining" aria-label="Hasil rekomendasi awal">
+        <section
+          className="hasil-skrining"
+          aria-label="Hasil rekomendasi awal"
+          aria-live="polite"
+        >
           <div className="dexter-hero">
             <p className="eyebrow">Hasil rekomendasi awal</p>
             <h3>{result.lokasi}</h3>

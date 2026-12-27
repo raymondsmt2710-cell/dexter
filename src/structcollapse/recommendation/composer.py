@@ -432,12 +432,66 @@ def _pilih_gaya(indeks: int, pref: tuple[ArchitectureStyle, ...]) -> Architectur
     return style
 
 
+_MATERIAL_OPSI_KODE: dict[str, tuple[str, ...]] = {
+    "beton": ("beton_bata", "beton_bata_ringan"),
+    "baja": ("baja_bata_ringan",),
+    "baja_ringan": (),
+    "kayu": ("kayu_bata_ringan",),
+    "bambu": ("bambu_bata_ringan",),
+    "bata": ("beton_bata",),
+    "bata_ringan": (
+        "beton_bata_ringan",
+        "baja_bata_ringan",
+        "kayu_bata_ringan",
+        "bambu_bata_ringan",
+    ),
+}
+
+
+def _nama_material(slug: str) -> str:
+    info = get_material(slug)
+    return info.nama if info is not None else slug
+
+
+def _pesan_preferensi_material(
+    pref_material: tuple[str, ...],
+    jumlah_lantai: int,
+) -> list[str]:
+    if not pref_material:
+        return []
+    spek = _spek_opsi(jumlah_lantai, pref_material)
+    kode_terpilih = {s.kode for s in spek}
+    judul = {s.kode: s.judul for s in spek}
+    pesan: list[str] = []
+    for slug in pref_material:
+        nama = _nama_material(slug)
+        kode_opsi = [k for k in _MATERIAL_OPSI_KODE.get(slug, ()) if k in kode_terpilih]
+        if kode_opsi:
+            daftar = ", ".join(judul[k] for k in kode_opsi)
+            pesan.append(f"Preferensi material {nama} terwakili pada opsi: {daftar}.")
+        elif slug in {"kayu", "bambu"} and jumlah_lantai > 2:
+            pesan.append(
+                f"Preferensi material {nama} belum dapat dijadikan opsi karena "
+                f"jumlah lantai {jumlah_lantai} > 2; perlu kajian khusus."
+            )
+        elif slug in {"kayu", "bambu"}:
+            pesan.append(
+                f"Preferensi material {nama} belum dapat dijadikan opsi karena "
+                "hanya satu opsi kayu/bambu yang disediakan; perlu kajian khusus."
+            )
+        else:
+            pesan.append(
+                f"Preferensi material {nama} belum dapat dijadikan opsi tersendiri "
+                "di luar tiga opsi pembanding awal; perlu kajian khusus."
+            )
+    return pesan
+
+
 def _alasan_opsi(
     spek: _SpekOpsi,
     style: ArchitectureStyle,
     ctx: _Konteks,
     biaya: float,
-    indeks: int,
 ) -> list[str]:
     inp = ctx.input
     alasan = [
@@ -468,11 +522,7 @@ def _alasan_opsi(
             f"Opsi {bahan} ditampilkan karena preferensi pengguna dan jumlah "
             f"lantai {inp.jumlah_lantai} <= 2; tetap memerlukan desain ahli."
         )
-    elif ctx.pref_material:
-        alasan.append(
-            "Preferensi material pengguna dipertimbangkan bersama jumlah lantai "
-            f"dan katalog opsi (indeks opsi {indeks + 1})."
-        )
+    alasan.extend(_pesan_preferensi_material(ctx.pref_material, inp.jumlah_lantai))
     return alasan
 
 
@@ -513,7 +563,7 @@ def _buat_opsi(
         faktor_biaya=spek.faktor_biaya,
         kelebihan=list(spek.kelebihan),
         risiko=list(spek.risiko),
-        alasan=_alasan_opsi(spek, style, ctx, biaya, indeks),
+        alasan=_alasan_opsi(spek, style, ctx, biaya),
         data_hilang=_data_hilang_opsi(spek, ctx),
         tingkat_keyakinan=ctx.keyakinan,
         alasan_keyakinan=ctx.alasan_keyakinan,

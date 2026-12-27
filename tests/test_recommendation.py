@@ -91,8 +91,8 @@ def test_tanpa_data_tanah_keyakinan_rendah_dan_pondasi_belum_ditentukan() -> Non
 
 def test_dengan_data_tanah_keyakinan_sedang_bukan_tinggi() -> None:
     soil = validate_soil_data(
-        {"qc_kg_cm2": 35.0, "kedalaman_m": 6.0},
-        {"spt_n": 20, "kedalaman_m": 12.0},
+        {"qc_kg_cm2": 5.0, "kedalaman_m": 6.0},
+        {"spt_n": 8, "kedalaman_m": 12.0},
         2.0,
     )
     hasil = susun_rekomendasi(_req(soil=soil))
@@ -101,10 +101,26 @@ def test_dengan_data_tanah_keyakinan_sedang_bukan_tinggi() -> None:
     for opsi in hasil.opsi:
         assert opsi.tingkat_keyakinan == "sedang"
         assert "belum" in opsi.alasan_keyakinan.lower() or "bukan" in opsi.alasan_keyakinan.lower()
-        assert opsi.pondasi_indikasi
-        assert (
-            "dalam" in opsi.pondasi_indikasi.lower() or "dangkal" in opsi.pondasi_indikasi.lower()
-        )
+        assert "dalam" in opsi.pondasi_indikasi.lower()
+
+
+def test_data_tanah_berbeda_kategori_digabung_konservatif() -> None:
+    campur = validate_soil_data(
+        {"qc_kg_cm2": 35.0, "kedalaman_m": 6.0},
+        {"spt_n": 5, "kedalaman_m": 12.0},
+        2.0,
+    )
+    hasil = susun_rekomendasi(_req(soil=campur))
+    assert "dalam" in hasil.opsi[0].pondasi_indikasi.lower()
+    assert any("paling konservatif" in item.lower() for item in hasil.skrining_pondasi.alasan)
+
+    antara = validate_soil_data(
+        {"qc_kg_cm2": 35.0, "kedalaman_m": 6.0},
+        {"spt_n": 20, "kedalaman_m": 12.0},
+        2.0,
+    )
+    hasil_antara = susun_rekomendasi(_req(soil=antara))
+    assert "verifikasi lanjutan" in hasil_antara.opsi[0].pondasi_indikasi.lower()
 
 
 def test_preferensi_gaya_dan_material_tidak_dikenal_ditolak() -> None:
@@ -133,6 +149,33 @@ def test_preferensi_kayu_atau_bambu_hanya_untuk_dua_lantai_atau_kurang() -> None
     assert all("kayu" not in o.kode.lower() for o in tinggi.opsi)
     assert all("bambu" not in o.kode.lower() for o in tinggi.opsi)
     assert any("lantai" in d.lower() for d in tinggi.data_hilang_umum)
+    assert all(
+        any("kayu" in a.lower() and "lantai 3" in a.lower() for a in o.alasan) for o in tinggi.opsi
+    )
+
+
+def test_preferensi_material_dijelaskan_terwakili_atau_tidak_dapat_dipakai() -> None:
+    beton = susun_rekomendasi(_req(preferensi_material=("beton",)))
+    assert all(
+        any("beton" in a.lower() and "terwakili" in a.lower() for a in o.alasan) for o in beton.opsi
+    )
+
+    baja_ringan = susun_rekomendasi(_req(preferensi_material=("baja_ringan",)))
+    assert all(
+        any(
+            "baja ringan" in a.lower() and "belum dapat dijadikan opsi" in a.lower()
+            for a in o.alasan
+        )
+        for o in baja_ringan.opsi
+    )
+
+    dua_kayu = susun_rekomendasi(_req(jumlah_lantai=1, preferensi_material=("kayu", "bambu")))
+    assert dua_kayu.opsi[2].kode == "kayu_bata_ringan"
+    assert all(
+        any("bambu" in a.lower() and "satu opsi kayu/bambu" in a.lower() for a in o.alasan)
+        for o in dua_kayu.opsi
+    )
+    assert all("indeks opsi" not in " ".join(o.alasan).lower() for o in dua_kayu.opsi)
 
 
 def test_harga_kustom_mengubah_biaya_dan_harga_tidak_valid_ditolak() -> None:

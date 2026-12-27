@@ -35,11 +35,9 @@ _ATRIBUT_LABEL: dict[str, str] = {
 }
 
 _URL_BSN = "https://www.bsn.go.id/"
-_URL_PUPR = "https://pu.go.id/"
 _URL_WORLDSTEEL = "https://worldsteel.org/"
 _URL_FAO = "https://www.fao.org/"
 _URL_INBAR = "https://www.inbar.int/"
-_URL_IEA = "https://www.iea.org/"
 _URL_UNEP = "https://www.unep.org/"
 
 _SNI_2847 = (

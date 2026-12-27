@@ -26,7 +26,10 @@ export default function About() {
       <section>
         <h3>Sumber</h3>
         <ul>
-          <li>Referensi standar: SNI 1727, SNI 1726, SNI 2847, SNI 1729.</li>
+          <li>
+            Referensi standar: SNI 1727, SNI 1726, SNI 2847, SNI 1729, dan
+            SNI 8460 (edisi masih perlu dikonfirmasi).
+          </li>
           <li>
             Konfirmasi edisi standar ke BSN (bsn.go.id) atau Kementerian PUPR.
           </li>
