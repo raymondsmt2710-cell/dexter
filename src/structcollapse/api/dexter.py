@@ -20,6 +20,8 @@ from structcollapse.assessment.project import (
     validate_project,
 )
 from structcollapse.estimate.estimate import PERKIRAAN_AWAL, estimate_material
+from structcollapse.estimate.prices import DEFAULT_PRICES, validate_price
+from structcollapse.estimate.rab import susun_rab
 from structcollapse.guide.content import get_article, list_articles
 from structcollapse.material.calculator import (
     hitung_berat_besi,
@@ -284,6 +286,50 @@ class KalkulatorIn(_StrictModel):
     mortar: MortarIn | None = None
 
 
+class PriceIn(_StrictModel):
+    """Satu harga satuan material beserta jejak wilayah, sumber, tanggal."""
+
+    material: str
+    satuan: str
+    wilayah: str
+    harga: float
+    sumber: str
+    tanggal: str
+
+
+class RabIn(_StrictModel):
+    """Permintaan RAB: luas, jumlah lantai, dan harga satuan opsional."""
+
+    luas_m2: float = Field(gt=0.0)
+    jumlah_lantai: int = Field(ge=1)
+    prices: list[PriceIn] | None = None
+
+
+class RabLineOut(_StrictModel):
+    """Satu baris RAB pada respons API."""
+
+    material: str
+    volume: float
+    satuan: str
+    harga: float
+    subtotal: float
+    sumber: str
+    wilayah: str
+    tanggal: str
+    rumus: str
+    asumsi: str
+
+
+class RabOut(_StrictModel):
+    """Respons RAB: baris, total, dan label perkiraan awal."""
+
+    lines: list[RabLineOut]
+    total: float
+    disclaimer: str
+    perkiraan_awal: bool = True
+    label: str = PERKIRAAN_AWAL
+
+
 @router.get("/standar", response_model=list[StandardOut])
 def get_standar() -> list[StandardOut]:
     """Daftar referensi standar SNI beserta status verifikasinya."""
@@ -479,6 +525,42 @@ def post_kalkulator(payload: KalkulatorIn) -> EstimateOut:
             )
             for line in lines
         ],
+        disclaimer=DISCLAIMER_ID,
+        perkiraan_awal=True,
+        label=PERKIRAAN_AWAL,
+    )
+
+
+@router.post("/rab", response_model=RabOut)
+def post_rab(payload: RabIn) -> RabOut:
+    """Susun RAB perkiraan awal dari estimasi material dan harga berjejak."""
+    try:
+        lines = estimate_material(payload.luas_m2, payload.jumlah_lantai)
+        if payload.prices is None:
+            prices = list(DEFAULT_PRICES)
+        else:
+            prices = [validate_price(p.model_dump()) for p in payload.prices]
+        rab, total = susun_rab(lines, prices)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return RabOut(
+        lines=[
+            RabLineOut(
+                material=r.material,
+                volume=r.volume,
+                satuan=r.satuan,
+                harga=r.harga,
+                subtotal=r.subtotal,
+                sumber=r.sumber,
+                wilayah=r.wilayah,
+                tanggal=r.tanggal,
+                rumus=r.rumus,
+                asumsi=r.asumsi,
+            )
+            for r in rab
+        ],
+        total=total,
         disclaimer=DISCLAIMER_ID,
         perkiraan_awal=True,
         label=PERKIRAAN_AWAL,
