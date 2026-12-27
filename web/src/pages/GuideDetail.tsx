@@ -67,6 +67,13 @@ export default function GuideDetail() {
       <h2>{article.judul}</h2>
       <p className="lede">{article.ringkasan}</p>
 
+      {article.gambar_url ? (
+        <figure className="guide-figure">
+          <img src={article.gambar_url} alt={`Ilustrasi skematis ${article.judul}`} />
+          <figcaption>Ilustrasi skematis {article.judul.toLowerCase()}, bukan gambar desain.</figcaption>
+        </figure>
+      ) : null}
+
       <section>
         <h3>Fungsi</h3>
         <ul>

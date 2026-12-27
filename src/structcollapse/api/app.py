@@ -1,11 +1,14 @@
-"""Aplikasi FastAPI untuk GUI vertical slice StructCollapse AI.
+"""Aplikasi FastAPI Dexter: analisis elastis linier 3D dan fitur perencanaan awal.
 
-API ini hanya membungkus analisis elastis linier 3D yang sudah divalidasi.
-Tidak ada database, antrian, autentikasi, atau prediksi AI pada tahap ini.
+Mencakup analisis struktur, panduan, proyek tersimpan (SQLite), autentikasi
+sesi cookie, kalkulator material, RAB, dan ekspor laporan. Semua hasil adalah
+perkiraan awal untuk edukasi, bukan pengganti pengesahan insinyur sipil.
 """
 
 from __future__ import annotations
 
+import os
+import secrets
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -13,8 +16,10 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from starlette.middleware.sessions import SessionMiddleware
 
 from structcollapse import __version__
+from structcollapse.api.auth import router as auth_router
 from structcollapse.api.dexter import router as dexter_router
 from structcollapse.api.schemas import AnalysisOut, AnalyzeRequest, HealthOut, demo_request
 from structcollapse.api.service import analyze_request
@@ -30,14 +35,19 @@ _DEFAULT_DB = Path(__file__).resolve().parents[3] / "data" / "dexter.db"
 def create_app(
     web_dist: Path | None = None,
     db_url: str | None = None,
+    secret_key: str | None = None,
 ) -> FastAPI:
     """Buat instance FastAPI beserta seluruh route dan static serving.
 
     Args:
         web_dist: Folder build frontend. ``None`` memakai ``web/dist`` bawaan;
             path yang tidak ada berarti UI tidak dipasang.
-        db_url: URL database SQLAlchemy. ``None`` memakai ``data/dexter.db``
+        db_url: URL database SQLAlchemy. ``None`` membaca env
+            ``DEXTER_DATABASE_URL``; bila tidak ada memakai ``data/dexter.db``
             (folder ``data/`` sudah di-gitignore).
+        secret_key: Kunci penanda tangan cookie sesi. ``None`` membaca env
+            ``DEXTER_SECRET_KEY``; bila tidak ada dipakai kunci acak per proses
+            (hanya untuk pengembangan — sesi hilang saat server restart).
 
     Returns:
         Aplikasi FastAPI siap dijalankan oleh uvicorn atau TestClient.
@@ -53,15 +63,31 @@ def create_app(
     )
 
     if db_url is None:
+        db_url = os.environ.get("DEXTER_DATABASE_URL") or None
+    if db_url is None:
         _DEFAULT_DB.parent.mkdir(parents=True, exist_ok=True)
         db_url = f"sqlite:///{_DEFAULT_DB.as_posix()}"
     app.state.engine = make_engine(db_url)
     init_db(app.state.engine)
 
+    kunci_sesi = secret_key or os.environ.get("DEXTER_SECRET_KEY") or secrets.token_urlsafe(32)
+    cookie_secure = os.environ.get("DEXTER_COOKIE_SECURE", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=kunci_sesi,
+        same_site="lax",
+        https_only=cookie_secure,
+        max_age=14 * 24 * 60 * 60,
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-        allow_credentials=False,
+        allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
@@ -71,11 +97,21 @@ def create_app(
         _request: object,
         exc: RequestValidationError,
     ) -> JSONResponse:
+        # Jangan sertakan nilai input mentah di errors: input bisa berisi
+        # NaN/Infinity yang bukan JSON valid dan membuat respons gagal disusun.
+        errors = [
+            {
+                "loc": [str(part) for part in err.get("loc", ())],
+                "msg": str(err.get("msg", "nilai tidak valid")),
+                "type": str(err.get("type", "value_error")),
+            }
+            for err in exc.errors()
+        ]
         return JSONResponse(
             status_code=422,
             content={
                 "detail": "Input tidak valid. Periksa angka dan pilihan Anda.",
-                "errors": jsonable_encoder(exc.errors()),
+                "errors": jsonable_encoder(errors),
             },
         )
 
@@ -112,6 +148,7 @@ def create_app(
                 detail=f"Model atau beban tidak dapat dianalisis: {exc}",
             ) from exc
 
+    app.include_router(auth_router)
     app.include_router(dexter_router)
 
     if dist.is_dir():

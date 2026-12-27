@@ -1,0 +1,305 @@
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+
+import { getProject, postRab } from "../api";
+import { formatAngka, formatRupiah } from "../format";
+import { parseNumericInput } from "../numeric";
+import { emptyPriceRows, validatePriceRows, type PriceFormRow } from "../rabForm";
+import type { RabOut } from "../types";
+
+export default function Rab() {
+  const [params] = useSearchParams();
+  const proyekParam = params.get("proyek");
+  const [luas, setLuas] = useState("100");
+  const [lantai, setLantai] = useState("1");
+  const [proyekNama, setProyekNama] = useState<string | null>(null);
+  const [pakaiContoh, setPakaiContoh] = useState(true);
+  const [rows, setRows] = useState<PriceFormRow[]>(emptyPriceRows);
+  const [priceErrors, setPriceErrors] = useState<Record<string, string>>({});
+  const [result, setResult] = useState<RabOut | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!proyekParam) {
+      setProyekNama(null);
+      setError(null);
+      return;
+    }
+    const load = async () => {
+      setError(null);
+      try {
+        const project = await getProject(proyekParam);
+        if (!cancelled) {
+          setLuas(String(project.luas_m2));
+          setLantai(String(project.jumlah_lantai));
+          setProyekNama(project.nama);
+        }
+      } catch {
+        if (!cancelled) {
+          setProyekNama(null);
+          setError(
+            "Proyek tidak ditemukan atau bukan milik Anda. Isi luas dan jumlah lantai secara manual.",
+          );
+        }
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [proyekParam]);
+
+  const updateRow = (index: number, patch: Partial<PriceFormRow>) => {
+    setRows((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  };
+
+  const handleSubmit = async () => {
+    setError(null);
+    setResult(null);
+    const luasParsed = parseNumericInput(luas, 0);
+    if (!luasParsed.valid || luasParsed.value === null || luasParsed.value <= 0) {
+      setError("Luas lantai harus angka lebih dari 0 m².");
+      return;
+    }
+    const lantaiParsed = parseNumericInput(lantai, 0);
+    if (
+      !lantaiParsed.valid ||
+      lantaiParsed.value === null ||
+      lantaiParsed.value < 1 ||
+      !Number.isInteger(lantaiParsed.value)
+    ) {
+      setError("Jumlah lantai harus bilangan bulat minimal 1.");
+      return;
+    }
+
+    let prices = undefined as ReturnType<typeof validatePriceRows>["prices"] | undefined;
+    if (!pakaiContoh) {
+      const validation = validatePriceRows(rows);
+      setPriceErrors(validation.errors);
+      if (!validation.valid) {
+        setError(
+          "Lengkapi harga satuan beserta wilayah, sumber, dan tanggal (YYYY-MM-DD) yang valid.",
+        );
+        return;
+      }
+      prices = validation.prices;
+    } else {
+      setPriceErrors({});
+    }
+
+    setLoading(true);
+    try {
+      const data = await postRab({
+        luas_m2: luasParsed.value,
+        jumlah_lantai: lantaiParsed.value,
+        ...(prices ? { prices } : {}),
+      });
+      setResult(data);
+    } catch (caught) {
+      setResult(null);
+      setError(caught instanceof Error ? caught.message : "Gagal menyusun RAB.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="dexter-page">
+      <p className="eyebrow">RAB</p>
+      <h2>RAB perkiraan awal per daerah</h2>
+      <p className="lede">
+        RAB disusun dari estimasi material dikali harga satuan. Setiap harga wajib
+        punya wilayah, sumber, dan tanggal agar bisa ditelusuri. Semua angka adalah
+        perkiraan awal, bukan penawaran harga.
+      </p>
+
+      {proyekNama && (
+        <p className="dexter-disclaimer">
+          Memakai data proyek <strong>{proyekNama}</strong>. Luas dan jumlah lantai
+          dapat diubah di bawah.
+        </p>
+      )}
+
+      {error && (
+        <div className="alert" role="alert">
+          <strong>Perhatian.</strong> {error}
+        </div>
+      )}
+
+      <form
+        className="dexter-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void handleSubmit();
+        }}
+      >
+        <label>
+          <span>Luas lantai (m²)</span>
+          <input
+            type="number"
+            min={0}
+            step={1}
+            value={luas}
+            onChange={(event) => setLuas(event.target.value)}
+          />
+        </label>
+        <label>
+          <span>Jumlah lantai</span>
+          <input
+            type="number"
+            min={1}
+            step={1}
+            value={lantai}
+            onChange={(event) => setLantai(event.target.value)}
+          />
+        </label>
+        <label className="dexter-form-full dexter-checkbox">
+          <input
+            type="checkbox"
+            checked={pakaiContoh}
+            onChange={(event) => setPakaiContoh(event.target.checked)}
+          />
+          <span>
+            Pakai dulu harga contoh bawaan (wilayah &quot;Contoh&quot;, tanggal
+            2026-12-03) — wajib diganti dengan hasil survei Anda
+          </span>
+        </label>
+      </form>
+
+      {!pakaiContoh && (
+        <section>
+          <h3>Harga satuan per daerah</h3>
+          <div className="dexter-table-wrap">
+            <table className="dexter-table dexter-price-table">
+              <thead>
+                <tr>
+                  <th>Material</th>
+                  <th>Satuan</th>
+                  <th>Wilayah</th>
+                  <th>Harga (Rp)</th>
+                  <th>Sumber</th>
+                  <th>Tanggal (YYYY-MM-DD)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, index) => (
+                  <tr key={row.material}>
+                    <td>{row.material}</td>
+                    <td>{row.satuan}</td>
+                    <td>
+                      <input
+                        type="text"
+                        aria-label={`Wilayah ${row.material}`}
+                        value={row.wilayah}
+                        placeholder="mis. Kota Semarang"
+                        onChange={(event) => updateRow(index, { wilayah: event.target.value })}
+                      />
+                      {priceErrors[`${index}.wilayah`] && (
+                        <small className="field-error">{priceErrors[`${index}.wilayah`]}</small>
+                      )}
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        min={0}
+                        step={1000}
+                        aria-label={`Harga ${row.material}`}
+                        value={row.harga}
+                        onChange={(event) => updateRow(index, { harga: event.target.value })}
+                      />
+                      {priceErrors[`${index}.harga`] && (
+                        <small className="field-error">{priceErrors[`${index}.harga`]}</small>
+                      )}
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        aria-label={`Sumber ${row.material}`}
+                        value={row.sumber}
+                        placeholder="mis. Survei toko A"
+                        onChange={(event) => updateRow(index, { sumber: event.target.value })}
+                      />
+                      {priceErrors[`${index}.sumber`] && (
+                        <small className="field-error">{priceErrors[`${index}.sumber`]}</small>
+                      )}
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        aria-label={`Tanggal ${row.material}`}
+                        value={row.tanggal}
+                        placeholder="2026-12-20"
+                        onChange={(event) => updateRow(index, { tanggal: event.target.value })}
+                      />
+                      {priceErrors[`${index}.tanggal`] && (
+                        <small className="field-error">{priceErrors[`${index}.tanggal`]}</small>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      <button type="button" className="dexter-button" disabled={loading} onClick={() => void handleSubmit()}>
+        {loading ? "Menyusun…" : "Susun RAB"}
+      </button>
+
+      {result && (
+        <section>
+          <p className="dexter-disclaimer">
+            <strong>Perkiraan awal.</strong> {result.disclaimer}
+          </p>
+          <div className="dexter-table-wrap">
+            <table className="dexter-table">
+              <thead>
+                <tr>
+                  <th>Material</th>
+                  <th>Volume</th>
+                  <th>Satuan</th>
+                  <th>Harga</th>
+                  <th>Subtotal</th>
+                  <th>Wilayah</th>
+                  <th>Sumber</th>
+                  <th>Tanggal</th>
+                  <th>Rumus</th>
+                  <th>Asumsi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.lines.map((line) => (
+                  <tr key={line.material}>
+                    <td>{line.material}</td>
+                    <td>{formatAngka(line.volume)}</td>
+                    <td>{line.satuan}</td>
+                    <td>{formatRupiah(line.harga)}</td>
+                    <td>{formatRupiah(line.subtotal)}</td>
+                    <td>{line.wilayah}</td>
+                    <td>{line.sumber}</td>
+                    <td>{line.tanggal}</td>
+                    <td>{line.rumus}</td>
+                    <td>{line.asumsi}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="rab-total">
+            Total RAB ({result.label}): <strong>{formatRupiah(result.total)}</strong>
+          </p>
+          {proyekParam && (
+            <p>
+              <Link to={`/laporan?proyek=${encodeURIComponent(proyekParam)}`}>
+                Buka halaman laporan proyek ini
+              </Link>
+            </p>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

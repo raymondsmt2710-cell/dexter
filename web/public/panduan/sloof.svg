@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="judul sloof-desc">
+  <title id="judul">Skema sloof</title>
+  <desc id="sloof-desc">Sloof horizontal menghubungkan dua pondasi dan kolom di atasnya. Penampang sloof adalah b x h sepanjang L.</desc>
+  <rect width="640" height="360" fill="#f8fafc"/>
+  <rect x="20" y="270" width="600" height="70" fill="#e7d9c4" stroke="#a78b62" stroke-width="1.5"/>
+  <text x="36" y="310" font-family="sans-serif" font-size="15" fill="#6b5a3e">Tanah</text>
+  <rect x="90" y="215" width="110" height="45" fill="#94a3b8" stroke="#334155" stroke-width="2"/>
+  <rect x="440" y="215" width="110" height="45" fill="#94a3b8" stroke="#334155" stroke-width="2"/>
+  <text x="145" y="243" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#0f172a">Pondasi</text>
+  <text x="495" y="243" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#0f172a">Pondasi</text>
+  <rect x="115" y="100" width="70" height="115" fill="#cbd5e1" stroke="#334155" stroke-width="2"/>
+  <rect x="455" y="100" width="70" height="115" fill="#cbd5e1" stroke="#334155" stroke-width="2"/>
+  <text x="150" y="162" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#1e293b">Kolom</text>
+  <text x="490" y="162" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#1e293b">Kolom</text>
+  <rect x="90" y="215" width="460" height="30" fill="#64748b" stroke="#334155" stroke-width="2"/>
+  <text x="320" y="235" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#ffffff">Sloof (b x h)</text>
+  <line x1="580" y1="215" x2="580" y2="245" stroke="#0f172a" stroke-width="1.5" marker-start="url(#panah)" marker-end="url(#panah)"/>
+  <text x="592" y="235" font-family="sans-serif" font-size="14" fill="#0f172a">h</text>
+  <line x1="90" y1="290" x2="550" y2="290" stroke="#0f172a" stroke-width="1.5" marker-start="url(#panah)" marker-end="url(#panah)"/>
+  <text x="320" y="318" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#0f172a">L = panjang total sloof</text>
+  <text x="36" y="36" font-family="sans-serif" font-size="18" font-weight="bold" fill="#0f172a">Sloof</text>
+  <text x="36" y="58" font-family="sans-serif" font-size="12" fill="#475569">Ilustrasi skematis — bukan gambar desain. Dimensi wajib dihitung insinyur.</text>
+  <defs>
+    <marker id="panah" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse">
+      <path d="M0,0 L8,4 L0,8 z" fill="#0f172a"/>
+    </marker>
+  </defs>
+</svg>

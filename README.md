@@ -34,6 +34,7 @@ mode kegagalan sebuah desain pada fase perancangan, **sebelum dibangun**.
 | 13 | Laporan PDF Indonesia (LLM + guardrail) | — |
 | 14 | Visual keruntuhan lanjutan | — |
 | 15 | Produksi (auth, ops) | — |
+| **Dexter 1–2** | **Panduan, proyek, akun, kalkulator, RAB, laporan PDF/Excel** | ✅ **SELESAI** |
 
 Rencana waktu lengkap: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
@@ -46,7 +47,11 @@ Fisika nonlinear (4B) tetap fase berikutnya; GUI saat ini hanya memakai solver
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -e ".[solver,web,dev]"
+pip install -e ".[solver,web,dev,dexter]"
+
+# Siapkan/migrasi database Dexter (opsional; aplikasi yang membuat tabel
+# otomatis juga menandai baseline Alembic sehingga upgrade tidak bentrok)
+alembic upgrade head
 
 # Periksa lingkungan
 structcollapse-doctor
@@ -92,6 +97,8 @@ Tanpa aktivasi: ganti `python` dengan `.\.venv\Scripts\python.exe`.
 | `structcollapse-validate --suite all` | Jalankan kedua suite validasi |
 | `python examples/phase4a_3d_frame.py` | Contoh rangka 3D elastis (butuh OpenSees) |
 | `structcollapse-api` | Jalankan GUI + API di `http://127.0.0.1:8000` |
+| `alembic upgrade head` | Terapkan migrasi database Dexter |
+| `cd web; npm test` | Tes frontend (Vitest) |
 | `cd web; npm run build` | Bangun frontend ke `web/dist` |
 | `cd web; npm run dev` | Mode pengembangan frontend (port 5173, proxy `/api`) |
 
@@ -194,7 +201,7 @@ GUI pertama menjalankan satu perjalanan ujung-ke-ujung: model contoh →
 analisis elastis 3D → viewer deformasi → ringkasan perpindahan/reaksi.
 
 ```powershell
-pip install -e ".[solver,web,dev]"
+pip install -e ".[solver,web,dev,dexter]"
 cd web
 npm install
 npm run build
@@ -223,17 +230,31 @@ Catatan penting:
   atau prediksi AI. Baca
   [`docs/PHASE5_6_LIMITATIONS.md`](docs/PHASE5_6_LIMITATIONS.md).
 
-## Dexter — panduan & estimasi (Fase 1)
+## Dexter — panduan, kalkulator, RAB & laporan (Fase 1–2)
 
 Dexter adalah wajah produk untuk belajar dan merencanakan struktur bangunan:
-panduan 6 komponen, data proyek, estimasi material, standar SNI, dan
+panduan 6 komponen bergambar, data proyek per akun, estimasi material,
+kalkulator material, RAB per daerah, laporan PDF/Excel, standar SNI, dan
 konsultasi. Modul analisis 3D tetap ada di rute `/analisis`.
 
 ```powershell
-# jalankan API + UI di satu port
+pip install -e ".[solver,web,dev,dexter]"
+# opsional: set kunci sesi tetap di shell (lihat .env.example untuk daftar variabel)
+# $env:DEXTER_SECRET_KEY = "string-acak-panjang"
+alembic upgrade head
+cd web; npm install; npm run build; cd ..
 structcollapse-api
 # buka http://127.0.0.1:8000
 ```
+
+Variabel lingkungan Dexter (contoh di `.env.example`; file `.env` tidak dimuat
+otomatis, ekspor variabelnya di shell atau process manager Anda):
+
+| Variabel | Fungsi |
+|----------|--------|
+| `DEXTER_SECRET_KEY` | Kunci penanda tangan cookie sesi. Bila kosong dipakai kunci acak per proses (sesi hilang saat restart; hanya untuk pengembangan). |
+| `DEXTER_DATABASE_URL` | URL database SQLAlchemy untuk aplikasi Dexter dan Alembic; default `sqlite:///./data/dexter.db`. |
+| `DEXTER_COOKIE_SECURE` | Isi `1`/`true` untuk menandai cookie sesi `Secure` (wajib saat produksi memakai HTTPS). Default mati agar pengembangan `http://127.0.0.1` tetap jalan. |
 
 Rute UI:
 
@@ -241,10 +262,14 @@ Rute UI:
 |------|---------|
 | `/` | Beranda |
 | `/panduan` | Daftar panduan struktur (6 komponen) |
-| `/panduan/:slug` | Detail satu komponen (fungsi, rumus, asumsi, satuan) |
-| `/proyek` | Form data proyek |
-| `/proyek/:id` | Ringkasan proyek + komponen yang perlu diperhatikan |
+| `/panduan/:slug` | Detail komponen (fungsi, rumus, asumsi, satuan, diagram skematis) |
+| `/masuk`, `/daftar` | Masuk / daftar akun |
+| `/proyek` | Form data proyek + daftar "Proyek saya" saat masuk |
+| `/proyek/:id` | Ringkasan proyek + komponen yang perlu diperhatikan + tautan RAB/laporan |
+| `/kalkulator` | Kalkulator volume beton, berat besi, bata, semen & pasir |
 | `/estimasi` | Estimasi material (perkiraan awal) |
+| `/rab` | RAB per daerah dengan harga satuan berjejak |
+| `/laporan` | Unduh laporan proyek PDF & Excel |
 | `/standar` | Daftar SNI + status verifikasi |
 | `/konsultasi` | Kapan perlu insinyur, hal yang wajib dicek |
 | `/analisis` | Viewer 3D (modul lama) |
@@ -256,23 +281,39 @@ Endpoint API:
 |----------|--------|
 | `GET /api/standar` | Daftar referensi SNI |
 | `GET /api/panduan` | Daftar artikel panduan |
-| `GET /api/panduan/{slug}` | Detail artikel panduan |
-| `POST /api/proyek` | Validasi + simpan proyek (201; 422 bila tidak valid) |
-| `GET /api/proyek/{id}` | Ambil proyek (404 bila tidak ada) |
+| `GET /api/panduan/{slug}` | Detail artikel panduan (termasuk `gambar_url`) |
+| `POST /api/auth/daftar` | Daftar akun (201; 409 bila email sudah terdaftar) |
+| `POST /api/auth/masuk` | Masuk akun (401 bila salah) |
+| `POST /api/auth/keluar` | Hapus sesi |
+| `GET /api/auth/saya` | Pengguna yang sedang masuk atau `null` |
+| `POST /api/proyek` | Validasi + simpan proyek (201; tercatat atas nama pengguna bila masuk) |
+| `GET /api/proyek` | Daftar proyek milik pengguna yang masuk (401 bila anonim) |
+| `GET /api/proyek/{id}` | Ambil proyek (404 bila tidak ada / bukan milik Anda) |
 | `POST /api/estimasi` | Estimasi material (perkiraan awal) |
+| `POST /api/kalkulator` | Hitung volume/jumlah material dari dimensi pengguna |
+| `POST /api/rab` | Susun RAB dari estimasi + harga berjejak wilayah/sumber/tanggal |
+| `GET /api/proyek/{id}/laporan.pdf` | Unduh laporan PDF |
+| `GET /api/proyek/{id}/laporan.xlsx` | Unduh laporan Excel |
 
 Catatan penting:
 
-- **Semua hasil adalah perkiraan awal**, bukan desain final. Estimasi material
-  memakai koefisien per m² lantai yang bisa diubah — bukan ketentuan SNI.
+- **Semua hasil adalah perkiraan awal**, bukan desain final atau penawaran
+  harga. Estimasi memakai koefisien per m² lantai yang bisa diubah dan
+  kalkulator memakai asumsi yang bisa diubah — bukan ketentuan SNI.
+- **Harga satuan wajib punya wilayah, sumber, dan tanggal**; harga contoh
+  bawaan berwilayah `Contoh` dan bertanggal `2026-12-03`.
 - **Edisi SNI belum terverifikasi**; halaman `/standar` menampilkan status
   `perlu_konfirmasi`. Tidak ada angka standar yang ditampilkan sebelum
   edisinya dikonfirmasi.
 - Validasi dilakukan di form **dan** di API; request langsung ke API tetap
   ditolak 422.
+- Kata sandi di-hash dengan bcrypt; sesi memakai cookie bertanda tangan.
+  Hash kata sandi tidak pernah dikirim ke klien.
 - Proyek disimpan di SQLite (`data/dexter.db`, sudah di-gitignore).
 - Baca [`docs/PHASE1_DEXTER_LIMITATIONS.md`](docs/PHASE1_DEXTER_LIMITATIONS.md)
-  sebelum memakai hasil.
+  dan [`docs/PHASE2_DEXTER_LIMITATIONS.md`](docs/PHASE2_DEXTER_LIMITATIONS.md)
+  sebelum memakai hasil — termasuk batasan bahwa harga RAB belum tersimpan dan
+  laporan masih memakai harga contoh bawaan.
 
 ## Struktur proyek
 
@@ -287,13 +328,22 @@ dexter/
 │   ├── output/               # laporan teks & ekspor
 │   ├── validation/           # solver referensi, benchmark, laporan validasi
 │   ├── tools/                # audit lisensi, doctor
-│   ├── api/                  # FastAPI: skema, service, endpoint, runner
+│   ├── api/                  # FastAPI: skema, service, endpoint, runner, auth
+│   ├── auth/                 # validasi akun + hash kata sandi (bcrypt)
+│   ├── storage/              # model SQLAlchemy + operasi database
+│   ├── estimate/             # koefisien, estimasi, harga, RAB
+│   ├── material/             # kalkulator volume beton, besi, bata, mortar
+│   ├── guide/                # konten panduan 6 komponen
+│   ├── report/               # laporan PDF (ReportLab) & Excel (openpyxl)
 │   ├── config.py             # konfigurasi terpusat (Pydantic)
 │   └── cli/                  # antarmuka baris perintah
 ├── web/                      # Vite + React + TypeScript + Three.js
+│   ├── public/panduan/       # diagram SVG statis panduan
 │   ├── src/components/       # viewer, panel kontrol, panel hasil
+│   ├── src/pages/            # halaman Dexter (akun, kalkulator, RAB, laporan)
 │   └── dist/                 # hasil build (tidak di-commit)
-├── tests/                    # pytest (365 tes)
+├── migrations/               # migrasi Alembic (skema awal users + projects)
+├── tests/                    # pytest (466 tes)
 ├── config/default.yaml       # konfigurasi operasional (BUKAN parameter teknik)
 ├── docs/
 │   ├── ARCHITECTURE.md       # arsitektur & alur data
@@ -305,6 +355,8 @@ dexter/
 │   ├── PHASE2_LIMITATIONS.md # batasan Fase 2 (WAJIB DIBACA)
 │   ├── PHASE4A_LIMITATIONS.md# batasan Fase 4A (WAJIB DIBACA)
 │   ├── PHASE5_6_LIMITATIONS.md# batasan GUI Fase 5A/6A (WAJIB DIBACA)
+│   ├── PHASE1_DEXTER_LIMITATIONS.md # batasan Dexter Fase 1 (WAJIB DIBACA)
+│   ├── PHASE2_DEXTER_LIMITATIONS.md # batasan Dexter Fase 2 (WAJIB DIBACA)
 │   ├── VALIDATION.md         # metodologi validasi (WAJIB DIBACA)
 │   ├── VALIDATION_REPORT.md  # hasil validasi 2D otomatis
 │   ├── VALIDATION_3D_REPORT.md# hasil validasi 3D otomatis

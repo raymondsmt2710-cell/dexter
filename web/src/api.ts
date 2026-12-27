@@ -7,12 +7,23 @@ import type {
   GuideOut,
   GuideSummaryOut,
   HealthOut,
+  KalkulatorIn,
+  MeOut,
+  PriceIn,
   ProjectIn,
   ProjectOut,
+  ProjectSummaryOut,
+  RabOut,
   StandardOut,
+  UserOut,
 } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "";
+
+/** Bangun URL absolut API (untuk tautan unduhan langsung). */
+export function apiUrl(path: string): string {
+  return `${API_BASE}${path}`;
+}
 
 /**
  * Ubah error apa pun menjadi pesan berbahasa Indonesia yang bisa ditampilkan.
@@ -29,6 +40,7 @@ export function describeApiError(error: unknown): string {
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(init?.headers ?? {}),
@@ -97,6 +109,54 @@ export function postEstimate(payload: {
   jumlah_lantai: number;
 }): Promise<EstimateOut> {
   return requestJson<EstimateOut>("/api/estimasi", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getMe(): Promise<MeOut> {
+  return requestJson<MeOut>("/api/auth/saya");
+}
+
+export function registerAccount(payload: {
+  email: string;
+  nama: string;
+  password: string;
+}): Promise<UserOut> {
+  return requestJson<UserOut>("/api/auth/daftar", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function loginAccount(payload: { email: string; password: string }): Promise<UserOut> {
+  return requestJson<UserOut>("/api/auth/masuk", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function logoutAccount(): Promise<{ ok: boolean }> {
+  return requestJson<{ ok: boolean }>("/api/auth/keluar", { method: "POST" });
+}
+
+export function getProjects(): Promise<ProjectSummaryOut[]> {
+  return requestJson<ProjectSummaryOut[]>("/api/proyek");
+}
+
+export function postCalculator(payload: KalkulatorIn): Promise<EstimateOut> {
+  return requestJson<EstimateOut>("/api/kalkulator", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function postRab(payload: {
+  luas_m2: number;
+  jumlah_lantai: number;
+  prices?: PriceIn[];
+}): Promise<RabOut> {
+  return requestJson<RabOut>("/api/rab", {
     method: "POST",
     body: JSON.stringify(payload),
   });

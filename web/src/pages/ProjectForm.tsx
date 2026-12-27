@@ -1,10 +1,11 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
-import { postProject } from "../api";
+import { getProjects, postProject } from "../api";
+import { useAuth } from "../auth";
 import { parseNumericInput } from "../numeric";
 import { validateProjectForm } from "../project";
-import type { ProjectIn } from "../types";
+import type { ProjectIn, ProjectSummaryOut } from "../types";
 
 const FUNGSI_OPTIONS = [
   { value: "rumah_tinggal", label: "Rumah tinggal" },
@@ -15,6 +16,9 @@ const FUNGSI_OPTIONS = [
 
 export default function ProjectForm() {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
+  const [projects, setProjects] = useState<ProjectSummaryOut[] | null>(null);
+  const [projectsError, setProjectsError] = useState<string | null>(null);
   const [form, setForm] = useState<ProjectIn>({
     nama: "",
     fungsi: "rumah_tinggal",
@@ -29,6 +33,37 @@ export default function ProjectForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (authLoading) {
+      return;
+    }
+    if (!user) {
+      setProjects(null);
+      setProjectsError(null);
+      return;
+    }
+    const load = async () => {
+      setProjectsError(null);
+      try {
+        const data = await getProjects();
+        if (!cancelled) {
+          setProjects(data);
+        }
+      } catch (caught) {
+        if (!cancelled) {
+          setProjectsError(
+            caught instanceof Error ? caught.message : "Gagal memuat proyek.",
+          );
+        }
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, authLoading]);
 
   const update = (patch: Partial<ProjectIn>) => {
     setForm((prev) => ({ ...prev, ...patch }));
@@ -72,6 +107,36 @@ export default function ProjectForm() {
         Data ini dipakai untuk menampilkan komponen yang perlu diperhatikan dan
         estimasi material. Semua hasil adalah perkiraan awal.
       </p>
+
+      {user && (
+        <section>
+          <h3>Proyek saya</h3>
+          {projectsError && (
+            <div className="alert" role="alert">
+              <strong>Perhatian.</strong> {projectsError}
+            </div>
+          )}
+          {projects === null && !projectsError ? (
+            <p>Memuat proyek…</p>
+          ) : projects && projects.length > 0 ? (
+            <ul className="dexter-list">
+              {projects.map((project) => (
+                <li key={project.id} className="dexter-list-item">
+                  <h4>
+                    <Link to={`/proyek/${project.id}`}>{project.nama}</Link>
+                  </h4>
+                  <p className="lede">
+                    {project.kabupaten}, {project.provinsi} · {project.luas_m2} m² ·{" "}
+                    {project.jumlah_lantai} lantai
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="lede">Belum ada proyek tersimpan di akun ini.</p>
+          )}
+        </section>
+      )}
 
       {submitError && (
         <div className="alert" role="alert">

@@ -3,13 +3,19 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider, createBrowserRouter } from "react-router-dom";
 
 import App from "./App";
+import { AuthProvider } from "./auth";
 import Layout from "./pages/Layout";
 import Home from "./pages/Home";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 import Guide from "./pages/Guide";
 import GuideDetail from "./pages/GuideDetail";
 import Standards from "./pages/Standards";
 import ProjectForm from "./pages/ProjectForm";
 import ProjectDetail from "./pages/ProjectDetail";
+import Calculator from "./pages/Calculator";
+import Rab from "./pages/Rab";
+import Report from "./pages/Report";
 import Estimate from "./pages/Estimate";
 import Consult from "./pages/Consult";
 import About from "./pages/About";
@@ -50,6 +56,22 @@ const router = createBrowserRouter([
     ),
   },
   {
+    path: "/masuk",
+    element: (
+      <Layout>
+        <Login />
+      </Layout>
+    ),
+  },
+  {
+    path: "/daftar",
+    element: (
+      <Layout>
+        <Register />
+      </Layout>
+    ),
+  },
+  {
     path: "/proyek",
     element: (
       <Layout>
@@ -62,6 +84,30 @@ const router = createBrowserRouter([
     element: (
       <Layout>
         <ProjectDetail />
+      </Layout>
+    ),
+  },
+  {
+    path: "/kalkulator",
+    element: (
+      <Layout>
+        <Calculator />
+      </Layout>
+    ),
+  },
+  {
+    path: "/rab",
+    element: (
+      <Layout>
+        <Rab />
+      </Layout>
+    ),
+  },
+  {
+    path: "/laporan",
+    element: (
+      <Layout>
+        <Report />
       </Layout>
     ),
   },
@@ -111,6 +157,8 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
   </StrictMode>,
 );

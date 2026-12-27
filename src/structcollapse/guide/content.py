@@ -46,6 +46,11 @@ class GuideArticle:
     kesalahan_umum: list[str]
     satuan: list[str]
 
+    @property
+    def gambar_url(self) -> str:
+        """URL gambar skematis komponen (SVG statis di ``web/public/panduan``)."""
+        return f"/panduan/{self.slug}.svg"
+
 
 GUIDE_ARTICLES: tuple[GuideArticle, ...] = (
     GuideArticle(
