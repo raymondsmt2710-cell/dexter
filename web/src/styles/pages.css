@@ -1,4 +1,4 @@
-/* Gaya khusus halaman: beranda, tanah, material, gaya, rekomendasi, viewer 3D. */
+﻿/* Gaya khusus halaman: beranda, tanah, material, gaya, rekomendasi, viewer 3D. */
 
 /* ---------------------------------------------------------------------
    Beranda
@@ -470,6 +470,11 @@
    Viewer 3D (halaman /analisis, berdiri sendiri)
    --------------------------------------------------------------------- */
 
+/* Viewer tetap memakai lebar penuh aplikasi (bukan lebar halaman konten). */
+.app-shell:has(> .app-header) {
+  width: min(1440px, calc(100% - 2rem));
+}
+
 .control-group {
   min-width: 0;
   margin: 0;
@@ -481,7 +486,7 @@
 
 .control-group legend {
   padding: 0 0.35rem;
-  color: #cbd5e1;
+  color: var(--text);
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -591,7 +596,7 @@
   position: absolute;
   right: 0.8rem;
   bottom: 0.7rem;
-  color: #64748b;
+  color: var(--text-soft);
   font-size: 0.72rem;
   pointer-events: none;
 }
@@ -679,7 +684,7 @@
 
 .summary-hint {
   margin: 0;
-  color: #64748b;
+  color: var(--text-soft);
   font-size: 0.7rem;
 }
 
@@ -729,7 +734,7 @@
 }
 
 .table-scroll th {
-  color: #7dd3fc;
+  color: var(--accent);
   font-size: 0.68rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
