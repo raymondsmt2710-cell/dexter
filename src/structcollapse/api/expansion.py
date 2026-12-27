@@ -2,18 +2,46 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from structcollapse.geotech.official_sources import list_sources
+from structcollapse.geotech.hazard import (
+    HAZARD_KINDS,
+    HazardCard,
+    buat_kartu_bahaya,
+    validate_status_bahaya,
+)
+from structcollapse.geotech.official_sources import OfficialSource, list_sources
+from structcollapse.geotech.soil import (
+    FoundationScreening,
+    skrining_pondasi,
+    validate_soil_data,
+)
 
 router = APIRouter(prefix="/api", tags=["perluasan"])
+
+_DISCLAIMER_GEO = (
+    "Hasil ini perkiraan awal untuk edukasi dan penyaringan lokasi, bukan "
+    "penetapan tingkat bahaya resmi dan bukan pengganti penyelidikan tanah, "
+    "peta resmi, atau kajian ahli geoteknik."
+)
 
 
 class _StrictModel(BaseModel):
     """Model dasar yang menolak field tak dikenal dan angka tak hingga."""
 
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+def _teks_wajib(value: str, nama: str, maks: int = 120) -> str:
+    bersih = value.strip()
+    if not bersih:
+        raise ValueError(f"{nama} wajib diisi.")
+    if len(bersih) > maks:
+        raise ValueError(f"{nama} maksimal {maks} karakter.")
+    if any(ord(ch) < 32 or 127 <= ord(ch) <= 159 for ch in bersih):
+        raise ValueError(f"{nama} mengandung karakter kontrol.")
+    return bersih
 
 
 class SourceOut(_StrictModel):
@@ -29,22 +57,182 @@ class SourceOut(_StrictModel):
     catatan: str
 
 
+class SondirIn(_StrictModel):
+    """Input satu bacaan sondir (CPT)."""
+
+    qc_kg_cm2: float = Field(gt=0.0)
+    kedalaman_m: float = Field(gt=0.0)
+
+
+class BoringIn(_StrictModel):
+    """Input satu bacaan boring (SPT)."""
+
+    spt_n: int = Field(ge=0)
+    kedalaman_m: float = Field(gt=0.0)
+
+
+class KoordinatOut(_StrictModel):
+    """Koordinat lokasi yang dicatat pengguna."""
+
+    latitude: float
+    longitude: float
+
+
+class HazardCardOut(_StrictModel):
+    """Kartu bahaya berisi status pengguna dan tautan sumber resmi."""
+
+    jenis: str
+    judul: str
+    status_pengguna: str
+    catatan_pengguna: str
+    sumber_resmi: list[SourceOut]
+    peringatan: str
+
+
+class FoundationScreeningOut(_StrictModel):
+    """Hasil skrining awal pondasi."""
+
+    status: str
+    jenis_indikasi: str | None
+    dimensi_indikasi: str | None
+    alasan: list[str]
+    asumsi: list[str]
+    rujukan: list[str]
+    data_hilang: list[str]
+    keyakinan: str
+
+
+class GeotechScreeningOut(_StrictModel):
+    """Respons skrining geologi/tanah."""
+
+    lokasi: str
+    koordinat: KoordinatOut | None
+    kartu_bahaya: list[HazardCardOut]
+    skrining_pondasi: FoundationScreeningOut
+    data_hilang: list[str]
+    disclaimer: str
+    perkiraan_awal: bool
+    label: str
+
+
+class GeotechScreeningIn(_StrictModel):
+    """Input skrining geologi/tanah dari lokasi dan data pengguna."""
+
+    provinsi: str
+    kabupaten: str
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
+    sondir: SondirIn | None = None
+    boring: BoringIn | None = None
+    muka_air_tanah_m: float | None = Field(default=None, ge=0.0)
+    status_bahaya: dict[str, str] | None = None
+    catatan_bahaya: dict[str, str] | None = None
+
+    @field_validator("provinsi")
+    @classmethod
+    def _cek_provinsi(cls, value: str) -> str:
+        return _teks_wajib(value, "Provinsi")
+
+    @field_validator("kabupaten")
+    @classmethod
+    def _cek_kabupaten(cls, value: str) -> str:
+        return _teks_wajib(value, "Kabupaten/kota")
+
+    @model_validator(mode="after")
+    def _cek_koordinat(self) -> GeotechScreeningIn:
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("Isi latitude dan longitude berpasangan atau kosongkan keduanya.")
+        return self
+
+
+def _source_out(source: OfficialSource) -> SourceOut:
+    return SourceOut(
+        id=source.id,
+        nama=source.nama,
+        institusi=source.institusi,
+        url=source.url,
+        jenis=list(source.jenis),
+        kegunaan=source.kegunaan,
+        izin_penggunaan=source.izin_penggunaan,
+        catatan=source.catatan,
+    )
+
+
+def _kartu_out(kartu: HazardCard) -> HazardCardOut:
+    return HazardCardOut(
+        jenis=kartu.jenis,
+        judul=kartu.judul,
+        status_pengguna=kartu.status_pengguna,
+        catatan_pengguna=kartu.catatan_pengguna,
+        sumber_resmi=[_source_out(s) for s in kartu.sumber_resmi],
+        peringatan=kartu.peringatan,
+    )
+
+
+def _skrining_out(hasil: FoundationScreening) -> FoundationScreeningOut:
+    return FoundationScreeningOut(
+        status=hasil.status,
+        jenis_indikasi=hasil.jenis_indikasi,
+        dimensi_indikasi=hasil.dimensi_indikasi,
+        alasan=list(hasil.alasan),
+        asumsi=list(hasil.asumsi),
+        rujukan=list(hasil.rujukan),
+        data_hilang=list(hasil.data_hilang),
+        keyakinan=hasil.keyakinan,
+    )
+
+
 @router.get("/geologi/sumber", response_model=list[SourceOut])
 def get_geologi_sumber() -> list[SourceOut]:
     """Daftar tautan sumber resmi geologi dan bahaya beserta status izinnya."""
-    return [
-        SourceOut(
-            id=s.id,
-            nama=s.nama,
-            institusi=s.institusi,
-            url=s.url,
-            jenis=list(s.jenis),
-            kegunaan=s.kegunaan,
-            izin_penggunaan=s.izin_penggunaan,
-            catatan=s.catatan,
+    return [_source_out(s) for s in list_sources()]
+
+
+@router.post("/geologi/skrining", response_model=GeotechScreeningOut)
+def post_geologi_skrining(payload: GeotechScreeningIn) -> GeotechScreeningOut:
+    """Skrining awal lokasi: kartu bahaya pengguna dan indikasi pondasi.
+
+    Endpoint tidak menetapkan tingkat bahaya dari koordinat; status bahaya
+    berasal dari catatan pengguna atas sumber resmi. Tanpa data uji tanah,
+    tidak ada jenis/dimensi pondasi yang disimpulkan.
+    """
+    try:
+        soil = validate_soil_data(
+            payload.sondir.model_dump() if payload.sondir is not None else None,
+            payload.boring.model_dump() if payload.boring is not None else None,
+            payload.muka_air_tanah_m,
         )
-        for s in list_sources()
-    ]
+        status_bersih, catatan_bersih = validate_status_bahaya(
+            payload.status_bahaya,
+            payload.catatan_bahaya,
+        )
+        kartu = buat_kartu_bahaya(status_bersih, catatan_bersih)
+        skrining = skrining_pondasi(
+            soil,
+            status_likuefaksi=status_bersih.get("likuefaksi"),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    data_hilang = list(skrining.data_hilang)
+    for jenis in HAZARD_KINDS:
+        if status_bersih.get(jenis, "belum_dicek") == "belum_dicek":
+            data_hilang.append(f"Status bahaya {jenis} belum dicek di sumber resmi.")
+
+    koordinat: KoordinatOut | None = None
+    if payload.latitude is not None and payload.longitude is not None:
+        koordinat = KoordinatOut(latitude=payload.latitude, longitude=payload.longitude)
+
+    return GeotechScreeningOut(
+        lokasi=f"{payload.kabupaten}, {payload.provinsi}",
+        koordinat=koordinat,
+        kartu_bahaya=[_kartu_out(k) for k in kartu],
+        skrining_pondasi=_skrining_out(skrining),
+        data_hilang=data_hilang,
+        disclaimer=_DISCLAIMER_GEO,
+        perkiraan_awal=True,
+        label="perkiraan awal",
+    )
 
 
 __all__ = ["router"]
