@@ -12,38 +12,51 @@ from fastapi import FastAPI, HTTPException
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, JSONResponse
 
 from structcollapse import __version__
+from structcollapse.api.dexter import router as dexter_router
 from structcollapse.api.schemas import AnalysisOut, AnalyzeRequest, HealthOut, demo_request
 from structcollapse.api.service import analyze_request
 from structcollapse.engine.frame3d_solver import Frame3DAnalysisError
 from structcollapse.engine.opensees_bridge import is_solver_available
 from structcollapse.model.frame3d import Model3DValidationError
+from structcollapse.storage.db import init_db, make_engine
 
 _WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
+_DEFAULT_DB = Path(__file__).resolve().parents[3] / "data" / "dexter.db"
 
 
-def create_app(web_dist: Path | None = None) -> FastAPI:
+def create_app(
+    web_dist: Path | None = None,
+    db_url: str | None = None,
+) -> FastAPI:
     """Buat instance FastAPI beserta seluruh route dan static serving.
 
     Args:
         web_dist: Folder build frontend. ``None`` memakai ``web/dist`` bawaan;
             path yang tidak ada berarti UI tidak dipasang.
+        db_url: URL database SQLAlchemy. ``None`` memakai ``data/dexter.db``
+            (folder ``data/`` sudah di-gitignore).
 
     Returns:
         Aplikasi FastAPI siap dijalankan oleh uvicorn atau TestClient.
     """
     dist = _WEB_DIST if web_dist is None else web_dist
     app = FastAPI(
-        title="StructCollapse AI API",
+        title="Dexter API",
         version=__version__,
         description=(
             "Alat bantu analisis awal. Hasil TIDAK menggantikan analisis oleh "
             "insinyur sipil struktural bersertifikat."
         ),
     )
+
+    if db_url is None:
+        _DEFAULT_DB.parent.mkdir(parents=True, exist_ok=True)
+        db_url = f"sqlite:///{_DEFAULT_DB.as_posix()}"
+    app.state.engine = make_engine(db_url)
+    init_db(app.state.engine)
 
     app.add_middleware(
         CORSMiddleware,
@@ -99,8 +112,27 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
                 detail=f"Model atau beban tidak dapat dianalisis: {exc}",
             ) from exc
 
+    app.include_router(dexter_router)
+
     if dist.is_dir():
-        app.mount("/", StaticFiles(directory=dist, html=True), name="web")
+        index_html = dist / "index.html"
+
+        @app.get("/{full_path:path}")
+        def _spa_fallback(full_path: str) -> FileResponse:
+            """Sajikan aset statis bila ada, selain itu ``index.html`` (SPA).
+
+            Router React menangani rute sisi klien (`/panduan`, `/proyek/...`).
+            Tanpa fallback ini, membuka rute tersebut langsung akan 404.
+            """
+            candidate = (dist / full_path).resolve()
+            try:
+                candidate.relative_to(dist.resolve())
+            except ValueError:
+                # Cegah path traversal keluar dari folder dist.
+                return FileResponse(index_html)
+            if full_path and candidate.is_file():
+                return FileResponse(candidate)
+            return FileResponse(index_html)
 
     return app
 

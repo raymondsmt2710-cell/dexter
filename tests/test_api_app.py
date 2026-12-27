@@ -62,3 +62,28 @@ def test_static_root_bila_dist_ada(tmp_path: Path) -> None:
 def test_static_root_404_tanpa_dist(tmp_path: Path) -> None:
     static_client = TestClient(create_app(web_dist=tmp_path / "tidak-ada"))
     assert static_client.get("/").status_code == 404
+
+
+def test_spa_fallback_untuk_rute_klien(tmp_path: Path) -> None:
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<html>SPA uji</html>", encoding="utf-8")
+
+    static_client = TestClient(create_app(web_dist=dist))
+    response = static_client.get("/panduan")
+
+    assert response.status_code == 200
+    assert "SPA uji" in response.text
+
+
+def test_spa_menyajikan_aset_statis(tmp_path: Path) -> None:
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<html>SPA uji</html>", encoding="utf-8")
+    (dist / "app.js").write_text("console.log('ok');", encoding="utf-8")
+
+    static_client = TestClient(create_app(web_dist=dist))
+    response = static_client.get("/app.js")
+
+    assert response.status_code == 200
+    assert "console.log" in response.text

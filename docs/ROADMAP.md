@@ -1,8 +1,14 @@
 # Roadmap StructCollapse AI
 
-Status: **Fase 0–3, 4A, 5A, dan 6A selesai**. Rencana di bawah adalah
-**usulan**, menunggu konfirmasi pemilik proyek (terutama tujuan: tugas akhir /
-penelitian / produk, dan target waktu).
+Status: **Fase 0–3, 4A, 5A, dan 6A selesai**, plus **Fase 1 Dexter selesai**
+(halaman beranda, panduan 6 komponen, data proyek, estimasi material,
+standar SNI, konsultasi; validasi input, penyimpanan SQLite, tampilan
+responsif). Rencana di bawah adalah **usulan**, menunggu konfirmasi pemilik
+proyek (terutama tujuan: tugas akhir / penelitian / produk, dan target waktu).
+
+Lihat [`RENCANA.md`](../RENCANA.md) untuk rencana produk Dexter secara
+keseluruhan (Fase 1–5) dan [`docs/PHASE1_DEXTER_LIMITATIONS.md`](PHASE1_DEXTER_LIMITATIONS.md)
+untuk batasan Fase 1 Dexter.
 
 ## Asumsi roadmap
 

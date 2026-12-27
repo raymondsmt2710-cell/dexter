@@ -1,0 +1,60 @@
+import type { ReactNode } from "react";
+import { Link, NavLink } from "react-router-dom";
+
+const DISCLAIMER =
+  "Alat bantu analisis awal. Tidak menggantikan perhitungan dan pengesahan " +
+  "insinyur sipil bersertifikat. Dexter ditujukan untuk edukasi dan " +
+  "perencanaan awal; jangan gunakan hasil ini sebagai satu-satunya dasar " +
+  "keputusan desain atau keselamatan bangunan.";
+
+const NAV_ITEMS: { to: string; label: string }[] = [
+  { to: "/", label: "Beranda" },
+  { to: "/panduan", label: "Panduan" },
+  { to: "/proyek", label: "Proyek" },
+  { to: "/estimasi", label: "Estimasi" },
+  { to: "/standar", label: "Standar" },
+  { to: "/konsultasi", label: "Konsultasi" },
+];
+
+interface LayoutProps {
+  children: ReactNode;
+}
+
+export default function Layout({ children }: LayoutProps) {
+  return (
+    <div className="app-shell">
+      <header className="dexter-header">
+        <div className="dexter-brand">
+          <Link to="/" className="dexter-brand-link">
+            <span className="eyebrow">Dexter</span>
+            <h1>Panduan &amp; Perencanaan Struktur</h1>
+          </Link>
+        </div>
+        <nav className="dexter-nav" aria-label="Navigasi utama">
+          {NAV_ITEMS.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === "/"}
+              className={({ isActive }) =>
+                isActive ? "dexter-nav-link is-active" : "dexter-nav-link"
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+      </header>
+
+      <main className="dexter-main">{children}</main>
+
+      <footer className="app-footer">
+        <p>{DISCLAIMER}</p>
+        <p className="footer-note">
+          Hasil adalah perkiraan awal. Dimensi, tulangan, dan keputusan desain
+          wajib dihitung dan disahkan insinyur sipil berwenang.
+        </p>
+      </footer>
+    </div>
+  );
+}
