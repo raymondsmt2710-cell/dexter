@@ -610,6 +610,52 @@ a.dexter-card:hover {
   text-align: center;
 }
 
+/* Peta skematis Indonesia (komponen bersama PetaIndonesia). */
+
+.peta-figure,
+.tanah-map-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.peta-map,
+.tanah-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  cursor: crosshair;
+  background: var(--surface-input);
+}
+
+.peta-presets,
+.tanah-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.peta-preset-button,
+.tanah-preset-button {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+  background: var(--surface-3);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.peta-preset-button:hover:not(:disabled),
+.tanah-preset-button:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  transform: none;
+  filter: none;
+}
+
 @media (max-width: 760px) {
   .dexter-summary {
     grid-template-columns: minmax(0, 1fr);

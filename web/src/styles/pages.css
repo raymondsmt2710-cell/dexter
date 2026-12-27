@@ -165,44 +165,8 @@
 }
 
 .tanah-map-figure {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
   position: sticky;
   top: 1rem;
-}
-
-.tanah-map {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  cursor: crosshair;
-  background: var(--surface-input);
-}
-
-.tanah-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.tanah-preset-button {
-  padding: 0.35rem 0.6rem;
-  font-size: 0.8rem;
-  background: var(--surface-3);
-  color: var(--text);
-  border: 1px solid var(--border);
-  font-weight: 600;
-}
-
-.tanah-preset-button:hover:not(:disabled) {
-  background: var(--surface-2);
-  border-color: var(--border-strong);
-  transform: none;
-  filter: none;
 }
 
 .tanah-hazard-form-grid {
@@ -238,11 +202,7 @@
   .tanah-map-figure {
     position: static;
   }
-}
-
-/* ---------------------------------------------------------------------
-   Material
-   --------------------------------------------------------------------- */
+}   --------------------------------------------------------------------- */
 
 .material-table {
   min-width: 1080px;

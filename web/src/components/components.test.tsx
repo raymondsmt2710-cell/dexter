@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import Alert from "./Alert";
 import PageHeader from "./PageHeader";
+import PetaIndonesia from "./PetaIndonesia";
 import StatusBadge from "./StatusBadge";
 
 describe("PageHeader", () => {
@@ -62,5 +63,33 @@ describe("StatusBadge", () => {
     );
     expect(html).toContain('class="status-badge status-badge-warn"');
     expect(html).toContain("Keyakinan rendah");
+  });
+});
+
+describe("PetaIndonesia", () => {
+  it("merender peta dengan caption dan preset bawaan", () => {
+    const html = renderToStaticMarkup(
+      <PetaIndonesia penanda={null} onPilih={() => undefined} />,
+    );
+    expect(html).toContain('class="peta-figure');
+    expect(html).toContain('class="peta-map"');
+    expect(html).toContain('role="img"');
+    expect(html).toContain("Aceh");
+    expect(html).toContain("Status bahaya diisi pengguna dari sumber resmi.");
+  });
+
+  it("menerima caption dan preset kustom", () => {
+    const html = renderToStaticMarkup(
+      <PetaIndonesia
+        penanda={{ lat: 3.5952, lon: 98.6722 }}
+        onPilih={() => undefined}
+        caption="Klik peta untuk mengisi koordinat."
+        presets={[{ nama: "Medan", lat: 3.5952, lon: 98.6722 }]}
+      />,
+    );
+    expect(html).toContain("Klik peta untuk mengisi koordinat.");
+    expect(html).toContain("Medan");
+    expect(html).not.toContain("Aceh");
+    expect(html).toContain("<circle");
   });
 });
