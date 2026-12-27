@@ -22,6 +22,7 @@ import Material from "./pages/Material";
 import Gaya from "./pages/Gaya";
 import GayaDetail from "./pages/GayaDetail";
 import Rekomendasi from "./pages/Rekomendasi";
+import StudiKasus from "./pages/StudiKasus";
 import Consult from "./pages/Consult";
 import About from "./pages/About";
 import NotFound from "./pages/NotFound";
@@ -161,6 +162,14 @@ const router = createBrowserRouter([
     element: (
       <Layout>
         <Rekomendasi />
+      </Layout>
+    ),
+  },
+  {
+    path: "/studi-kasus",
+    element: (
+      <Layout>
+        <StudiKasus />
       </Layout>
     ),
   },
