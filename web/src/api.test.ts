@@ -1,6 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { describeApiError } from "./api";
+import {
+  describeApiError,
+  getSumberGeologi,
+  postSkriningGeologi,
+} from "./api";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("describeApiError", () => {
   it("meneruskan pesan Error", () => {
@@ -9,5 +17,69 @@ describe("describeApiError", () => {
 
   it("menjelaskan error tak dikenal", () => {
     expect(describeApiError("aneh")).toBeTruthy();
+  });
+});
+
+describe("klien API geologi", () => {
+  it("mengambil daftar sumber resmi", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getSumberGeologi();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/geologi/sumber",
+      expect.objectContaining({ credentials: "include" }),
+    );
+  });
+
+  it("mengirim skrining geologi sebagai POST JSON", async () => {
+    const respons = {
+      lokasi: "Semarang, Jawa Tengah",
+      koordinat: null,
+      kartu_bahaya: [],
+      skrining_pondasi: {
+        status: "data_tanah_kurang",
+        jenis_indikasi: null,
+        dimensi_indikasi: null,
+        alasan: [],
+        asumsi: [],
+        rujukan: [],
+        data_hilang: [],
+        keyakinan: "rendah",
+      },
+      data_hilang: [],
+      disclaimer: "perkiraan awal",
+      perkiraan_awal: true,
+      label: "perkiraan awal",
+    };
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(respons), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const payload = {
+      provinsi: "Jawa Tengah",
+      kabupaten: "Semarang",
+    };
+    const hasil = await postSkriningGeologi(payload);
+
+    expect(hasil.lokasi).toBe("Semarang, Jawa Tengah");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/geologi/skrining",
+      expect.objectContaining({
+        method: "POST",
+        credentials: "include",
+        body: JSON.stringify(payload),
+      }),
+    );
   });
 });

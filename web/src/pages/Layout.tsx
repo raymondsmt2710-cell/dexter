@@ -15,6 +15,7 @@ const NAV_ITEMS: { to: string; label: string }[] = [
   { to: "/panduan", label: "Panduan" },
   { to: "/proyek", label: "Proyek" },
   { to: "/kalkulator", label: "Kalkulator" },
+  { to: "/tanah", label: "Tanah" },
   { to: "/estimasi", label: "Estimasi" },
   { to: "/rab", label: "RAB" },
   { to: "/laporan", label: "Laporan" },

@@ -17,6 +17,7 @@ import Calculator from "./pages/Calculator";
 import Rab from "./pages/Rab";
 import Report from "./pages/Report";
 import Estimate from "./pages/Estimate";
+import Tanah from "./pages/Tanah";
 import Consult from "./pages/Consult";
 import About from "./pages/About";
 import NotFound from "./pages/NotFound";
@@ -116,6 +117,14 @@ const router = createBrowserRouter([
     element: (
       <Layout>
         <Estimate />
+      </Layout>
+    ),
+  },
+  {
+    path: "/tanah",
+    element: (
+      <Layout>
+        <Tanah />
       </Layout>
     ),
   },

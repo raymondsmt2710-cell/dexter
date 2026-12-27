@@ -982,11 +982,138 @@ tbody tr:last-child td {
   font-size: 0.82rem;
 }
 
+.dexter-page-wide {
+  max-width: 1180px;
+}
+
+.tanah-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.85fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.tanah-form-column,
+.tanah-map-column {
+  min-width: 0;
+}
+
+.tanah-map-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  position: sticky;
+  top: 1rem;
+}
+
+.tanah-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  cursor: crosshair;
+}
+
+.tanah-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tanah-preset-button {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+  background: var(--panel-strong);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.tanah-hazard-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.tanah-hazard-input {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hasil-skrining {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tanah-result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.dexter-card ul {
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 1.1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.dexter-card h4 {
+  margin: 0.6rem 0 0.2rem;
+  font-size: 0.9rem;
+}
+
+.panel a,
+.dexter-card a {
+  color: var(--accent);
+}
+
+.tanah-status {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.tanah-status-rendah {
+  color: #86efac;
+  border-color: rgba(134, 239, 172, 0.4);
+}
+
+.tanah-status-sedang {
+  color: #fcd34d;
+  border-color: rgba(252, 211, 77, 0.4);
+}
+
+.tanah-status-tinggi {
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.tanah-status-belum_dicek {
+  color: var(--muted);
+}
+
 /* Responsif: layar sedang dan ponsel */
 @media (max-width: 768px) {
   .dexter-header {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .tanah-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tanah-map-figure {
+    position: static;
   }
 
   .dexter-nav {

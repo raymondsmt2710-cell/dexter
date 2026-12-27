@@ -307,3 +307,72 @@ export interface RabOut {
   perkiraan_awal: boolean;
   label: string;
 }
+
+/** Sumber resmi geologi/bahaya (tautan saja, izin belum terverifikasi). */
+export interface SourceOut {
+  id: string;
+  nama: string;
+  institusi: string;
+  url: string;
+  jenis: string[];
+  kegunaan: string;
+  izin_penggunaan: string;
+  catatan: string;
+}
+
+export interface SondirIn {
+  qc_kg_cm2: number;
+  kedalaman_m: number;
+}
+
+export interface BoringIn {
+  spt_n: number;
+  kedalaman_m: number;
+}
+
+export type HazardKind = "geologi" | "gempa" | "banjir" | "longsor" | "likuefaksi";
+export type StatusBahaya = "belum_dicek" | "rendah" | "sedang" | "tinggi";
+
+/** Payload skrining geologi/tanah; field opsional diabaikan bila kosong. */
+export interface GeotechScreeningIn {
+  provinsi: string;
+  kabupaten: string;
+  latitude?: number;
+  longitude?: number;
+  sondir?: SondirIn;
+  boring?: BoringIn;
+  muka_air_tanah_m?: number;
+  status_bahaya?: Partial<Record<HazardKind, StatusBahaya>>;
+  catatan_bahaya?: Partial<Record<HazardKind, string>>;
+}
+
+export interface HazardCardOut {
+  jenis: string;
+  judul: string;
+  status_pengguna: string;
+  catatan_pengguna: string;
+  sumber_resmi: SourceOut[];
+  peringatan: string;
+}
+
+export interface FoundationScreeningOut {
+  status: string;
+  jenis_indikasi: string | null;
+  dimensi_indikasi: string | null;
+  alasan: string[];
+  asumsi: string[];
+  rujukan: string[];
+  data_hilang: string[];
+  keyakinan: string;
+}
+
+export interface GeotechScreeningOut {
+  lokasi: string;
+  koordinat: { latitude: number; longitude: number } | null;
+  kartu_bahaya: HazardCardOut[];
+  skrining_pondasi: FoundationScreeningOut;
+  data_hilang: string[];
+  disclaimer: string;
+  perkiraan_awal: boolean;
+  label: string;
+}
