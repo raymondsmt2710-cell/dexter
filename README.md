@@ -238,14 +238,16 @@ konsultasi. Modul analisis 3D tetap ada di rute `/analisis`.
 
 ```powershell
 pip install -e ".[solver,web,dev,dexter]"
-# opsional: buat kunci sesi sendiri lewat .env (lihat .env.example)
+# opsional: set kunci sesi tetap di shell (lihat .env.example untuk daftar variabel)
+# $env:DEXTER_SECRET_KEY = "string-acak-panjang"
 alembic upgrade head
 cd web; npm install; npm run build; cd ..
 structcollapse-api
 # buka http://127.0.0.1:8000
 ```
 
-Variabel lingkungan Dexter (lihat `.env.example`):
+Variabel lingkungan Dexter (contoh di `.env.example`; file `.env` tidak dimuat
+otomatis, ekspor variabelnya di shell atau process manager Anda):
 
 | Variabel | Fungsi |
 |----------|--------|
