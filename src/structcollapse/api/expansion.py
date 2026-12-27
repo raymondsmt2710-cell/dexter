@@ -17,6 +17,7 @@ from structcollapse.geotech.soil import (
     skrining_pondasi,
     validate_soil_data,
 )
+from structcollapse.materials.catalog import list_materials
 
 router = APIRouter(prefix="/api", tags=["perluasan"])
 
@@ -55,6 +56,27 @@ class SourceOut(_StrictModel):
     kegunaan: str
     izin_penggunaan: str
     catatan: str
+
+
+class MaterialAttributeOut(_StrictModel):
+    """Satu atribut material beserta sumbernya."""
+
+    kunci: str
+    label: str
+    nilai: str
+    keterangan: str
+    sumber: str
+    sumber_url: str | None = None
+
+
+class MaterialOut(_StrictModel):
+    """Satu material pada katalog perbandingan."""
+
+    slug: str
+    nama: str
+    kategori: str
+    deskripsi: str
+    atribut: list[MaterialAttributeOut]
 
 
 class SondirIn(_StrictModel):
@@ -186,6 +208,31 @@ def _skrining_out(hasil: FoundationScreening) -> FoundationScreeningOut:
 def get_geologi_sumber() -> list[SourceOut]:
     """Daftar tautan sumber resmi geologi dan bahaya beserta status izinnya."""
     return [_source_out(s) for s in list_sources()]
+
+
+@router.get("/material/katalog", response_model=list[MaterialOut])
+def get_material_katalog() -> list[MaterialOut]:
+    """Katalog tujuh material dengan sumber pada setiap atributnya."""
+    return [
+        MaterialOut(
+            slug=m.slug,
+            nama=m.nama,
+            kategori=m.kategori,
+            deskripsi=m.deskripsi,
+            atribut=[
+                MaterialAttributeOut(
+                    kunci=a.kunci,
+                    label=a.label,
+                    nilai=a.nilai,
+                    keterangan=a.keterangan,
+                    sumber=a.sumber,
+                    sumber_url=a.sumber_url,
+                )
+                for a in m.atribut
+            ],
+        )
+        for m in list_materials()
+    ]
 
 
 @router.post("/geologi/skrining", response_model=GeotechScreeningOut)
