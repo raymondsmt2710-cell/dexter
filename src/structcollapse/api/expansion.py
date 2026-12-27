@@ -5,6 +5,11 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from structcollapse.architecture.styles import (
+    ArchitectureStyle,
+    get_style,
+    list_styles,
+)
 from structcollapse.geotech.hazard import (
     HAZARD_KINDS,
     HazardCard,
@@ -77,6 +82,24 @@ class MaterialOut(_StrictModel):
     kategori: str
     deskripsi: str
     atribut: list[MaterialAttributeOut]
+
+
+class ArchitectureStyleOut(_StrictModel):
+    """Satu gaya arsitektur beserta ilustrasi berlisensi."""
+
+    slug: str
+    nama: str
+    kategori: str
+    ringkasan: str
+    sejarah: str
+    ciri_khas: list[str]
+    material_umum: list[str]
+    respons_iklim: str
+    elemen_dekoratif: list[str]
+    elemen_struktural: list[str]
+    lisensi_gambar: str
+    gambar_url: str
+    sumber_catatan: str
 
 
 class SondirIn(_StrictModel):
@@ -180,6 +203,24 @@ def _source_out(source: OfficialSource) -> SourceOut:
     )
 
 
+def _style_out(style: ArchitectureStyle) -> ArchitectureStyleOut:
+    return ArchitectureStyleOut(
+        slug=style.slug,
+        nama=style.nama,
+        kategori=style.kategori,
+        ringkasan=style.ringkasan,
+        sejarah=style.sejarah,
+        ciri_khas=list(style.ciri_khas),
+        material_umum=list(style.material_umum),
+        respons_iklim=style.respons_iklim,
+        elemen_dekoratif=list(style.elemen_dekoratif),
+        elemen_struktural=list(style.elemen_struktural),
+        lisensi_gambar=style.lisensi_gambar,
+        gambar_url=style.gambar_url,
+        sumber_catatan=style.sumber_catatan,
+    )
+
+
 def _kartu_out(kartu: HazardCard) -> HazardCardOut:
     return HazardCardOut(
         jenis=kartu.jenis,
@@ -233,6 +274,21 @@ def get_material_katalog() -> list[MaterialOut]:
         )
         for m in list_materials()
     ]
+
+
+@router.get("/arsitektur/gaya", response_model=list[ArchitectureStyleOut])
+def get_arsitektur_gaya() -> list[ArchitectureStyleOut]:
+    """Galeri sembilan gaya arsitektur dengan ilustrasi CC0."""
+    return [_style_out(s) for s in list_styles()]
+
+
+@router.get("/arsitektur/gaya/{slug}", response_model=ArchitectureStyleOut)
+def get_arsitektur_gaya_detail(slug: str) -> ArchitectureStyleOut:
+    """Detail satu gaya arsitektur berdasarkan slug."""
+    style = get_style(slug)
+    if style is None:
+        raise HTTPException(status_code=404, detail="Gaya arsitektur tidak ditemukan.")
+    return _style_out(style)
 
 
 @router.post("/geologi/skrining", response_model=GeotechScreeningOut)

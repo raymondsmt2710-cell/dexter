@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <!-- Karya orisinal Dexter, lisensi CC0-1.0 -->
+  <title id="title">Ilustrasi skematis rumah gaya industrial</title>
+  <desc id="desc">Bangunan industrial dengan rangka baja terekspos, bata merah, beton, dan atap sawtooth. Karya orisinal Dexter, CC0-1.0.</desc>
+  <rect width="640" height="360" fill="#d9dcd8"/>
+  <rect y="276" width="640" height="84" fill="#8d938a"/>
+  <rect y="276" width="640" height="6" fill="#737a71"/>
+  <!-- bayangan industri -->
+  <rect x="84" y="210" width="64" height="66" fill="#6f766d"/>
+  <rect x="72" y="198" width="88" height="12" fill="#555c54"/>
+  <rect x="108" y="142" width="16" height="56" fill="#6f766d"/>
+  <!-- bangunan utama -->
+  <rect x="154" y="162" width="352" height="114" fill="#b65d46"/>
+  <g stroke="#8e4432" stroke-width="2" opacity="0.7">
+    <line x1="154" y1="184" x2="506" y2="184"/>
+    <line x1="154" y1="206" x2="506" y2="206"/>
+    <line x1="154" y1="228" x2="506" y2="228"/>
+    <line x1="154" y1="250" x2="506" y2="250"/>
+    <line x1="202" y1="162" x2="202" y2="276"/>
+    <line x1="250" y1="162" x2="250" y2="276"/>
+    <line x1="298" y1="162" x2="298" y2="276"/>
+    <line x1="346" y1="162" x2="346" y2="276"/>
+    <line x1="394" y1="162" x2="394" y2="276"/>
+    <line x1="442" y1="162" x2="442" y2="276"/>
+  </g>
+  <!-- atap sawtooth -->
+  <path d="M154 162 L226 106 L298 162 Z" fill="#4f5a5e" stroke="#2f3639" stroke-width="4"/>
+  <path d="M298 162 L370 106 L442 162 Z" fill="#586468" stroke="#2f3639" stroke-width="4"/>
+  <path d="M442 162 L514 106 L586 162 Z" fill="#4f5a5e" stroke="#2f3639" stroke-width="4"/>
+  <!-- kaca sawtooth -->
+  <path d="M206 158 L228 132 L252 158 Z" fill="#b9d7dd" opacity="0.9"/>
+  <path d="M350 158 L372 132 L396 158 Z" fill="#b9d7dd" opacity="0.9"/>
+  <path d="M494 158 L516 132 L540 158 Z" fill="#b9d7dd" opacity="0.9"/>
+  <!-- rangka baja terekspos -->
+  <g stroke="#2f3639" stroke-width="8" fill="none">
+    <rect x="154" y="162" width="352" height="114"/>
+    <line x1="154" y1="276" x2="242" y2="162"/>
+    <line x1="506" y1="276" x2="418" y2="162"/>
+  </g>
+  <!-- pintu gudang -->
+  <rect x="294" y="202" width="72" height="74" fill="#5d6562"/>
+  <rect x="302" y="210" width="26" height="58" fill="#b3c3c3"/>
+  <rect x="334" y="210" width="26" height="58" fill="#b3c3c3"/>
+  <!-- pipa dan lampu -->
+  <path d="M512 180 H574 V128" fill="none" stroke="#3d4444" stroke-width="8" stroke-linecap="round"/>
+  <rect x="566" y="122" width="16" height="12" rx="2" fill="#2f3639"/>
+  <circle cx="262" cy="190" r="9" fill="#f2d38a" stroke="#2f3639" stroke-width="3"/>
+  <circle cx="406" cy="190" r="9" fill="#f2d38a" stroke="#2f3639" stroke-width="3"/>
+</svg>

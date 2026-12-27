@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <!-- Karya orisinal Dexter, lisensi CC0-1.0 -->
+  <title id="title">Ilustrasi skematis Rumah Gadang Minangkabau</title>
+  <desc id="desc">Rumah Gadang Minangkabau dengan atap gonjong runcing melengkung, denah memanjang, dinding ukir, dan tiang panggung. Karya orisinal Dexter, CC0-1.0.</desc>
+  <rect width="640" height="360" fill="#e9f0ed"/>
+  <rect y="288" width="640" height="72" fill="#8ea486"/>
+  <rect y="288" width="640" height="6" fill="#728967"/>
+  <!-- atap gonjong berulang -->
+  <g fill="#7c3b2e" stroke="#4a2119" stroke-width="4" stroke-linejoin="round">
+    <path d="M86 160 L142 78 L190 146 L236 78 L286 146 L332 78 L380 146 L426 78 L474 146 L520 78 L574 160 Z"/>
+  </g>
+  <path d="M100 154 L142 88 L178 140 L236 90 L282 140 L332 90 L378 140 L426 90 L472 140 L520 90 L560 154 Z" fill="#99503a" opacity="0.75"/>
+  <!-- ujung gonjong runcing -->
+  <g stroke="#4a2119" stroke-width="5" stroke-linecap="round">
+    <path d="M142 78 C144 58 152 48 162 42" fill="none"/>
+    <path d="M236 78 C238 58 246 48 256 42" fill="none"/>
+    <path d="M332 78 C334 58 342 48 352 42" fill="none"/>
+    <path d="M426 78 C428 58 436 48 446 42" fill="none"/>
+    <path d="M520 78 C522 58 530 48 540 42" fill="none"/>
+  </g>
+  <!-- badan memanjang -->
+  <rect x="108" y="160" width="440" height="88" fill="#c99a66" stroke="#5c3b27" stroke-width="3"/>
+  <!-- panel dinding ukir -->
+  <g fill="#b08151" stroke="#5c3b27" stroke-width="2">
+    <rect x="126" y="174" width="72" height="58"/>
+    <rect x="210" y="174" width="72" height="58"/>
+    <rect x="374" y="174" width="72" height="58"/>
+    <rect x="458" y="174" width="72" height="58"/>
+  </g>
+  <g fill="none" stroke="#eadbc2" stroke-width="3">
+    <path d="M138 204 C150 188 160 220 172 204 C178 196 184 198 188 204"/>
+    <path d="M222 204 C234 188 244 220 256 204 C262 196 268 198 272 204"/>
+    <path d="M386 204 C398 188 408 220 420 204 C426 196 432 198 436 204"/>
+    <path d="M470 204 C482 188 492 220 504 204 C510 196 516 198 520 204"/>
+  </g>
+  <!-- pintu -->
+  <rect x="306" y="180" width="44" height="68" fill="#7a5134" stroke="#4d3221" stroke-width="3"/>
+  <line x1="328" y1="180" x2="328" y2="248" stroke="#4d3221" stroke-width="2"/>
+  <circle cx="320" cy="216" r="2.5" fill="#e8d3ae"/>
+  <circle cx="336" cy="216" r="2.5" fill="#e8d3ae"/>
+  <!-- lantai panggung -->
+  <rect x="108" y="248" width="440" height="16" fill="#6a432e"/>
+  <!-- tiang -->
+  <g fill="#6a4832" stroke="#3e2a1c" stroke-width="2">
+    <rect x="126" y="264" width="15" height="48"/>
+    <rect x="214" y="264" width="15" height="48"/>
+    <rect x="312" y="264" width="15" height="48"/>
+    <rect x="410" y="264" width="15" height="48"/>
+    <rect x="514" y="264" width="15" height="48"/>
+  </g>
+  <g fill="#9ea79e">
+    <rect x="119" y="308" width="29" height="9" rx="3"/>
+    <rect x="207" y="308" width="29" height="9" rx="3"/>
+    <rect x="305" y="308" width="29" height="9" rx="3"/>
+    <rect x="403" y="308" width="29" height="9" rx="3"/>
+    <rect x="507" y="308" width="29" height="9" rx="3"/>
+  </g>
+  <!-- tangga -->
+  <rect x="88" y="236" width="32" height="62" fill="#8b6040"/>
+  <g stroke="#5c3b27" stroke-width="3">
+    <line x1="88" y1="250" x2="120" y2="250"/>
+    <line x1="88" y1="264" x2="120" y2="264"/>
+    <line x1="88" y1="278" x2="120" y2="278"/>
+  </g>
+</svg>

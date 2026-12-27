@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <!-- Karya orisinal Dexter, lisensi CC0-1.0 -->
+  <title id="title">Ilustrasi skematis rumah gaya klasik</title>
+  <desc id="desc">Fasad klasik simetris dengan pedimen, kolom, moulding, dan jendela tinggi. Karya orisinal Dexter, CC0-1.0.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4ead6"/>
+      <stop offset="1" stop-color="#e8dfcf"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#sky)"/>
+  <rect y="284" width="640" height="76" fill="#a7ad91"/>
+  <rect y="284" width="640" height="6" fill="#8d957a"/>
+  <!-- badan bangunan simetris -->
+  <rect x="160" y="142" width="320" height="144" fill="#f5efe2" stroke="#8f806b" stroke-width="3"/>
+  <!-- pedimen -->
+  <path d="M132 144 L320 66 L508 144 Z" fill="#e9dfcc" stroke="#6f6353" stroke-width="4"/>
+  <path d="M166 138 L320 82 L474 138 Z" fill="#f5efe2" stroke="#9b8b75" stroke-width="2"/>
+  <circle cx="320" cy="112" r="15" fill="#d8c49f" stroke="#9b8b75" stroke-width="2"/>
+  <!-- entablature dan moulding -->
+  <rect x="146" y="144" width="348" height="16" fill="#d9ccb4" stroke="#8f806b" stroke-width="2"/>
+  <rect x="160" y="200" width="320" height="8" fill="#d9ccb4"/>
+  <!-- kolom -->
+  <g fill="#efe6d4" stroke="#9b8b75" stroke-width="2">
+    <rect x="176" y="160" width="22" height="124"/>
+    <rect x="170" y="158" width="34" height="10" rx="2"/>
+    <rect x="170" y="278" width="34" height="10" rx="2"/>
+    <rect x="442" y="160" width="22" height="124"/>
+    <rect x="436" y="158" width="34" height="10" rx="2"/>
+    <rect x="436" y="278" width="34" height="10" rx="2"/>
+  </g>
+  <!-- pintu utama -->
+  <path d="M286 286 V206 C286 188 354 188 354 206 V286 Z" fill="#876649" stroke="#5d4632" stroke-width="3"/>
+  <line x1="320" y1="192" x2="320" y2="286" stroke="#5d4632" stroke-width="2"/>
+  <rect x="296" y="214" width="18" height="32" fill="#b48a63"/>
+  <rect x="326" y="214" width="18" height="32" fill="#b48a63"/>
+  <!-- jendela simetris -->
+  <g fill="#b9d3d6" stroke="#6f6353" stroke-width="3">
+    <rect x="222" y="176" width="44" height="84"/>
+    <rect x="374" y="176" width="44" height="84"/>
+  </g>
+  <g stroke="#6f6353" stroke-width="2">
+    <line x1="244" y1="176" x2="244" y2="260"/>
+    <line x1="222" y1="218" x2="266" y2="218"/>
+    <line x1="396" y1="176" x2="396" y2="260"/>
+    <line x1="374" y1="218" x2="418" y2="218"/>
+  </g>
+  <path d="M214 176 H274 L244 162 Z" fill="#d9ccb4" stroke="#6f6353" stroke-width="2"/>
+  <path d="M366 176 H426 L396 162 Z" fill="#d9ccb4" stroke="#6f6353" stroke-width="2"/>
+  <!-- tangga -->
+  <rect x="256" y="286" width="128" height="12" fill="#c9bca5"/>
+  <rect x="240" y="298" width="160" height="12" fill="#b7aa93"/>
+  <rect x="224" y="310" width="192" height="12" fill="#a59881"/>
+  <!-- semak -->
+  <ellipse cx="140" cy="296" rx="28" ry="18" fill="#7b9a6c"/>
+  <ellipse cx="500" cy="296" rx="28" ry="18" fill="#7b9a6c"/>
+</svg>

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <!-- Karya orisinal Dexter, lisensi CC0-1.0 -->
+  <title id="title">Ilustrasi skematis rumah Joglo</title>
+  <desc id="desc">Rumah Joglo dengan atap tajug bertingkat, empat tiang soko guru, pendopo terbuka, dan ukiran gebyok. Karya orisinal Dexter, CC0-1.0.</desc>
+  <rect width="640" height="360" fill="#eef0e6"/>
+  <rect y="286" width="640" height="74" fill="#a1aa8c"/>
+  <rect y="286" width="640" height="6" fill="#858e70"/>
+  <!-- atap tajug bertingkat -->
+  <path d="M76 176 L320 66 L564 176 L506 194 L134 194 Z" fill="#6e4a31" stroke="#3e2a1c" stroke-width="4"/>
+  <path d="M188 136 L320 82 L452 136 L412 148 L228 148 Z" fill="#8c5f3e" stroke="#3e2a1c" stroke-width="3"/>
+  <path d="M256 112 L320 88 L384 112 L366 120 L274 120 Z" fill="#a8754e" stroke="#3e2a1c" stroke-width="2"/>
+  <circle cx="320" cy="80" r="10" fill="#c49a5e" stroke="#3e2a1c" stroke-width="3"/>
+  <!-- lisplang -->
+  <rect x="134" y="188" width="372" height="14" fill="#5c3d28"/>
+  <!-- pendopo dan soko guru -->
+  <g fill="#735037" stroke="#3e2a1c" stroke-width="3">
+    <rect x="196" y="202" width="24" height="88"/>
+    <rect x="296" y="202" width="24" height="88"/>
+    <rect x="420" y="202" width="24" height="88"/>
+    <rect x="184" y="198" width="48" height="10" rx="2"/>
+    <rect x="284" y="198" width="48" height="10" rx="2"/>
+    <rect x="408" y="198" width="48" height="10" rx="2"/>
+  </g>
+  <!-- umpak -->
+  <g fill="#9aa096" stroke="#626961" stroke-width="2">
+    <rect x="188" y="290" width="40" height="12" rx="4"/>
+    <rect x="288" y="290" width="40" height="12" rx="4"/>
+    <rect x="412" y="290" width="40" height="12" rx="4"/>
+  </g>
+  <!-- dinding/gebyok berukir di belakang -->
+  <rect x="242" y="210" width="152" height="78" fill="#b68353" stroke="#4d3321" stroke-width="3"/>
+  <rect x="260" y="222" width="116" height="54" fill="#9d6b42" stroke="#4d3321" stroke-width="2"/>
+  <g fill="none" stroke="#ecdcc2" stroke-width="3">
+    <path d="M270 250 C282 232 294 268 306 250 C312 242 318 246 322 250 C334 232 346 268 358 250 C364 242 368 244 368 250"/>
+    <path d="M270 260 C282 242 294 278 306 260 C312 252 318 256 322 260 C334 242 346 278 358 260 C364 252 368 254 368 260" opacity="0.6"/>
+  </g>
+  <!-- pintu -->
+  <rect x="304" y="236" width="28" height="52" fill="#5f402a" stroke="#3e2a1c" stroke-width="2"/>
+  <circle cx="326" cy="262" r="2.5" fill="#e8d3ae"/>
+  <!-- lantai pendopo -->
+  <rect x="172" y="288" width="296" height="10" fill="#84644a"/>
+  <rect x="204" y="236" width="66" height="44" fill="#e9dfcb" opacity="0.85" stroke="#6e4a31" stroke-width="2"/>
+  <path d="M204 236 H270 L262 226 H212 Z" fill="#6e4a31"/>
+  <!-- kisi samping -->
+  <g stroke="#735037" stroke-width="3">
+    <line x1="394" y1="230" x2="394" y2="282"/>
+    <line x1="406" y1="230" x2="406" y2="282"/>
+    <line x1="418" y1="230" x2="418" y2="282"/>
+  </g>
+  <!-- tangga -->
+  <rect x="142" y="276" width="34" height="12" fill="#b5ab95"/>
+  <rect x="134" y="288" width="42" height="10" fill="#9c927d"/>
+</svg>
