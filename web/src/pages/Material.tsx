@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { describeApiError, getMaterialKatalog } from "../api";
+import Alert from "../components/Alert";
+import PageHeader from "../components/PageHeader";
 import type { MaterialOut } from "../types";
 
 export default function Material() {
@@ -37,47 +39,46 @@ export default function Material() {
 
   return (
     <div className="dexter-page dexter-page-wide">
-      <div className="dexter-hero">
-        <p className="eyebrow">Katalog Material</p>
-        <h2>Perbandingan tujuh material bangunan</h2>
-        <p className="lede">
-          Bandingkan kekuatan, berat, ketahanan, perawatan, harga lokal, dan
-          dampak lingkungan untuk beton, baja, baja ringan, kayu, bambu, bata,
-          dan bata ringan. Setiap sel mencantumkan sumber datanya.
-        </p>
-        <p className="dexter-disclaimer">
-          <strong>Perkiraan awal.</strong> Nilai kualitatif di katalog ini adalah
-          ringkasan edukatif, bukan angka desain atau ketentuan SNI. Harga lokal
-          belum disurvei dan wajib diperiksa sesuai wilayah, mutu, volume, serta
-          tanggal sebelum menyusun RAB.
-        </p>
-        <div className="project-links">
-          <Link to="/rekomendasi" className="dexter-button">
-            Susun rekomendasi awal
-          </Link>
-          <Link to="/gaya" className="dexter-nav-link">
-            Lihat galeri gaya
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Katalog Material"
+        title="Perbandingan tujuh material bangunan"
+        lede="Bandingkan kekuatan, berat, ketahanan, perawatan, harga lokal, dan dampak lingkungan untuk beton, baja, baja ringan, kayu, bambu, bata, dan bata ringan. Setiap sel mencantumkan sumber datanya."
+        notes={
+          <p className="dexter-disclaimer">
+            <strong>Perkiraan awal.</strong> Nilai kualitatif di katalog ini adalah
+            ringkasan edukatif, bukan angka desain atau ketentuan SNI. Harga lokal
+            belum disurvei dan wajib diperiksa sesuai wilayah, mutu, volume, serta
+            tanggal sebelum menyusun RAB.
+          </p>
+        }
+        actions={
+          <>
+            <Link to="/rekomendasi" className="dexter-button">
+              Susun rekomendasi awal
+            </Link>
+            <Link to="/gaya" className="dexter-button dexter-button-secondary">
+              Lihat galeri gaya
+            </Link>
+          </>
+        }
+      />
 
-      {error && (
-        <div className="alert" role="alert">
-          <strong>Perhatian.</strong> {error}
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
 
       {loading ? (
-        <p>Memuat katalog material...</p>
+        <p className="empty-state">Memuat katalog material...</p>
       ) : katalog.length > 0 ? (
         <section className="panel">
-          <h3>Matriks perbandingan material</h3>
+          <h2>Matriks perbandingan material</h2>
           <p className="dexter-fieldset-note">
             Geser tabel ke kanan bila layar sempit. Arahkan kursor ke sumber
             untuk memeriksa tautan; sumber tercantum di setiap sel.
           </p>
           <div className="dexter-table-wrap">
             <table className="dexter-table material-table">
+              <caption className="sr-only">
+                Perbandingan tujuh material bangunan pada sembilan atribut
+              </caption>
               <thead>
                 <tr>
                   <th scope="col">Atribut</th>
@@ -136,7 +137,7 @@ export default function Material() {
           </div>
         </section>
       ) : (
-        !error && <p>Belum ada data material.</p>
+        !error && <p className="empty-state">Belum ada data material.</p>
       )}
     </div>
   );
