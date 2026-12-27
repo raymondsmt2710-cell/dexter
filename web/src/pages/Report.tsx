@@ -49,11 +49,13 @@ export default function Report() {
     if (!trimmed) {
       setProject(null);
       setError(null);
+      setLoading(false);
       return;
     }
     if (!/^\d+$/.test(trimmed)) {
       setProject(null);
       setError("ID proyek harus berupa angka.");
+      setLoading(false);
       return;
     }
     const load = async () => {

@@ -50,6 +50,11 @@ Batasan Fase 1 tetap berlaku; lihat
   Untuk produksi wajib set `DEXTER_SECRET_KEY` dan HTTPS.
 - **Cookie sesi belum `Secure`** (`https_only=False`) agar bisa dipakai di
   `http://127.0.0.1` saat pengembangan.
+- **Belum ada token CSRF eksplisit**; perlindungan mengandalkan cookie
+  `SameSite=Lax`. Untuk produksi, aktifkan HTTPS dan pertimbangkan token CSRF.
+- **Proyek anonim Fase 1 tetap dapat dibaca lewat id oleh siapa pun** (tanpa
+  login), sesuai perilaku Fase 1. Proyek yang dibuat saat masuk hanya dapat
+  dibaca pemiliknya.
 - **SQLite** dipakai untuk pengembangan; belum diuji pada PostgreSQL/MySQL.
 - **Diagram panduan adalah ilustrasi skematis statis** (SVG), bukan gambar
   desain atau detail penulangan.
