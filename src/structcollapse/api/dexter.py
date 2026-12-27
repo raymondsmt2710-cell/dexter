@@ -45,9 +45,9 @@ router = APIRouter(prefix="/api", tags=["dexter"])
 
 
 class _StrictModel(BaseModel):
-    """Model dasar yang menolak field tak dikenal."""
+    """Model dasar yang menolak field tak dikenal dan angka tak hingga."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
 class StandardOut(_StrictModel):
@@ -607,7 +607,10 @@ def post_rab(payload: RabIn) -> RabOut:
 @router.post("/estimasi", response_model=EstimateOut)
 def post_estimasi(payload: EstimateIn) -> EstimateOut:
     """Hitung perkiraan awal volume material."""
-    lines = estimate_material(payload.luas_m2, payload.jumlah_lantai)
+    try:
+        lines = estimate_material(payload.luas_m2, payload.jumlah_lantai)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return EstimateOut(
         lines=[
             EstimateLineOut(

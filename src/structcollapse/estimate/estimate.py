@@ -6,6 +6,7 @@ dan satuan agar pengguna bisa memeriksa dari mana angkanya datang.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from structcollapse.estimate.coefficients import KOEFISIEN, Koefisien
@@ -60,15 +61,25 @@ def estimate_material(
     Raises:
         ValueError: Bila ``luas_m2`` <= 0 atau ``jumlah_lantai`` < 1.
     """
-    if luas_m2 <= 0:
-        raise ValueError("Luas harus lebih dari 0 m².")
-    if jumlah_lantai < 1:
-        raise ValueError("Jumlah lantai harus minimal 1.")
+    if (
+        not isinstance(luas_m2, (int, float))
+        or isinstance(luas_m2, bool)
+        or not math.isfinite(luas_m2)
+        or luas_m2 <= 0
+    ):
+        raise ValueError("Luas harus angka berhingga lebih dari 0 m².")
+    if not isinstance(jumlah_lantai, int) or isinstance(jumlah_lantai, bool) or jumlah_lantai < 1:
+        raise ValueError("Jumlah lantai harus bilangan bulat minimal 1.")
 
     tabel = KOEFISIEN if koef is None else koef
     baris: list[EstimateLine] = []
     for material, k in tabel.items():
         volume = k.per_m2 * luas_m2 * jumlah_lantai
+        if not math.isfinite(volume):
+            raise ValueError(
+                f"Hasil estimasi {material} terlalu besar atau tidak valid; "
+                "periksa luas dan lantai."
+            )
         baris.append(
             EstimateLine(
                 komponen=_KOMPONEN_PER_MATERIAL.get(material, "struktur"),

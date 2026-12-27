@@ -12,6 +12,7 @@ from structcollapse.assessment.project import FungsiBangunan, ProjectInput
 from structcollapse.storage.models import Base, ProjectRow, UserRow
 
 DEFAULT_URL = "sqlite:///./dexter.db"
+_ALEMBIC_BASELINE = "0001_dexter_awal"
 
 
 @dataclass(frozen=True)
@@ -58,10 +59,44 @@ def _tambahkan_user_id_bila_perlu(engine: Engine) -> None:
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_projects_user_id ON projects (user_id)"))
 
 
+def _cap_baseline_alembic(engine: Engine) -> None:
+    """Tandai skema buatan aplikasi sebagai revisi baseline Alembic.
+
+    ``init_db`` membuat tabel langsung lewat ORM (tanpa riwayat migrasi).
+    Tanpa penanda ini, ``alembic upgrade head`` pada database yang sama akan
+    gagal karena tabel ``users``/``projects`` sudah ada. Bila tabel
+    ``alembic_version`` sudah punya revisi, jangan diubah.
+    """
+    inspector = inspect(engine)
+    tabel = set(inspector.get_table_names())
+    if "alembic_version" not in tabel:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "CREATE TABLE alembic_version ("
+                    "version_num VARCHAR(32) NOT NULL, "
+                    "CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num))"
+                )
+            )
+            conn.execute(
+                text("INSERT INTO alembic_version (version_num) VALUES (:rev)"),
+                {"rev": _ALEMBIC_BASELINE},
+            )
+        return
+    with engine.begin() as conn:
+        jumlah = conn.execute(text("SELECT COUNT(*) FROM alembic_version")).scalar_one()
+        if jumlah == 0:
+            conn.execute(
+                text("INSERT INTO alembic_version (version_num) VALUES (:rev)"),
+                {"rev": _ALEMBIC_BASELINE},
+            )
+
+
 def init_db(engine: Engine) -> None:
-    """Buat semua tabel yang belum ada dan upgrade kolom lama bila perlu."""
+    """Buat semua tabel yang belum ada, upgrade kolom lama, dan cap baseline."""
     Base.metadata.create_all(engine)
     _tambahkan_user_id_bila_perlu(engine)
+    _cap_baseline_alembic(engine)
 
 
 def _row_to_project(row: ProjectRow) -> ProjectInput:

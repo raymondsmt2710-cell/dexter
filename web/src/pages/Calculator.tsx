@@ -161,8 +161,22 @@ export default function Calculator() {
         const parsed = parseNumericInput(values[group.key][field.key] ?? "", 0);
         if (!parsed.valid || parsed.value === null) {
           setError(
-            `Nilai "${field.label}" pada ${group.judul} harus angka yang valid dan tidak negatif.`,
+            `Nilai "${field.label}" pada ${group.judul} harus angka yang valid.`,
           );
+          setResult(null);
+          return;
+        }
+        if (field.key === "jumlah") {
+          if (!Number.isInteger(parsed.value) || parsed.value < 1) {
+            setError(
+              `Nilai "${field.label}" pada ${group.judul} harus bilangan bulat minimal 1.`,
+            );
+            setResult(null);
+            return;
+          }
+        } else if (parsed.value <= 0) {
+          setError(`Nilai "${field.label}" pada ${group.judul} harus lebih dari 0.`);
+          setResult(null);
           return;
         }
         data[field.key] = parsed.value;
@@ -232,8 +246,8 @@ export default function Calculator() {
                     <span>{field.label}</span>
                     <input
                       type="number"
-                      min={0}
-                      step={field.step ?? 1}
+                      min={field.key === "jumlah" ? 1 : 0}
+                      step={field.key === "jumlah" ? 1 : (field.step ?? 1)}
                       value={values[group.key][field.key] ?? ""}
                       disabled={!enabled[group.key]}
                       onChange={(event) => updateField(group.key, field.key, event.target.value)}

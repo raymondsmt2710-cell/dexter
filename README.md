@@ -49,7 +49,8 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[solver,web,dev,dexter]"
 
-# Siapkan/migrasi database Dexter (opsional; aplikasi juga membuat tabel otomatis)
+# Siapkan/migrasi database Dexter (opsional; aplikasi yang membuat tabel
+# otomatis juga menandai baseline Alembic sehingga upgrade tidak bentrok)
 alembic upgrade head
 
 # Periksa lingkungan
@@ -252,7 +253,8 @@ otomatis, ekspor variabelnya di shell atau process manager Anda):
 | Variabel | Fungsi |
 |----------|--------|
 | `DEXTER_SECRET_KEY` | Kunci penanda tangan cookie sesi. Bila kosong dipakai kunci acak per proses (sesi hilang saat restart; hanya untuk pengembangan). |
-| `DEXTER_DATABASE_URL` | URL database SQLAlchemy untuk Alembic; default `sqlite:///./data/dexter.db`. |
+| `DEXTER_DATABASE_URL` | URL database SQLAlchemy untuk aplikasi Dexter dan Alembic; default `sqlite:///./data/dexter.db`. |
+| `DEXTER_COOKIE_SECURE` | Isi `1`/`true` untuk menandai cookie sesi `Secure` (wajib saat produksi memakai HTTPS). Default mati agar pengembangan `http://127.0.0.1` tetap jalan. |
 
 Rute UI:
 

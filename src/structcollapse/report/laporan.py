@@ -6,12 +6,14 @@ jejak harga (wilayah, sumber, tanggal), total, dan disclaimer.
 
 from __future__ import annotations
 
+import re
 from io import BytesIO
 from typing import Any
 from xml.sax.saxutils import escape
 
 from openpyxl import Workbook
 from openpyxl.styles import Font
+from openpyxl.worksheet.worksheet import Worksheet
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -29,6 +31,45 @@ _CATATAN_SNI = (
     "dihitung dan disahkan insinyur sipil berwenang."
 )
 
+# Karakter kontrol selain tab/baris baru tidak aman di PDF/Excel.
+_KARAKTER_TIDAK_AMAN = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+_BATAS_SEL_PDF = 1000
+_BATAS_SEL_EXCEL = 32000  # batas sel Excel 32767 karakter
+
+
+def _bersihkan_teks(teks: str) -> str:
+    """Ganti karakter kontrol yang tidak aman dengan spasi."""
+    return _KARAKTER_TIDAK_AMAN.sub(" ", teks)
+
+
+def _teks_pdf(nilai: object) -> str:
+    """Siapkan teks aman dan terbatas panjangnya untuk sel PDF."""
+    teks = _bersihkan_teks(str(nilai))
+    if len(teks) > _BATAS_SEL_PDF:
+        return teks[:_BATAS_SEL_PDF] + " ... (dipotong)"
+    return teks
+
+
+def _teks_excel(nilai: object) -> object:
+    """Siapkan nilai aman untuk sel Excel (tanpa karakter kontrol)."""
+    if isinstance(nilai, str):
+        return _bersihkan_teks(nilai)[:_BATAS_SEL_EXCEL]
+    return nilai
+
+
+def _tulis_baris(ws: Worksheet, values: list[object]) -> None:
+    """Tulis satu baris Excel dan paksa semua sel teks bertipe string.
+
+    Teks pengguna yang diawali ``=``, ``+``, ``-``, atau ``@`` tidak boleh
+    ditafsirkan sebagai formula oleh Excel (formula injection). Semua nilai
+    string ditulis dengan ``data_type = "s"``.
+    """
+    aman = [_teks_excel(v) for v in values]
+    ws.append(aman)
+    for cell, nilai in zip(ws[ws.max_row], aman, strict=False):
+        if isinstance(nilai, str):
+            cell.data_type = "s"
+
 
 def _rupiah(nilai: float) -> str:
     """Format angka rupiah sederhana, mis. ``Rp1.234.567``."""
@@ -44,8 +85,8 @@ def _teks(nilai: object) -> str:
 
 
 def _p(teks: str, style: ParagraphStyle) -> Paragraph:
-    """Buat paragraf ReportLab dengan teks yang aman (di-escape)."""
-    return Paragraph(escape(teks), style)
+    """Buat paragraf ReportLab dengan teks yang aman (di-escape dan dibatasi)."""
+    return Paragraph(escape(_teks_pdf(teks)), style)
 
 
 def buat_laporan_pdf(
@@ -71,7 +112,7 @@ def buat_laporan_pdf(
         rightMargin=14 * mm,
         topMargin=14 * mm,
         bottomMargin=14 * mm,
-        title=f"Laporan Perkiraan Awal - {project.nama}",
+        title=_teks_pdf(f"Laporan Perkiraan Awal - {project.nama}"),
         author="Dexter",
     )
 
@@ -174,12 +215,12 @@ def buat_laporan_excel(
     ws.title = "Laporan"
 
     tebal = Font(bold=True)
-    ws.append([f"Laporan {PERKIRAAN_AWAL.title()} - {project.nama}"])
+    _tulis_baris(ws, [f"Laporan {PERKIRAAN_AWAL.title()} - {project.nama}"])
     ws["A1"].font = Font(bold=True, size=14)
-    ws.append(["Disclaimer", DISCLAIMER_ID])
-    ws.append([])
+    _tulis_baris(ws, ["Disclaimer", DISCLAIMER_ID])
+    _tulis_baris(ws, [])
 
-    ws.append(["Data Proyek"])
+    _tulis_baris(ws, ["Data Proyek"])
     ws.cell(row=ws.max_row, column=1).font = tebal
     for label, nilai in [
         ("Nama", project.nama),
@@ -191,21 +232,22 @@ def buat_laporan_excel(
         ("Sistem struktur", project.sistem_struktur),
         ("Catatan", project.catatan),
     ]:
-        ws.append([label, nilai])
-    ws.append([])
+        _tulis_baris(ws, [label, nilai])
+    _tulis_baris(ws, [])
 
-    ws.append([f"Estimasi Material ({PERKIRAAN_AWAL})"])
+    _tulis_baris(ws, [f"Estimasi Material ({PERKIRAAN_AWAL})"])
     ws.cell(row=ws.max_row, column=1).font = tebal
-    ws.append(["Material", "Volume", "Satuan", "Rumus", "Asumsi"])
+    _tulis_baris(ws, ["Material", "Volume", "Satuan", "Rumus", "Asumsi"])
     for cell in ws[ws.max_row]:
         cell.font = tebal
     for line in lines:
-        ws.append([line.material, line.volume, line.satuan, line.rumus, line.asumsi])
-    ws.append([])
+        _tulis_baris(ws, [line.material, line.volume, line.satuan, line.rumus, line.asumsi])
+    _tulis_baris(ws, [])
 
-    ws.append([f"RAB ({PERKIRAAN_AWAL})"])
+    _tulis_baris(ws, [f"RAB ({PERKIRAAN_AWAL})"])
     ws.cell(row=ws.max_row, column=1).font = tebal
-    ws.append(
+    _tulis_baris(
+        ws,
         [
             "Material",
             "Volume",
@@ -217,12 +259,13 @@ def buat_laporan_excel(
             "Tanggal",
             "Rumus",
             "Asumsi",
-        ]
+        ],
     )
     for cell in ws[ws.max_row]:
         cell.font = tebal
     for r in rab:
-        ws.append(
+        _tulis_baris(
+            ws,
             [
                 r.material,
                 r.volume,
@@ -234,12 +277,12 @@ def buat_laporan_excel(
                 r.tanggal,
                 r.rumus,
                 r.asumsi,
-            ]
+            ],
         )
-    ws.append(["Total RAB", total])
+    _tulis_baris(ws, ["Total RAB", total])
     ws.cell(row=ws.max_row, column=1).font = tebal
-    ws.append([])
-    ws.append([_CATATAN_SNI])
+    _tulis_baris(ws, [])
+    _tulis_baris(ws, [_CATATAN_SNI])
 
     lebar = {"A": 22, "B": 14, "C": 10, "D": 18, "E": 18, "F": 16, "G": 30, "H": 14}
     for kolom, nilai in lebar.items():

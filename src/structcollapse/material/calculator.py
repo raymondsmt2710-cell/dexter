@@ -41,6 +41,13 @@ def _jumlah_bulat(nilai: int, nama: str = "jumlah") -> int:
     return nilai
 
 
+def _pastikan_berhingga(nilai: float, nama: str) -> float:
+    """Pastikan hasil hitungan berhingga (bukan ``inf``/``nan``)."""
+    if not math.isfinite(nilai):
+        raise ValueError(f"Hasil {nama} terlalu besar atau tidak valid; periksa input.")
+    return nilai
+
+
 def _volume_beton(
     komponen: str,
     rumus_simbol: str,
@@ -48,6 +55,7 @@ def _volume_beton(
     volume: float,
 ) -> EstimateLine:
     """Rakit satu baris volume beton."""
+    volume = _pastikan_berhingga(volume, f"volume {komponen}")
     return EstimateLine(
         komponen=komponen,
         material="beton",
@@ -142,7 +150,7 @@ def hitung_berat_besi(diameter_mm: float, panjang_m: float, jumlah: int = 1) -> 
     diameter = _angka_positif(diameter_mm, "diameter besi")
     panjang = _angka_positif(panjang_m, "panjang besi")
     n = _jumlah_bulat(jumlah)
-    berat = (diameter**2 / 162.0) * panjang * n
+    berat = _pastikan_berhingga((diameter**2 / 162.0) * panjang * n, "berat besi")
     return EstimateLine(
         komponen="besi",
         material="besi",
@@ -172,7 +180,7 @@ def hitung_jumlah_bata(
     t = _angka_positif(tinggi_bata_mm, "tinggi bata")
     nat = _angka_tidak_negatif(tebal_mortar_mm, "tebal mortar")
     bidang_efektif = (p / 1000.0 + nat / 1000.0) * (t / 1000.0 + nat / 1000.0)
-    jumlah = luas / bidang_efektif
+    jumlah = _pastikan_berhingga(luas / bidang_efektif, "jumlah bata")
     return EstimateLine(
         komponen="bata",
         material="bata",
@@ -217,9 +225,9 @@ def hitung_mortar(  # noqa: PLR0917 - argumen campuran eksplisit agar mudah diuj
     kering = volume * faktor
     bagian_semen = rs / (rs + rp)
     bagian_pasir = rp / (rs + rp)
-    semen_kg = kering * bagian_semen * rho_semen
-    pasir_m3 = kering * bagian_pasir
-    jumlah_sak = semen_kg / sak
+    semen_kg = _pastikan_berhingga(kering * bagian_semen * rho_semen, "kebutuhan semen")
+    pasir_m3 = _pastikan_berhingga(kering * bagian_pasir, "kebutuhan pasir")
+    jumlah_sak = _pastikan_berhingga(semen_kg / sak, "jumlah sak semen")
 
     asumsi_umum = (
         f"Rasio {rs:g}:{rp:g}, faktor kembang {faktor:g}, massa jenis semen lepas "

@@ -10,11 +10,13 @@ from structcollapse.estimate.estimate import estimate_material
 from structcollapse.estimate.prices import PriceItem
 from structcollapse.estimate.rab import susun_rab
 
+_SATUAN = {"beton": "m³", "besi": "kg", "bata": "m²", "semen": "kg", "pasir": "m³"}
+
 
 def _harga(material: str, harga: float) -> PriceItem:
     return PriceItem(
         material=material,
-        satuan="x",
+        satuan=_SATUAN[material],
         wilayah="Semarang",
         harga=harga,
         sumber="Survei toko uji",

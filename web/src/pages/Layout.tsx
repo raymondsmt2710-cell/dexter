@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 
+import { describeApiError } from "../api";
 import { useAuth } from "../auth";
 
 const DISCLAIMER =
@@ -28,10 +29,16 @@ interface LayoutProps {
 export default function Layout({ children }: LayoutProps) {
   const navigate = useNavigate();
   const { user, loading, logout } = useAuth();
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   const handleLogout = async () => {
-    await logout();
-    navigate("/");
+    setLogoutError(null);
+    try {
+      await logout();
+      navigate("/");
+    } catch (caught) {
+      setLogoutError(describeApiError(caught));
+    }
   };
 
   return (
@@ -81,6 +88,12 @@ export default function Layout({ children }: LayoutProps) {
           )}
         </div>
       </header>
+
+      {logoutError && (
+        <div className="alert" role="alert">
+          <strong>Gagal keluar.</strong> {logoutError}
+        </div>
+      )}
 
       <main className="dexter-main">{children}</main>
 

@@ -24,9 +24,11 @@ export default function Rab() {
     let cancelled = false;
     if (!proyekParam) {
       setProyekNama(null);
+      setError(null);
       return;
     }
     const load = async () => {
+      setError(null);
       try {
         const project = await getProject(proyekParam);
         if (!cancelled) {
@@ -55,6 +57,7 @@ export default function Rab() {
 
   const handleSubmit = async () => {
     setError(null);
+    setResult(null);
     const luasParsed = parseNumericInput(luas, 0);
     if (!luasParsed.valid || luasParsed.value === null || luasParsed.value <= 0) {
       setError("Luas lantai harus angka lebih dari 0 m².");

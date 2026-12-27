@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy.exc import IntegrityError
 
 from structcollapse.auth.security import (
     hash_password,
@@ -101,12 +102,16 @@ def daftar(payload: RegisterIn, request: Request) -> UserOut:
     if get_user_by_email(engine, email) is not None:
         raise HTTPException(status_code=409, detail="email sudah terdaftar.")
 
-    user_id = create_user(
-        engine,
-        email=email,
-        nama=nama,
-        password_hash=hash_password(password),
-    )
+    try:
+        user_id = create_user(
+            engine,
+            email=email,
+            nama=nama,
+            password_hash=hash_password(password),
+        )
+    except IntegrityError as exc:
+        # Balapan dua pendaftaran dengan email sama bisa lolos cek di atas.
+        raise HTTPException(status_code=409, detail="email sudah terdaftar.") from exc
     user = get_user_by_id(engine, user_id)
     if user is None:  # pragma: no cover - baru saja dibuat
         raise HTTPException(status_code=500, detail="akun gagal dibuat.")

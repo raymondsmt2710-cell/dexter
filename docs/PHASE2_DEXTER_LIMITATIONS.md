@@ -27,8 +27,14 @@ Batasan Fase 1 tetap berlaku; lihat
   `GET /api/proyek/{id}/laporan.pdf` dan `.xlsx`, mengikuti hak akses proyek.
 - **Panduan bergambar**: 6 diagram SVG statis di `web/public/panduan/`,
   ditampilkan di `/panduan/:slug` lewat field `gambar_url`.
+- **Validasi input & ekspor**: angka `NaN`/`Infinity`/overflow ditolak; panjang
+  dan karakter kontrol teks proyek divalidasi; satuan dan tanggal harga
+  (`YYYY-MM-DD` + tanggal kalender nyata) diperiksa server; sel teks Excel
+  ditulis sebagai string agar tidak dieksekusi sebagai formula.
 - **Migrasi**: Alembic (`alembic upgrade head`), plus upgrade ringan otomatis
-  untuk DB Fase 1 yang belum punya kolom `projects.user_id`.
+  untuk DB Fase 1 yang belum punya kolom `projects.user_id`. Database yang
+  dibuat otomatis oleh aplikasi ditandai revisi baseline `0001_dexter_awal`
+  sehingga `alembic upgrade head` berikutnya tidak gagal.
 
 ## 2. Yang BELUM ada / batasan penting
 
@@ -48,8 +54,9 @@ Batasan Fase 1 tetap berlaku; lihat
 - **Kunci sesi**: bila `DEXTER_SECRET_KEY` tidak diset, aplikasi membuat kunci
   acak per proses sehingga semua sesi hilang setiap server dimulai ulang.
   Untuk produksi wajib set `DEXTER_SECRET_KEY` dan HTTPS.
-- **Cookie sesi belum `Secure`** (`https_only=False`) agar bisa dipakai di
-  `http://127.0.0.1` saat pengembangan.
+- **Cookie sesi default belum `Secure`** agar bisa dipakai di
+  `http://127.0.0.1` saat pengembangan. Di produksi HTTPS, set
+  `DEXTER_COOKIE_SECURE=1` (atau `true`).
 - **Belum ada token CSRF eksplisit**; perlindungan mengandalkan cookie
   `SameSite=Lax`. Untuk produksi, aktifkan HTTPS dan pertimbangkan token CSRF.
 - **Proyek anonim Fase 1 tetap dapat dibaca lewat id oleh siapa pun** (tanpa
@@ -59,8 +66,11 @@ Batasan Fase 1 tetap berlaku; lihat
 - **Diagram panduan adalah ilustrasi skematis statis** (SVG), bukan gambar
   desain atau detail penulangan.
 - **Belum ada penghapusan/ubah proyek, atau RAB yang tersimpan**.
-- **Belum ada validasi tanggal kalender** (mis. `2026-02-31`) di harga; hanya
-  format `YYYY-MM-DD`.
+- **Satuan harga harus sama dengan satuan volume material** (mis. beton `m³`);
+  harga dengan satuan lain ditolak, dan satu material tidak boleh diberi harga
+  ganda dalam satu permintaan RAB.
+- **Teks laporan yang sangat panjang dipotong** di sel PDF/Excel agar dokumen
+  tetap bisa dibuat; isi lengkap tetap tersimpan di database (batas kolom).
 - **Laporan tidak menampilkan gambar panduan** dan belum memuat tanda tangan
   atau kop insinyur.
 

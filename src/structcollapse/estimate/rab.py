@@ -6,6 +6,7 @@ tanggal. Total adalah **perkiraan awal**, bukan penawaran harga.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from structcollapse.estimate.estimate import PERKIRAAN_AWAL, EstimateLine
@@ -55,17 +56,34 @@ def susun_rab(
         Tuple ``(baris_rab, total)``.
 
     Raises:
-        ValueError: Bila ada material yang belum punya harga.
+        ValueError: Bila ada material yang belum punya harga, harga ganda,
+            satuan tidak cocok, atau hasil tidak berhingga.
     """
-    by_material = {p.material: p for p in prices}
+    by_material: dict[str, PriceItem] = {}
+    for p in prices:
+        if p.material in by_material:
+            raise ValueError(f"Harga untuk material {p.material} diberikan lebih dari sekali.")
+        by_material[p.material] = p
     rab: list[RabLine] = []
     total = 0.0
     for line in lines:
         price = by_material.get(line.material)
         if price is None:
             raise ValueError(f"Harga untuk material {line.material} belum ada.")
+        if price.satuan != line.satuan:
+            raise ValueError(
+                f"satuan harga untuk material {line.material} harus {line.satuan}, "
+                f"bukan {price.satuan}."
+            )
+        if not math.isfinite(price.harga) or price.harga <= 0:
+            raise ValueError(f"Harga untuk material {line.material} harus angka berhingga > 0.")
         subtotal = line.volume * price.harga
         total += subtotal
+        if not math.isfinite(subtotal) or not math.isfinite(total):
+            raise ValueError(
+                f"Hasil RAB untuk material {line.material} terlalu besar atau tidak valid; "
+                "periksa volume dan harga."
+            )
         rab.append(
             RabLine(
                 material=line.material,
