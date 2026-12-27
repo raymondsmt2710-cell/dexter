@@ -1101,8 +1101,105 @@ tbody tr:last-child td {
   color: var(--muted);
 }
 
+.material-table {
+  min-width: 1080px;
+}
+
+.material-table th[scope="row"] {
+  min-width: 140px;
+  vertical-align: top;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.material-table td {
+  min-width: 170px;
+}
+
+.material-desc {
+  display: block;
+  margin: 0.3rem 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.material-source {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.gaya-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.9rem;
+}
+
+.gaya-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.gaya-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #e6eef0;
+  border-bottom: 1px solid var(--border);
+}
+
+.gaya-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem 1rem;
+}
+
+.gaya-kategori {
+  align-self: flex-start;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gaya-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.gaya-detail-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.gaya-detail-text p,
+.gaya-detail-text ul,
+.gaya-detail-layout + section ul {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.gaya-detail-layout .guide-figure img {
+  max-width: 100%;
+}
+
 /* Responsif: layar sedang dan ponsel */
 @media (max-width: 768px) {
+  .gaya-detail-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .dexter-header {
     flex-direction: column;
     align-items: flex-start;
@@ -1124,6 +1221,10 @@ tbody tr:last-child td {
     display: block;
     overflow-x: auto;
     white-space: nowrap;
+  }
+
+  .material-table {
+    white-space: normal;
   }
 
   .dexter-form {

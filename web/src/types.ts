@@ -376,3 +376,36 @@ export interface GeotechScreeningOut {
   perkiraan_awal: boolean;
   label: string;
 }
+
+export interface MaterialAttributeOut {
+  kunci: string;
+  label: string;
+  nilai: string;
+  keterangan: string;
+  sumber: string;
+  sumber_url: string | null;
+}
+
+export interface MaterialOut {
+  slug: string;
+  nama: string;
+  kategori: string;
+  deskripsi: string;
+  atribut: MaterialAttributeOut[];
+}
+
+export interface ArchitectureStyleOut {
+  slug: string;
+  nama: string;
+  kategori: string;
+  ringkasan: string;
+  sejarah: string;
+  ciri_khas: string[];
+  material_umum: string[];
+  respons_iklim: string;
+  elemen_dekoratif: string[];
+  elemen_struktural: string[];
+  lisensi_gambar: string;
+  gambar_url: string;
+  sumber_catatan: string;
+}

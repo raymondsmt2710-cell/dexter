@@ -18,6 +18,9 @@ import Rab from "./pages/Rab";
 import Report from "./pages/Report";
 import Estimate from "./pages/Estimate";
 import Tanah from "./pages/Tanah";
+import Material from "./pages/Material";
+import Gaya from "./pages/Gaya";
+import GayaDetail from "./pages/GayaDetail";
 import Consult from "./pages/Consult";
 import About from "./pages/About";
 import NotFound from "./pages/NotFound";
@@ -125,6 +128,30 @@ const router = createBrowserRouter([
     element: (
       <Layout>
         <Tanah />
+      </Layout>
+    ),
+  },
+  {
+    path: "/material",
+    element: (
+      <Layout>
+        <Material />
+      </Layout>
+    ),
+  },
+  {
+    path: "/gaya",
+    element: (
+      <Layout>
+        <Gaya />
+      </Layout>
+    ),
+  },
+  {
+    path: "/gaya/:slug",
+    element: (
+      <Layout>
+        <GayaDetail />
       </Layout>
     ),
   },

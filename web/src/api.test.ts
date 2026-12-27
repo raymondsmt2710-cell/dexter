@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   describeApiError,
+  getGayaArsitektur,
+  getGayaDetail,
+  getMaterialKatalog,
   getSumberGeologi,
   postSkriningGeologi,
 } from "./api";
@@ -80,6 +83,63 @@ describe("klien API geologi", () => {
         credentials: "include",
         body: JSON.stringify(payload),
       }),
+    );
+  });
+});
+
+describe("klien API material dan arsitektur", () => {
+  it("mengambil katalog material", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getMaterialKatalog();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/material/katalog",
+      expect.objectContaining({ credentials: "include" }),
+    );
+  });
+
+  it("mengambil galeri dan detail gaya dengan slug ter-encode", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () =>
+      new Response(JSON.stringify({}), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getGayaArsitektur();
+    await getGayaDetail("rumah joglo");
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "/api/arsitektur/gaya",
+      expect.objectContaining({ credentials: "include" }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "/api/arsitektur/gaya/rumah%20joglo",
+      expect.objectContaining({ credentials: "include" }),
+    );
+  });
+
+  it("meneruskan pesan detail 404 dari API", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ detail: "Gaya arsitektur tidak ditemukan." }), {
+        status: 404,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getGayaDetail("gotik")).rejects.toThrow(
+      "Gaya arsitektur tidak ditemukan.",
     );
   });
 });
