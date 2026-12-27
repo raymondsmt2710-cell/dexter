@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from structcollapse import DISCLAIMER_ID
@@ -19,9 +19,9 @@ from structcollapse.assessment.project import (
     components_of_concern,
     validate_project,
 )
-from structcollapse.estimate.estimate import PERKIRAAN_AWAL, estimate_material
+from structcollapse.estimate.estimate import PERKIRAAN_AWAL, EstimateLine, estimate_material
 from structcollapse.estimate.prices import DEFAULT_PRICES, validate_price
-from structcollapse.estimate.rab import susun_rab
+from structcollapse.estimate.rab import RabLine, susun_rab
 from structcollapse.guide.content import get_article, list_articles
 from structcollapse.material.calculator import (
     hitung_berat_besi,
@@ -33,6 +33,7 @@ from structcollapse.material.calculator import (
     hitung_volume_pondasi,
     hitung_volume_sloof,
 )
+from structcollapse.report.laporan import buat_laporan_excel, buat_laporan_pdf
 from structcollapse.standards.references import STANDARD_REFS
 from structcollapse.storage.db import (
     get_project_with_owner,
@@ -423,6 +424,40 @@ def read_project(project_id: int, request: Request) -> ProjectOut:
     """Ambil satu proyek tersimpan; 404 bila tidak ada atau bukan milik Anda."""
     project = _ambil_proyek(request, project_id)
     return _project_out(project_id, project)
+
+
+def _isi_laporan(project: ProjectInput) -> tuple[list[EstimateLine], list[RabLine], float]:
+    """Hitung baris estimasi dan RAB untuk laporan proyek."""
+    lines = estimate_material(project.luas_m2, project.jumlah_lantai)
+    rab, total = susun_rab(lines, list(DEFAULT_PRICES))
+    return lines, rab, total
+
+
+@router.get("/proyek/{project_id}/laporan.pdf")
+def laporan_pdf(project_id: int, request: Request) -> Response:
+    """Unduh laporan PDF proyek (estimasi material + RAB perkiraan awal)."""
+    project = _ambil_proyek(request, project_id)
+    lines, rab, total = _isi_laporan(project)
+    data = buat_laporan_pdf(project, lines, rab, total)
+    return Response(
+        content=data,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="laporan-proyek-{project_id}.pdf"'},
+    )
+
+
+@router.get("/proyek/{project_id}/laporan.xlsx")
+def laporan_xlsx(project_id: int, request: Request) -> Response:
+    """Unduh laporan Excel proyek (estimasi material + RAB perkiraan awal)."""
+    project = _ambil_proyek(request, project_id)
+    lines, rab, total = _isi_laporan(project)
+    data = buat_laporan_excel(project, lines, rab, total)
+    media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    return Response(
+        content=data,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="laporan-proyek-{project_id}.xlsx"'},
+    )
 
 
 @router.post("/kalkulator", response_model=EstimateOut)
