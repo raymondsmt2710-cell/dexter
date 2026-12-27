@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <!-- Karya orisinal Dexter, lisensi CC0-1.0 -->
+  <title id="title">Ilustrasi skematis rumah gaya kontemporer</title>
+  <desc id="desc">Bangunan kontemporer dengan massa kantilever, kaca luas, garis atap miring, dan kolam refleksi. Karya orisinal Dexter, CC0-1.0.</desc>
+  <rect width="640" height="360" fill="#e6eef0"/>
+  <rect y="280" width="640" height="80" fill="#9aa99f"/>
+  <rect y="280" width="640" height="6" fill="#7e8f84"/>
+  <!-- massa bawah -->
+  <path d="M150 282 V182 H420 L462 226 V282 Z" fill="#ece7dc"/>
+  <path d="M150 182 H420 L462 226 H192 Z" fill="#d2ccc0"/>
+  <!-- kaca bawah -->
+  <rect x="190" y="206" width="212" height="76" fill="#9cc4ce" stroke="#4e646a" stroke-width="3"/>
+  <g stroke="#4e646a" stroke-width="2">
+    <line x1="244" y1="206" x2="244" y2="282"/>
+    <line x1="298" y1="206" x2="298" y2="282"/>
+    <line x1="352" y1="206" x2="352" y2="282"/>
+  </g>
+  <!-- kantilever atas -->
+  <path d="M292 148 L524 112 L548 166 L322 202 Z" fill="#454e53"/>
+  <path d="M310 154 L518 123 L532 156 L330 188 Z" fill="#b8d6dc"/>
+  <path d="M322 202 H548 V274 H492 V232 H322 Z" fill="#f0ecdf"/>
+  <rect x="440" y="222" width="84" height="52" fill="#a9cbd3" stroke="#4e646a" stroke-width="3"/>
+  <line x1="482" y1="222" x2="482" y2="274" stroke="#4e646a" stroke-width="3"/>
+  <!-- kolom pendukung tipis -->
+  <rect x="152" y="182" width="10" height="100" fill="#3c4549"/>
+  <rect x="410" y="182" width="10" height="100" fill="#3c4549"/>
+  <rect x="478" y="232" width="10" height="50" fill="#3c4549"/>
+  <!-- kolam refleksi -->
+  <rect x="120" y="304" width="400" height="22" rx="6" fill="#7fb1bd"/>
+  <path d="M144 314 H260 M300 318 H420 M440 310 H494" stroke="#d9eef1" stroke-width="2" opacity="0.7"/>
+  <!-- pohon ramping -->
+  <rect x="570" y="198" width="8" height="86" fill="#5c4a38"/>
+  <ellipse cx="574" cy="174" rx="28" ry="44" fill="#6c9772"/>
+  <ellipse cx="558" cy="164" rx="18" ry="28" fill="#80a985"/>
+  <!-- matahari -->
+  <circle cx="92" cy="68" r="26" fill="#f0cf8b" opacity="0.85"/>
+</svg>

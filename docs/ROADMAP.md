@@ -1,15 +1,19 @@
 # Roadmap StructCollapse AI
 
-Status: **Fase 0–3, 4A, 5A, dan 6A selesai**, plus **Fase 1 dan Fase 2 Dexter
-selesai** (Fase 1: beranda, panduan 6 komponen, data proyek, estimasi material,
-standar SNI, konsultasi. Fase 2: akun & proyek per pengguna, kalkulator
-material, RAB per daerah, laporan PDF/Excel, panduan bergambar, migrasi
-Alembic). Rencana di bawah adalah **usulan**, menunggu konfirmasi pemilik
-proyek (terutama tujuan: tugas akhir / penelitian / produk, dan target waktu).
+Status: **Fase 0-3, 4A, 5A, dan 6A selesai**, plus **Fase 1, Fase 2, dan
+Fase 3 Dexter selesai** (Fase 1: beranda, panduan 6 komponen, data proyek,
+estimasi material, standar SNI, konsultasi. Fase 2: akun & proyek per
+pengguna, kalkulator material, RAB per daerah, laporan PDF/Excel, panduan
+bergambar, migrasi Alembic. Fase 3: skrining geologi/tanah dengan peta
+skematis, katalog 7 material bersumber, galeri 9 gaya arsitektur dengan
+ilustrasi CC0, rekomendasi awal 2-3 opsi beserta RAB dasar berjejak).
+Rencana di bawah adalah **usulan**, menunggu konfirmasi pemilik proyek
+(terutama tujuan: tugas akhir / penelitian / produk, dan target waktu).
 
 Lihat [`RENCANA.md`](../RENCANA.md) untuk rencana produk Dexter secara
-keseluruhan (Fase 1–5), [`docs/PHASE1_DEXTER_LIMITATIONS.md`](PHASE1_DEXTER_LIMITATIONS.md)
-dan [`docs/PHASE2_DEXTER_LIMITATIONS.md`](PHASE2_DEXTER_LIMITATIONS.md)
+keseluruhan (Fase 1-5), [`docs/PHASE1_DEXTER_LIMITATIONS.md`](PHASE1_DEXTER_LIMITATIONS.md),
+[`docs/PHASE2_DEXTER_LIMITATIONS.md`](PHASE2_DEXTER_LIMITATIONS.md), dan
+[`docs/PHASE3_DEXTER_LIMITATIONS.md`](PHASE3_DEXTER_LIMITATIONS.md)
 untuk batasan Dexter.
 
 ## Asumsi roadmap

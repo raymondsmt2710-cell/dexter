@@ -982,11 +982,299 @@ tbody tr:last-child td {
   font-size: 0.82rem;
 }
 
+.dexter-page-wide {
+  max-width: 1180px;
+}
+
+.tanah-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.85fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.tanah-form-column,
+.tanah-map-column {
+  min-width: 0;
+}
+
+.tanah-map-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  position: sticky;
+  top: 1rem;
+}
+
+.tanah-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  cursor: crosshair;
+}
+
+.tanah-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tanah-preset-button {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+  background: var(--panel-strong);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.tanah-hazard-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.tanah-hazard-input {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hasil-skrining {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tanah-result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.dexter-card ul {
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 1.1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.dexter-card h4 {
+  margin: 0.6rem 0 0.2rem;
+  font-size: 0.9rem;
+}
+
+.panel a,
+.dexter-card a {
+  color: var(--accent);
+}
+
+.tanah-status {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.tanah-status-rendah {
+  color: #86efac;
+  border-color: rgba(134, 239, 172, 0.4);
+}
+
+.tanah-status-sedang {
+  color: #fcd34d;
+  border-color: rgba(252, 211, 77, 0.4);
+}
+
+.tanah-status-tinggi {
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.tanah-status-belum_dicek {
+  color: var(--muted);
+}
+
+.material-table {
+  min-width: 1080px;
+}
+
+.material-table th[scope="row"] {
+  min-width: 140px;
+  vertical-align: top;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.material-table td {
+  min-width: 170px;
+}
+
+.material-desc {
+  display: block;
+  margin: 0.3rem 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.material-source {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.gaya-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.9rem;
+}
+
+.gaya-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.gaya-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #e6eef0;
+  border-bottom: 1px solid var(--border);
+}
+
+.gaya-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem 1rem;
+}
+
+.gaya-kategori {
+  align-self: flex-start;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gaya-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.gaya-detail-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.gaya-detail-text p,
+.gaya-detail-text ul,
+.gaya-detail-layout + section ul {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.gaya-detail-layout .guide-figure img {
+  max-width: 100%;
+}
+
+.pref-section {
+  margin-top: 0.75rem;
+}
+
+.pref-section h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+}
+
+.pref-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.4rem 0.75rem;
+}
+
+.dexter-form .pref-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pref-check input {
+  width: auto;
+}
+
+.rekomendasi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 1rem;
+}
+
+.rekomendasi-card {
+  gap: 0.55rem;
+}
+
+.rekomendasi-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rekomendasi-card-head h3 {
+  margin: 0;
+}
+
+.rekomendasi-biaya {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.rekomendasi-card .dexter-summary {
+  grid-template-columns: max-content minmax(0, 1fr);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
 /* Responsif: layar sedang dan ponsel */
 @media (max-width: 768px) {
+  .gaya-detail-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .dexter-header {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .tanah-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tanah-map-figure {
+    position: static;
   }
 
   .dexter-nav {
@@ -997,6 +1285,10 @@ tbody tr:last-child td {
     display: block;
     overflow-x: auto;
     white-space: nowrap;
+  }
+
+  .material-table {
+    white-space: normal;
   }
 
   .dexter-form {

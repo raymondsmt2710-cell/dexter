@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <!-- Karya orisinal Dexter, lisensi CC0-1.0 -->
+  <title id="title">Ilustrasi skematis rumah Melayu</title>
+  <desc id="desc">Rumah panggung Melayu dengan atap bertingkat dan lisplang, teras, ventilasi, serta tiang kayu. Karya orisinal Dexter, CC0-1.0.</desc>
+  <rect width="640" height="360" fill="#e7f0ef"/>
+  <rect y="284" width="640" height="76" fill="#8ca286"/>
+  <rect y="284" width="640" height="6" fill="#708869"/>
+  <!-- atap bertingkat -->
+  <path d="M132 158 L232 94 L408 94 L508 158 Z" fill="#8f4d38" stroke="#5b2e21" stroke-width="4"/>
+  <path d="M194 118 L278 78 L362 78 L446 118 Z" fill="#a75e43" stroke="#5b2e21" stroke-width="4"/>
+  <rect x="270" y="68" width="100" height="10" rx="4" fill="#5b2e21"/>
+  <!-- ujung atap dan lisplang -->
+  <path d="M124 158 C112 148 110 134 120 124 C128 134 130 146 142 152 Z" fill="#5b2e21"/>
+  <path d="M516 158 C528 148 530 134 520 124 C512 134 510 146 498 152 Z" fill="#5b2e21"/>
+  <path d="M132 158 L508 158 L496 170 L144 170 Z" fill="#6f3a2a"/>
+  <g stroke="#e4d1b6" stroke-width="2">
+    <line x1="174" y1="164" x2="466" y2="164"/>
+  </g>
+  <!-- badan rumah panggung -->
+  <rect x="178" y="170" width="284" height="76" fill="#d2ad7b" stroke="#5d3f2a" stroke-width="3"/>
+  <!-- teras dan pagar -->
+  <rect x="150" y="214" width="52" height="32" fill="#c39a68" stroke="#5d3f2a" stroke-width="2"/>
+  <g stroke="#6a4832" stroke-width="4">
+    <line x1="156" y1="214" x2="156" y2="250"/>
+    <line x1="170" y1="214" x2="170" y2="250"/>
+    <line x1="184" y1="214" x2="184" y2="250"/>
+  </g>
+  <rect x="150" y="246" width="52" height="6" fill="#6a4832"/>
+  <!-- jendela dan ventilasi -->
+  <g fill="#b6d9d7" stroke="#5d3f2a" stroke-width="3">
+    <rect x="210" y="190" width="52" height="38"/>
+    <rect x="286" y="190" width="52" height="38"/>
+    <rect x="376" y="190" width="52" height="38"/>
+  </g>
+  <g stroke="#5d3f2a" stroke-width="2">
+    <line x1="236" y1="190" x2="236" y2="228"/>
+    <line x1="312" y1="190" x2="312" y2="228"/>
+    <line x1="402" y1="190" x2="402" y2="228"/>
+    <line x1="210" y1="209" x2="262" y2="209"/>
+    <line x1="286" y1="209" x2="338" y2="209"/>
+    <line x1="376" y1="209" x2="428" y2="209"/>
+  </g>
+  <!-- pintu -->
+  <rect x="348" y="196" width="30" height="50" fill="#7a5134"/>
+  <circle cx="372" cy="220" r="2.5" fill="#e8d3ae"/>
+  <!-- tiang -->
+  <g fill="#6a4832" stroke="#3f2b1d" stroke-width="2">
+    <rect x="190" y="246" width="14" height="52"/>
+    <rect x="254" y="246" width="14" height="52"/>
+    <rect x="326" y="246" width="14" height="52"/>
+    <rect x="404" y="246" width="14" height="52"/>
+    <rect x="446" y="246" width="14" height="52"/>
+  </g>
+  <g fill="#9da69d">
+    <rect x="184" y="294" width="26" height="9" rx="3"/>
+    <rect x="248" y="294" width="26" height="9" rx="3"/>
+    <rect x="320" y="294" width="26" height="9" rx="3"/>
+    <rect x="398" y="294" width="26" height="9" rx="3"/>
+    <rect x="440" y="294" width="26" height="9" rx="3"/>
+  </g>
+  <!-- tangga -->
+  <rect x="470" y="236" width="40" height="58" fill="#8b6040"/>
+  <g stroke="#5d3f2a" stroke-width="3">
+    <line x1="470" y1="250" x2="510" y2="250"/>
+    <line x1="470" y1="264" x2="510" y2="264"/>
+    <line x1="470" y1="278" x2="510" y2="278"/>
+  </g>
+  <!-- pohon kelapa sederhana -->
+  <path d="M90 294 C88 246 86 214 82 178" fill="none" stroke="#6d5138" stroke-width="8" stroke-linecap="round"/>
+  <path d="M82 178 C54 160 44 178 38 196 C58 186 72 186 82 190 C88 166 106 158 126 164 C108 172 96 180 90 194 C104 192 122 198 132 212 C108 210 92 204 82 196 Z" fill="#58835c"/>
+</svg>

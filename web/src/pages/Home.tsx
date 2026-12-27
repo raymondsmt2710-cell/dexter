@@ -14,6 +14,30 @@ const MENU: { to: string; title: string; description: string }[] = [
       "Isi fungsi bangunan, lokasi, luas, dan jumlah lantai untuk melihat komponen yang perlu diperhatikan.",
   },
   {
+    to: "/tanah",
+    title: "Tanah & Geologi",
+    description:
+      "Pilih lokasi di peta skematis, catat data uji tanah dan status bahaya dari sumber resmi, lalu lihat skrining pondasi awal.",
+  },
+  {
+    to: "/material",
+    title: "Katalog Material",
+    description:
+      "Bandingkan tujuh material bangunan pada sembilan atribut, lengkap dengan sumber data dan catatan harga lokal.",
+  },
+  {
+    to: "/gaya",
+    title: "Galeri Gaya Arsitektur",
+    description:
+      "Jelajahi gaya tropis, modern, dan Nusantara beserta sejarah, ciri khas, material, dan tanggapan terhadap iklim.",
+  },
+  {
+    to: "/rekomendasi",
+    title: "Rekomendasi Awal",
+    description:
+      "Susun 2-3 opsi struktur, material, gaya, dan estimasi biaya lengkap dengan kelebihan, risiko, data hilang, dan tingkat keyakinan.",
+  },
+  {
     to: "/estimasi",
     title: "Estimasi",
     description:

@@ -307,3 +307,153 @@ export interface RabOut {
   perkiraan_awal: boolean;
   label: string;
 }
+
+/** Sumber resmi geologi/bahaya (tautan saja, izin belum terverifikasi). */
+export interface SourceOut {
+  id: string;
+  nama: string;
+  institusi: string;
+  url: string;
+  jenis: string[];
+  kegunaan: string;
+  izin_penggunaan: string;
+  catatan: string;
+}
+
+export interface SondirIn {
+  qc_kg_cm2: number;
+  kedalaman_m: number;
+}
+
+export interface BoringIn {
+  spt_n: number;
+  kedalaman_m: number;
+}
+
+export type HazardKind = "geologi" | "gempa" | "banjir" | "longsor" | "likuefaksi";
+export type StatusBahaya = "belum_dicek" | "rendah" | "sedang" | "tinggi";
+
+/** Payload skrining geologi/tanah; field opsional diabaikan bila kosong. */
+export interface GeotechScreeningIn {
+  provinsi: string;
+  kabupaten: string;
+  latitude?: number;
+  longitude?: number;
+  jumlah_lantai?: number;
+  sondir?: SondirIn;
+  boring?: BoringIn;
+  muka_air_tanah_m?: number;
+  status_bahaya?: Partial<Record<HazardKind, StatusBahaya>>;
+  catatan_bahaya?: Partial<Record<HazardKind, string>>;
+}
+
+export interface HazardCardOut {
+  jenis: string;
+  judul: string;
+  status_pengguna: string;
+  catatan_pengguna: string;
+  sumber_resmi: SourceOut[];
+  peringatan: string;
+}
+
+export interface FoundationScreeningOut {
+  status: string;
+  jenis_indikasi: string | null;
+  dimensi_indikasi: string | null;
+  alasan: string[];
+  asumsi: string[];
+  rujukan: string[];
+  data_hilang: string[];
+  keyakinan: string;
+}
+
+export interface GeotechScreeningOut {
+  lokasi: string;
+  koordinat: { latitude: number; longitude: number } | null;
+  kartu_bahaya: HazardCardOut[];
+  skrining_pondasi: FoundationScreeningOut;
+  data_hilang: string[];
+  disclaimer: string;
+  perkiraan_awal: boolean;
+  label: string;
+}
+
+export interface MaterialAttributeOut {
+  kunci: string;
+  label: string;
+  nilai: string;
+  keterangan: string;
+  sumber: string;
+  sumber_url: string | null;
+}
+
+export interface MaterialOut {
+  slug: string;
+  nama: string;
+  kategori: string;
+  deskripsi: string;
+  atribut: MaterialAttributeOut[];
+}
+
+export interface ArchitectureStyleOut {
+  slug: string;
+  nama: string;
+  kategori: string;
+  ringkasan: string;
+  sejarah: string;
+  ciri_khas: string[];
+  material_umum: string[];
+  respons_iklim: string;
+  elemen_dekoratif: string[];
+  elemen_struktural: string[];
+  lisensi_gambar: string;
+  gambar_url: string;
+  sumber_catatan: string;
+}
+
+/** Payload komposer rekomendasi 2-3 opsi. */
+export interface RecommendationIn {
+  luas_m2: number;
+  jumlah_lantai: number;
+  tinggi_lantai_m?: number;
+  provinsi: string;
+  kabupaten: string;
+  fungsi?: string;
+  sondir?: SondirIn;
+  boring?: BoringIn;
+  muka_air_tanah_m?: number;
+  status_bahaya?: Partial<Record<HazardKind, StatusBahaya>>;
+  preferensi_gaya?: string[];
+  preferensi_material?: string[];
+  prices?: PriceIn[];
+}
+
+export interface RecommendationOptionOut {
+  kode: string;
+  judul: string;
+  struktur: string;
+  material: string;
+  gaya: string;
+  gaya_nama: string;
+  pondasi_indikasi: string;
+  estimasi_biaya: number;
+  faktor_biaya: number;
+  kelebihan: string[];
+  risiko: string[];
+  alasan: string[];
+  data_hilang: string[];
+  tingkat_keyakinan: string;
+  alasan_keyakinan: string;
+}
+
+export interface RecommendationOut {
+  lokasi: string;
+  opsi: RecommendationOptionOut[];
+  skrining_pondasi: FoundationScreeningOut;
+  rab_dasar: RabLineOut[];
+  total_rab_dasar: number;
+  data_hilang_umum: string[];
+  disclaimer: string;
+  perkiraan_awal: boolean;
+  label: string;
+}

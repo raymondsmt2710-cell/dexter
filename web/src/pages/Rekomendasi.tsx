@@ -1,0 +1,676 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+
+import {
+  describeApiError,
+  getGayaArsitektur,
+  getMaterialKatalog,
+  postRekomendasi as kirimRekomendasi,
+} from "../api";
+import { formatAngka, formatRupiah } from "../format";
+import { parseNumericInput } from "../numeric";
+import {
+  HAZARD_KINDS,
+  initialSoilForm,
+  parseSoilForm,
+  STATUS_BAHAYA,
+  type SoilFormValues,
+} from "../soilForm";
+import type {
+  ArchitectureStyleOut,
+  HazardKind,
+  MaterialOut,
+  RecommendationIn,
+  RecommendationOut,
+  StatusBahaya,
+} from "../types";
+
+const LABEL_STATUS: Record<string, string> = {
+  belum_dicek: "Belum dicek",
+  rendah: "Rendah",
+  sedang: "Sedang",
+  tinggi: "Tinggi",
+  data_tanah_kurang: "Data tanah kurang",
+  indikasi_awal: "Indikasi awal",
+};
+
+const LABEL_BAHAYA: Record<HazardKind, string> = {
+  geologi: "Geologi dan litologi",
+  gempa: "Gempa bumi",
+  banjir: "Banjir",
+  longsor: "Gerakan tanah / longsor",
+  likuefaksi: "Likuefaksi",
+};
+
+const FUNGSI_OPTIONS = [
+  { value: "rumah_tinggal", label: "Rumah tinggal" },
+  { value: "komersial", label: "Komersial" },
+  { value: "industri", label: "Industri" },
+  { value: "publik", label: "Publik" },
+];
+
+function labelStatus(nilai: string): string {
+  return LABEL_STATUS[nilai] ?? nilai;
+}
+
+export default function Rekomendasi() {
+  const [provinsi, setProvinsi] = useState("");
+  const [kabupaten, setKabupaten] = useState("");
+  const [luas, setLuas] = useState("100");
+  const [jumlahLantai, setJumlahLantai] = useState("1");
+  const [tinggiLantai, setTinggiLantai] = useState("3.2");
+  const [fungsi, setFungsi] = useState("rumah_tinggal");
+  const [soilForm, setSoilForm] = useState<SoilFormValues>(initialSoilForm);
+
+  const [gayaOptions, setGayaOptions] = useState<ArchitectureStyleOut[]>([]);
+  const [materialOptions, setMaterialOptions] = useState<MaterialOut[]>([]);
+  const [prefsError, setPrefsError] = useState<string | null>(null);
+  const [prefGaya, setPrefGaya] = useState<string[]>([]);
+  const [prefMaterial, setPrefMaterial] = useState<string[]>([]);
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<RecommendationOut | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const [gayaData, materialData] = await Promise.all([
+          getGayaArsitektur(),
+          getMaterialKatalog(),
+        ]);
+        if (!cancelled) {
+          setGayaOptions(gayaData);
+          setMaterialOptions(materialData);
+        }
+      } catch (caught) {
+        if (!cancelled) {
+          setPrefsError(describeApiError(caught));
+        }
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const togglePref = (
+    current: string[],
+    setCurrent: (next: string[]) => void,
+    slug: string,
+    checked: boolean,
+  ) => {
+    if (checked) {
+      setCurrent([...current.filter((item) => item !== slug), slug]);
+    } else {
+      setCurrent(current.filter((item) => item !== slug));
+    }
+  };
+
+  const ubahStatus = (jenis: HazardKind, nilai: string) => {
+    setSoilForm((prev) => ({
+      ...prev,
+      status_bahaya: {
+        ...prev.status_bahaya,
+        [jenis]: nilai as StatusBahaya,
+      },
+    }));
+  };
+
+  const ubahSoil = (patch: Partial<SoilFormValues>) => {
+    setSoilForm((prev) => ({ ...prev, ...patch }));
+  };
+
+  const handleSubmit = async () => {
+    setError(null);
+    const errs: Record<string, string> = {};
+
+    const parsedLuas = parseNumericInput(luas);
+    if (!parsedLuas.valid || parsedLuas.value === null || parsedLuas.value <= 0) {
+      errs.luas_m2 = "Luas harus lebih dari 0 m².";
+    }
+    const parsedLantai = parseNumericInput(jumlahLantai);
+    if (
+      !parsedLantai.valid ||
+      parsedLantai.value === null ||
+      !Number.isInteger(parsedLantai.value) ||
+      parsedLantai.value < 1
+    ) {
+      errs.jumlah_lantai = "Jumlah lantai harus bilangan bulat minimal 1.";
+    }
+    const parsedTinggi = parseNumericInput(tinggiLantai);
+    if (
+      !parsedTinggi.valid ||
+      parsedTinggi.value === null ||
+      parsedTinggi.value <= 0
+    ) {
+      errs.tinggi_lantai_m = "Tinggi lantai harus lebih dari 0 m.";
+    }
+
+    const parsedSoil = parseSoilForm({
+      ...soilForm,
+      provinsi,
+      kabupaten,
+      latitude: "",
+      longitude: "",
+      catatan_bahaya: initialSoilForm().catatan_bahaya,
+    });
+    Object.assign(errs, parsedSoil.errors);
+    setErrors(errs);
+
+    if (
+      Object.keys(errs).length > 0 ||
+      !parsedSoil.valid ||
+      parsedSoil.payload === null ||
+      parsedLuas.value === null ||
+      parsedLantai.value === null ||
+      parsedTinggi.value === null
+    ) {
+      setResult(null);
+      return;
+    }
+
+    const soilPayload = parsedSoil.payload;
+    const payload: RecommendationIn = {
+      luas_m2: parsedLuas.value,
+      jumlah_lantai: parsedLantai.value,
+      tinggi_lantai_m: parsedTinggi.value,
+      provinsi: soilPayload.provinsi,
+      kabupaten: soilPayload.kabupaten,
+      fungsi,
+      status_bahaya: soilPayload.status_bahaya,
+    };
+    if (soilPayload.sondir) {
+      payload.sondir = soilPayload.sondir;
+    }
+    if (soilPayload.boring) {
+      payload.boring = soilPayload.boring;
+    }
+    if (soilPayload.muka_air_tanah_m !== undefined) {
+      payload.muka_air_tanah_m = soilPayload.muka_air_tanah_m;
+    }
+    if (prefGaya.length > 0) {
+      payload.preferensi_gaya = gayaOptions
+        .map((item) => item.slug)
+        .filter((slug) => prefGaya.includes(slug));
+    }
+    if (prefMaterial.length > 0) {
+      payload.preferensi_material = materialOptions
+        .map((item) => item.slug)
+        .filter((slug) => prefMaterial.includes(slug));
+    }
+
+    setLoading(true);
+    try {
+      const data = await kirimRekomendasi(payload);
+      setResult(data);
+    } catch (caught) {
+      setResult(null);
+      setError(describeApiError(caught));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="dexter-page dexter-page-wide">
+      <div className="dexter-hero">
+        <p className="eyebrow">Rekomendasi Awal</p>
+        <h2>Susun 2-3 opsi struktur, material, gaya, dan biaya</h2>
+        <p className="lede">
+          Isi data bangunan, lokasi, data tanah bila ada, status bahaya dari
+          sumber resmi, serta preferensi gaya dan material. Dexter menyusun opsi
+          pembanding beserta asumsi, risiko, data yang hilang, dan tingkat
+          keyakinan.
+        </p>
+        <p className="dexter-disclaimer">
+          <strong>Perkiraan awal.</strong> Rekomendasi ini bukan pengganti
+          penyelidikan tanah, perhitungan struktur, desain arsitektur, atau
+          pengesahan insinyur sipil/ahli geoteknik. Tanpa data uji tanah, jenis
+          dan dimensi pondasi tidak ditentukan.
+        </p>
+        <div className="project-links">
+          <Link to="/tanah" className="dexter-button">
+            Isi data tanah & bahaya
+          </Link>
+          <Link to="/gaya" className="dexter-nav-link">
+            Lihat galeri gaya
+          </Link>
+          <Link to="/material" className="dexter-nav-link">
+            Lihat katalog material
+          </Link>
+        </div>
+      </div>
+
+      {error && (
+        <div className="alert" role="alert">
+          <strong>Perhatian.</strong> {error}
+        </div>
+      )}
+
+      <section className="panel">
+        <form
+          className="dexter-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
+          }}
+        >
+          <label>
+            <span>Provinsi</span>
+            <input
+              type="text"
+              value={provinsi}
+              onChange={(event) => setProvinsi(event.target.value)}
+            />
+            {errors.provinsi && <small className="field-error">{errors.provinsi}</small>}
+          </label>
+          <label>
+            <span>Kabupaten / Kota</span>
+            <input
+              type="text"
+              value={kabupaten}
+              onChange={(event) => setKabupaten(event.target.value)}
+            />
+            {errors.kabupaten && <small className="field-error">{errors.kabupaten}</small>}
+          </label>
+          <label>
+            <span>Luas lantai (m²)</span>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={luas}
+              onChange={(event) => setLuas(event.target.value)}
+            />
+            {errors.luas_m2 && <small className="field-error">{errors.luas_m2}</small>}
+          </label>
+          <label>
+            <span>Jumlah lantai</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={jumlahLantai}
+              onChange={(event) => setJumlahLantai(event.target.value)}
+            />
+            {errors.jumlah_lantai && (
+              <small className="field-error">{errors.jumlah_lantai}</small>
+            )}
+          </label>
+          <label>
+            <span>Tinggi lantai (m)</span>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={tinggiLantai}
+              onChange={(event) => setTinggiLantai(event.target.value)}
+            />
+            {errors.tinggi_lantai_m && (
+              <small className="field-error">{errors.tinggi_lantai_m}</small>
+            )}
+          </label>
+          <label>
+            <span>Fungsi bangunan</span>
+            <select value={fungsi} onChange={(event) => setFungsi(event.target.value)}>
+              {FUNGSI_OPTIONS.map((opsi) => (
+                <option key={opsi.value} value={opsi.value}>
+                  {opsi.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <fieldset className="dexter-fieldset dexter-form-full">
+            <legend>Data uji tanah (opsional)</legend>
+            <p className="dexter-fieldset-note">
+              Kosongkan bila belum ada data uji tanah. Tanpa data tanah,
+              keyakinan rekomendasi rendah dan pondasi belum dapat ditentukan.
+            </p>
+            <div className="dexter-form">
+              <label>
+                <span>Sondir qc (kg/cm²)</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={soilForm.sondir_qc}
+                  onChange={(event) => ubahSoil({ sondir_qc: event.target.value })}
+                />
+                {errors.sondir_qc && (
+                  <small className="field-error">{errors.sondir_qc}</small>
+                )}
+              </label>
+              <label>
+                <span>Kedalaman sondir (m)</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={soilForm.sondir_kedalaman}
+                  onChange={(event) =>
+                    ubahSoil({ sondir_kedalaman: event.target.value })
+                  }
+                />
+                {errors.sondir_kedalaman && (
+                  <small className="field-error">{errors.sondir_kedalaman}</small>
+                )}
+              </label>
+              <label>
+                <span>Boring SPT N</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={soilForm.boring_spt}
+                  onChange={(event) => ubahSoil({ boring_spt: event.target.value })}
+                />
+                {errors.boring_spt && (
+                  <small className="field-error">{errors.boring_spt}</small>
+                )}
+              </label>
+              <label>
+                <span>Kedalaman boring (m)</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={soilForm.boring_kedalaman}
+                  onChange={(event) =>
+                    ubahSoil({ boring_kedalaman: event.target.value })
+                  }
+                />
+                {errors.boring_kedalaman && (
+                  <small className="field-error">{errors.boring_kedalaman}</small>
+                )}
+              </label>
+              <label>
+                <span>Muka air tanah (m, kedalaman)</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={soilForm.muka_air_tanah}
+                  onChange={(event) =>
+                    ubahSoil({ muka_air_tanah: event.target.value })
+                  }
+                />
+                {errors.muka_air_tanah && (
+                  <small className="field-error">{errors.muka_air_tanah}</small>
+                )}
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset className="dexter-fieldset dexter-form-full">
+            <legend>Status bahaya dari sumber resmi (opsional)</legend>
+            <p className="dexter-fieldset-note">
+              Dexter tidak menetapkan tingkat bahaya dari lokasi. Catat status
+              yang Anda temukan di sumber resmi; biarkan &quot;Belum dicek&quot;
+              bila belum memeriksa.
+            </p>
+            <div className="tanah-hazard-form-grid">
+              {HAZARD_KINDS.map((jenis) => (
+                <label key={jenis}>
+                  <span>{LABEL_BAHAYA[jenis]}</span>
+                  <select
+                    value={soilForm.status_bahaya[jenis]}
+                    onChange={(event) => ubahStatus(jenis, event.target.value)}
+                  >
+                    {STATUS_BAHAYA.map((status) => (
+                      <option key={status} value={status}>
+                        {labelStatus(status)}
+                      </option>
+                    ))}
+                  </select>
+                  {errors[`status_${jenis}`] && (
+                    <small className="field-error">{errors[`status_${jenis}`]}</small>
+                  )}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="dexter-fieldset dexter-form-full">
+            <legend>Preferensi gaya dan material (opsional)</legend>
+            {prefsError && (
+              <div className="alert" role="alert">
+                <strong>Gagal memuat pilihan preferensi.</strong> {prefsError}
+              </div>
+            )}
+            <p className="dexter-fieldset-note">
+              Bila memilih beberapa gaya, opsi disusun mengikuti urutan daftar.
+              Pilihan kayu/bambu hanya menggantikan opsi ketiga pada bangunan
+              sampai 2 lantai.
+            </p>
+            <div className="pref-section">
+              <h4>Gaya arsitektur</h4>
+              <div className="pref-check-grid">
+                {gayaOptions.map((gaya) => (
+                  <label key={gaya.slug} className="pref-check">
+                    <input
+                      type="checkbox"
+                      checked={prefGaya.includes(gaya.slug)}
+                      onChange={(event) =>
+                        togglePref(
+                          prefGaya,
+                          setPrefGaya,
+                          gaya.slug,
+                          event.target.checked,
+                        )
+                      }
+                    />
+                    <span>{gaya.nama}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div className="pref-section">
+              <h4>Material</h4>
+              <div className="pref-check-grid">
+                {materialOptions.map((material) => (
+                  <label key={material.slug} className="pref-check">
+                    <input
+                      type="checkbox"
+                      checked={prefMaterial.includes(material.slug)}
+                      onChange={(event) =>
+                        togglePref(
+                          prefMaterial,
+                          setPrefMaterial,
+                          material.slug,
+                          event.target.checked,
+                        )
+                      }
+                    />
+                    <span>{material.nama}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </fieldset>
+
+          <div className="dexter-form-full report-actions">
+            <button type="submit" disabled={loading}>
+              {loading ? "Menyusun rekomendasi..." : "Susun rekomendasi awal"}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      {result && (
+        <section
+          className="hasil-skrining"
+          aria-label="Hasil rekomendasi awal"
+          aria-live="polite"
+        >
+          <div className="dexter-hero">
+            <p className="eyebrow">Hasil rekomendasi awal</p>
+            <h3>{result.lokasi}</h3>
+            <p className="dexter-disclaimer">
+              <strong>{result.label}.</strong> {result.disclaimer}
+            </p>
+          </div>
+
+          <h3>Opsi pembanding</h3>
+          <div className="rekomendasi-grid">
+            {result.opsi.map((opsi) => (
+              <article key={opsi.kode} className="dexter-card rekomendasi-card">
+                <div className="rekomendasi-card-head">
+                  <h3>{opsi.judul}</h3>
+                  <span
+                    className={`tanah-status tanah-status-${opsi.tingkat_keyakinan}`}
+                  >
+                    Keyakinan {labelStatus(opsi.tingkat_keyakinan)}
+                  </span>
+                </div>
+                <p className="rekomendasi-biaya">
+                  {formatRupiah(opsi.estimasi_biaya)}
+                </p>
+                <p className="dexter-fieldset-note">
+                  Estimasi biaya = RAB dasar x faktor pembanding{" "}
+                  {opsi.faktor_biaya.toFixed(2)}
+                </p>
+                <dl className="dexter-summary">
+                  <dt>Struktur</dt>
+                  <dd>{opsi.struktur}</dd>
+                  <dt>Material</dt>
+                  <dd>{opsi.material}</dd>
+                  <dt>Gaya</dt>
+                  <dd>
+                    <Link to={`/gaya/${opsi.gaya}`}>{opsi.gaya_nama}</Link>
+                  </dd>
+                  <dt>Pondasi</dt>
+                  <dd>{opsi.pondasi_indikasi}</dd>
+                  <dt>Keyakinan</dt>
+                  <dd>{opsi.alasan_keyakinan}</dd>
+                </dl>
+                <h4>Kelebihan</h4>
+                <ul>
+                  {opsi.kelebihan.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                <h4>Risiko</h4>
+                <ul>
+                  {opsi.risiko.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                <h4>Alasan dan asumsi</h4>
+                <ul>
+                  {opsi.alasan.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                <h4>Data yang masih hilang</h4>
+                <ul>
+                  {opsi.data_hilang.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+
+          <div className="tanah-result-grid">
+            <article className="dexter-card">
+              <h3>Skrining pondasi</h3>
+              <dl className="dexter-summary">
+                <dt>Status</dt>
+                <dd>{labelStatus(result.skrining_pondasi.status)}</dd>
+                <dt>Keyakinan</dt>
+                <dd>{labelStatus(result.skrining_pondasi.keyakinan)}</dd>
+                <dt>Indikasi awal</dt>
+                <dd>
+                  {result.skrining_pondasi.jenis_indikasi ??
+                    "Belum dapat ditentukan tanpa data uji tanah"}
+                </dd>
+                <dt>Dimensi</dt>
+                <dd>
+                  {result.skrining_pondasi.dimensi_indikasi ??
+                    "Tidak disimpulkan; wajib dihitung ahli"}
+                </dd>
+              </dl>
+              <h4>Alasan</h4>
+              <ul>
+                {result.skrining_pondasi.alasan.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <h4>Asumsi</h4>
+              <ul>
+                {result.skrining_pondasi.asumsi.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <h4>Rujukan</h4>
+              <ul>
+                {result.skrining_pondasi.rujukan.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <h4>Data belum tersedia</h4>
+              <ul>
+                {result.skrining_pondasi.data_hilang.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </article>
+
+            <article className="dexter-card">
+              <h3>Data yang masih hilang (umum)</h3>
+              <ul>
+                {result.data_hilang_umum.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <p className="dexter-fieldset-note">
+                Lengkapi data di atas dan konsultasikan dengan insinyur sipil
+                serta ahli geoteknik sebelum keputusan desain.
+              </p>
+            </article>
+          </div>
+
+          <section className="panel">
+            <h3>RAB dasar dan jejak perhitungan</h3>
+            <p className="dexter-fieldset-note">
+              Total RAB dasar: <strong>{formatRupiah(result.total_rab_dasar)}</strong>.
+              Setiap baris mencantumkan volume, harga satuan, sumber, wilayah,
+              tanggal, rumus, dan asumsi.
+            </p>
+            <div className="dexter-table-wrap">
+              <table className="dexter-table">
+                <thead>
+                  <tr>
+                    <th>Material</th>
+                    <th>Volume</th>
+                    <th>Satuan</th>
+                    <th>Harga</th>
+                    <th>Subtotal</th>
+                    <th>Wilayah</th>
+                    <th>Sumber</th>
+                    <th>Tanggal</th>
+                    <th>Rumus</th>
+                    <th>Asumsi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.rab_dasar.map((line) => (
+                    <tr key={line.material}>
+                      <td>{line.material}</td>
+                      <td>{formatAngka(line.volume)}</td>
+                      <td>{line.satuan}</td>
+                      <td>{formatRupiah(line.harga)}</td>
+                      <td>{formatRupiah(line.subtotal)}</td>
+                      <td>{line.wilayah}</td>
+                      <td>{line.sumber}</td>
+                      <td>{line.tanggal}</td>
+                      <td>{line.rumus}</td>
+                      <td>{line.asumsi}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+      )}
+    </div>
+  );
+}

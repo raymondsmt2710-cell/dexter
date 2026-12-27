@@ -3,17 +3,24 @@
 import type {
   AnalysisOut,
   AnalyzeRequest,
+  ArchitectureStyleOut,
   EstimateOut,
+  GeotechScreeningIn,
+  GeotechScreeningOut,
   GuideOut,
   GuideSummaryOut,
   HealthOut,
   KalkulatorIn,
+  MaterialOut,
   MeOut,
   PriceIn,
   ProjectIn,
   ProjectOut,
   ProjectSummaryOut,
   RabOut,
+  RecommendationIn,
+  RecommendationOut,
+  SourceOut,
   StandardOut,
   UserOut,
 } from "./types";
@@ -157,6 +164,42 @@ export function postRab(payload: {
   prices?: PriceIn[];
 }): Promise<RabOut> {
   return requestJson<RabOut>("/api/rab", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getSumberGeologi(): Promise<SourceOut[]> {
+  return requestJson<SourceOut[]>("/api/geologi/sumber");
+}
+
+export function postSkriningGeologi(
+  payload: GeotechScreeningIn,
+): Promise<GeotechScreeningOut> {
+  return requestJson<GeotechScreeningOut>("/api/geologi/skrining", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getMaterialKatalog(): Promise<MaterialOut[]> {
+  return requestJson<MaterialOut[]>("/api/material/katalog");
+}
+
+export function getGayaArsitektur(): Promise<ArchitectureStyleOut[]> {
+  return requestJson<ArchitectureStyleOut[]>("/api/arsitektur/gaya");
+}
+
+export function getGayaDetail(slug: string): Promise<ArchitectureStyleOut> {
+  return requestJson<ArchitectureStyleOut>(
+    `/api/arsitektur/gaya/${encodeURIComponent(slug)}`,
+  );
+}
+
+export function postRekomendasi(
+  payload: RecommendationIn,
+): Promise<RecommendationOut> {
+  return requestJson<RecommendationOut>("/api/rekomendasi", {
     method: "POST",
     body: JSON.stringify(payload),
   });

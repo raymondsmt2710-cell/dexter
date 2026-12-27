@@ -21,6 +21,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from structcollapse import __version__
 from structcollapse.api.auth import router as auth_router
 from structcollapse.api.dexter import router as dexter_router
+from structcollapse.api.expansion import router as expansion_router
 from structcollapse.api.schemas import AnalysisOut, AnalyzeRequest, HealthOut, demo_request
 from structcollapse.api.service import analyze_request
 from structcollapse.engine.frame3d_solver import Frame3DAnalysisError
@@ -150,6 +151,7 @@ def create_app(
 
     app.include_router(auth_router)
     app.include_router(dexter_router)
+    app.include_router(expansion_router)
 
     if dist.is_dir():
         index_html = dist / "index.html"

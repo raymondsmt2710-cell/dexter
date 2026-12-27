@@ -18,7 +18,7 @@ def test_standar(client: TestClient) -> None:
     r = client.get("/api/standar")
     assert r.status_code == 200
     kode = {s["kode"] for s in r.json()}
-    assert kode == {"SNI 1727", "SNI 1726", "SNI 2847", "SNI 1729"}
+    assert kode == {"SNI 1727", "SNI 1726", "SNI 2847", "SNI 1729", "SNI 8460"}
     assert all(s["status_verifikasi"] == "perlu_konfirmasi" for s in r.json())
 
 

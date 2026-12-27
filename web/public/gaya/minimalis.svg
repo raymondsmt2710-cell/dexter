@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <!-- Karya orisinal Dexter, lisensi CC0-1.0 -->
+  <title id="title">Ilustrasi skematis rumah gaya minimalis</title>
+  <desc id="desc">Rumah minimalis dengan massa kubus, atap datar, garis bersih, dan bukaan besar. Karya orisinal Dexter, CC0-1.0.</desc>
+  <rect width="640" height="360" fill="#eef2f3"/>
+  <rect y="278" width="640" height="82" fill="#b9c6b4"/>
+  <rect y="278" width="640" height="7" fill="#9aad96"/>
+  <circle cx="82" cy="74" r="30" fill="#f4d58a" opacity="0.8"/>
+  <!-- massa utama -->
+  <rect x="170" y="128" width="300" height="152" fill="#f7f5ef"/>
+  <rect x="170" y="128" width="300" height="12" fill="#d8d4ca"/>
+  <rect x="170" y="128" width="12" height="152" fill="#d8d4ca"/>
+  <!-- massa samping -->
+  <rect x="386" y="92" width="150" height="188" fill="#e5e0d5"/>
+  <rect x="386" y="92" width="150" height="12" fill="#b8b3a7"/>
+  <rect x="386" y="92" width="12" height="188" fill="#cfc9bc"/>
+  <!-- bukaan besar -->
+  <rect x="214" y="160" width="130" height="112" fill="#a9cfd8" stroke="#5c6d72" stroke-width="3"/>
+  <line x1="279" y1="160" x2="279" y2="272" stroke="#5c6d72" stroke-width="3"/>
+  <line x1="214" y1="216" x2="344" y2="216" stroke="#5c6d72" stroke-width="3"/>
+  <!-- pintu -->
+  <rect x="438" y="188" width="58" height="92" fill="#7b6147"/>
+  <rect x="446" y="198" width="42" height="38" fill="#a9cfd8"/>
+  <circle cx="486" cy="238" r="3" fill="#e8d9b5"/>
+  <!-- jendela pita -->
+  <rect x="186" y="148" width="64" height="8" fill="#8fa3a8"/>
+  <!-- tanaman minimalis -->
+  <rect x="558" y="218" width="10" height="60" fill="#6f5942"/>
+  <ellipse cx="563" cy="198" rx="34" ry="40" fill="#6d9867"/>
+  <ellipse cx="548" cy="186" rx="22" ry="26" fill="#80aa78"/>
+  <rect x="130" y="276" width="410" height="8" fill="#8f9e8b"/>
+  <rect x="120" y="284" width="430" height="6" fill="#778875"/>
+</svg>
