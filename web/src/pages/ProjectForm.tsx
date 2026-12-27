@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { getProjects, postProject } from "../api";
 import { useAuth } from "../auth";
+import Alert from "../components/Alert";
+import PageHeader from "../components/PageHeader";
 import { parseNumericInput } from "../numeric";
 import { validateProjectForm } from "../project";
 import type { ProjectIn, ProjectSummaryOut } from "../types";
@@ -101,31 +103,26 @@ export default function ProjectForm() {
 
   return (
     <div className="dexter-page">
-      <p className="eyebrow">Data Proyek</p>
-      <h2>Isi data bangunan</h2>
-      <p className="lede">
-        Data ini dipakai untuk menampilkan komponen yang perlu diperhatikan dan
-        estimasi material. Semua hasil adalah perkiraan awal.
-      </p>
+      <PageHeader
+        eyebrow="Data Proyek"
+        title="Isi data bangunan"
+        lede="Data ini dipakai untuk menampilkan komponen yang perlu diperhatikan dan estimasi material. Semua hasil adalah perkiraan awal."
+      />
 
       {user && (
-        <section>
-          <h3>Proyek saya</h3>
-          {projectsError && (
-            <div className="alert" role="alert">
-              <strong>Perhatian.</strong> {projectsError}
-            </div>
-          )}
+        <section className="panel">
+          <h2>Proyek saya</h2>
+          {projectsError && <Alert>{projectsError}</Alert>}
           {projects === null && !projectsError ? (
-            <p>Memuat proyek…</p>
+            <p className="empty-state">Memuat proyek…</p>
           ) : projects && projects.length > 0 ? (
             <ul className="dexter-list">
               {projects.map((project) => (
                 <li key={project.id} className="dexter-list-item">
-                  <h4>
+                  <h3>
                     <Link to={`/proyek/${project.id}`}>{project.nama}</Link>
-                  </h4>
-                  <p className="lede">
+                  </h3>
+                  <p>
                     {project.kabupaten}, {project.provinsi} · {project.luas_m2} m² ·{" "}
                     {project.jumlah_lantai} lantai
                   </p>
@@ -133,19 +130,17 @@ export default function ProjectForm() {
               ))}
             </ul>
           ) : (
-            <p className="lede">Belum ada proyek tersimpan di akun ini.</p>
+            <p className="dexter-fieldset-note">
+              Belum ada proyek tersimpan di akun ini.
+            </p>
           )}
         </section>
       )}
 
-      {submitError && (
-        <div className="alert" role="alert">
-          <strong>Perhatian.</strong> {submitError}
-        </div>
-      )}
+      {submitError && <Alert>{submitError}</Alert>}
 
       <form
-        className="dexter-form"
+        className="dexter-form panel"
         onSubmit={(event) => {
           event.preventDefault();
           void handleSubmit();
@@ -155,6 +150,7 @@ export default function ProjectForm() {
           <span>Nama proyek</span>
           <input
             type="text"
+            aria-invalid={Boolean(errors.nama)}
             value={form.nama}
             onChange={(event) => update({ nama: event.target.value })}
           />
@@ -164,6 +160,7 @@ export default function ProjectForm() {
         <label>
           <span>Fungsi bangunan</span>
           <select
+            aria-invalid={Boolean(errors.fungsi)}
             value={form.fungsi}
             onChange={(event) => update({ fungsi: event.target.value })}
           >
@@ -180,6 +177,7 @@ export default function ProjectForm() {
           <span>Provinsi</span>
           <input
             type="text"
+            aria-invalid={Boolean(errors.provinsi)}
             value={form.provinsi}
             onChange={(event) => update({ provinsi: event.target.value })}
           />
@@ -190,6 +188,7 @@ export default function ProjectForm() {
           <span>Kabupaten / Kota</span>
           <input
             type="text"
+            aria-invalid={Boolean(errors.kabupaten)}
             value={form.kabupaten}
             onChange={(event) => update({ kabupaten: event.target.value })}
           />
@@ -202,6 +201,7 @@ export default function ProjectForm() {
             type="number"
             min={0}
             step={1}
+            aria-invalid={Boolean(errors.luas_m2)}
             defaultValue={form.luas_m2}
             onChange={(event) => handleNumeric("luas_m2", event.target.value)}
           />
@@ -214,6 +214,7 @@ export default function ProjectForm() {
             type="number"
             min={1}
             step={1}
+            aria-invalid={Boolean(errors.jumlah_lantai)}
             defaultValue={form.jumlah_lantai}
             onChange={(event) => handleNumeric("jumlah_lantai", event.target.value)}
           />
@@ -228,6 +229,7 @@ export default function ProjectForm() {
             type="number"
             min={0}
             step={0.1}
+            aria-invalid={Boolean(errors.tinggi_lantai_m)}
             defaultValue={form.tinggi_lantai_m}
             onChange={(event) => handleNumeric("tinggi_lantai_m", event.target.value)}
           />
@@ -240,6 +242,7 @@ export default function ProjectForm() {
           <span>Sistem struktur</span>
           <input
             type="text"
+            aria-invalid={Boolean(errors.sistem_struktur)}
             value={form.sistem_struktur}
             onChange={(event) => update({ sistem_struktur: event.target.value })}
           />

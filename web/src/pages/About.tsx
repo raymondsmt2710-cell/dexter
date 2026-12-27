@@ -1,12 +1,13 @@
+import PageHeader from "../components/PageHeader";
+
 export default function About() {
   return (
     <div className="dexter-page">
-      <p className="eyebrow">Tentang</p>
-      <h2>Tentang Dexter</h2>
+      <PageHeader eyebrow="Tentang" title="Tentang Dexter" />
 
-      <section>
-        <h3>Batasan</h3>
-        <ul>
+      <section className="panel">
+        <h2>Batasan</h2>
+        <ul className="dexter-list-bullet">
           <li>Semua hasil adalah perkiraan awal, bukan desain final.</li>
           <li>
             Estimasi material memakai koefisien yang bisa diubah, bukan angka
@@ -23,9 +24,9 @@ export default function About() {
         </ul>
       </section>
 
-      <section>
-        <h3>Sumber</h3>
-        <ul>
+      <section className="panel">
+        <h2>Sumber</h2>
+        <ul className="dexter-list-bullet">
           <li>
             Referensi standar: SNI 1727, SNI 1726, SNI 2847, SNI 1729, dan
             SNI 8460 (edisi masih perlu dikonfirmasi).
@@ -36,8 +37,8 @@ export default function About() {
         </ul>
       </section>
 
-      <section>
-        <h3>Lisensi</h3>
+      <section className="panel">
+        <h2>Lisensi</h2>
         <p>
           Lihat berkas LICENSES.md dan DEPENDENCY_LICENSES.md di repositori
           untuk rincian lisensi dependensi.

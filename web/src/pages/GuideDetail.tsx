@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { getGuideArticle } from "../api";
+import Alert from "../components/Alert";
+import PageHeader from "../components/PageHeader";
 import { formatFormula } from "../guide";
 import type { GuideOut } from "../types";
 
@@ -43,7 +45,7 @@ export default function GuideDetail() {
   if (loading) {
     return (
       <div className="dexter-page">
-        <p>Memuat…</p>
+        <p className="empty-state">Memuat…</p>
       </div>
     );
   }
@@ -51,21 +53,24 @@ export default function GuideDetail() {
   if (error || !article) {
     return (
       <div className="dexter-page">
-        <div className="alert" role="alert">
-          <strong>Perhatian.</strong> {error ?? "Komponen tidak ditemukan."}
-        </div>
-        <p>
-          <Link to="/panduan">Kembali ke daftar panduan</Link>
-        </p>
+        <Alert>{error ?? "Komponen tidak ditemukan."}</Alert>
+        <Link to="/panduan" className="back-link">
+          ← Kembali ke daftar panduan
+        </Link>
       </div>
     );
   }
 
   return (
     <div className="dexter-page">
-      <p className="eyebrow">Panduan</p>
-      <h2>{article.judul}</h2>
-      <p className="lede">{article.ringkasan}</p>
+      <Link to="/panduan" className="back-link">
+        ← Kembali ke daftar panduan
+      </Link>
+      <PageHeader
+        eyebrow="Panduan"
+        title={article.judul}
+        lede={article.ringkasan}
+      />
 
       {article.gambar_url ? (
         <figure className="guide-figure">
@@ -74,61 +79,64 @@ export default function GuideDetail() {
         </figure>
       ) : null}
 
-      <section>
-        <h3>Fungsi</h3>
-        <ul>
+      <section className="panel">
+        <h2>Fungsi</h2>
+        <ul className="dexter-list-bullet">
           {article.fungsi.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
       </section>
 
-      <section>
-        <h3>Rumus</h3>
-        <table className="dexter-table">
-          <thead>
-            <tr>
-              <th>Rumus</th>
-              <th>Keterangan</th>
-            </tr>
-          </thead>
-          <tbody>
-            {article.rumus.map((f) => (
-              <tr key={f.name}>
-                <td>{formatFormula(f)}</td>
-                <td>{f.keterangan}</td>
+      <section className="panel">
+        <h2>Rumus</h2>
+        <div className="dexter-table-wrap">
+          <table className="dexter-table">
+            <caption className="sr-only">Rumus {article.judul}</caption>
+            <thead>
+              <tr>
+                <th>Rumus</th>
+                <th>Keterangan</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {article.rumus.map((f) => (
+                <tr key={f.name}>
+                  <td>{formatFormula(f)}</td>
+                  <td>{f.keterangan}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
-      <section>
-        <h3>Asumsi</h3>
-        <ul>
+      <section className="panel">
+        <h2>Asumsi</h2>
+        <ul className="dexter-list-bullet">
           {article.asumsi.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
       </section>
 
-      <section>
-        <h3>Kesalahan umum</h3>
-        <ul>
+      <section className="panel">
+        <h2>Kesalahan umum</h2>
+        <ul className="dexter-list-bullet">
           {article.kesalahan_umum.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
       </section>
 
-      <section>
-        <h3>Satuan</h3>
+      <section className="panel">
+        <h2>Satuan</h2>
         <p>{article.satuan.join(", ")}</p>
       </section>
 
-      <p>
-        <Link to="/panduan">Kembali ke daftar panduan</Link>
-      </p>
+      <Link to="/panduan" className="back-link">
+        ← Kembali ke daftar panduan
+      </Link>
     </div>
   );
 }

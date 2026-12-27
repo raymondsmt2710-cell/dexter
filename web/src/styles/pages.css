@@ -1,0 +1,801 @@
+﻿/* Gaya khusus halaman: beranda, tanah, material, gaya, rekomendasi, viewer 3D. */
+
+/* ---------------------------------------------------------------------
+   Beranda
+   --------------------------------------------------------------------- */
+
+.home-page {
+  gap: var(--space-6);
+}
+
+.home-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.section-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.section-heading h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.home-steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+}
+
+.home-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface-1));
+  box-shadow: var(--shadow-1);
+}
+
+.home-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.home-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  height: 100%;
+}
+
+.home-step-body h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.home-step-body p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.home-step-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin-top: auto;
+  padding-top: 0.25rem;
+}
+
+.home-step-link {
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.home-step-link:hover {
+  text-decoration: underline;
+}
+
+.home-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.home-tool-card h3 {
+  font-size: 1rem;
+}
+
+.home-tool-card p {
+  font-size: 0.86rem;
+}
+
+.home-learn {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.home-learn-card {
+  padding: 0.85rem 0.95rem;
+}
+
+.home-learn-card h3 {
+  font-size: 0.95rem;
+}
+
+.home-learn-card p {
+  font-size: 0.82rem;
+}
+
+.home-reminder {
+  border-left: 3px solid var(--amber);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 0.9rem;
+  background: var(--amber-soft);
+  color: var(--text);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 900px) {
+  .home-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-step {
+    flex-direction: row;
+    gap: var(--space-3);
+  }
+
+  .home-step-number {
+    flex: none;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Tanah dan geologi
+   --------------------------------------------------------------------- */
+
+.tanah-panel {
+  padding: 1rem;
+}
+
+.tanah-map-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  position: sticky;
+  top: 1rem;
+}
+
+.tanah-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  cursor: crosshair;
+  background: var(--surface-input);
+}
+
+.tanah-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tanah-preset-button {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+  background: var(--surface-3);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.tanah-preset-button:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  transform: none;
+  filter: none;
+}
+
+.tanah-hazard-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.tanah-hazard-input {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.hasil-skrining {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tanah-result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+@media (max-width: 900px) {
+  .tanah-map-figure {
+    position: static;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Material
+   --------------------------------------------------------------------- */
+
+.material-table {
+  min-width: 1080px;
+}
+
+.material-table th[scope="row"] {
+  position: static;
+  min-width: 140px;
+  vertical-align: top;
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  background: var(--surface-1);
+}
+
+.material-table td {
+  min-width: 170px;
+}
+
+.material-desc {
+  display: block;
+  margin: 0.3rem 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.material-source {
+  display: block;
+  color: var(--text-soft);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+/* ---------------------------------------------------------------------
+   Gaya arsitektur
+   --------------------------------------------------------------------- */
+
+.gaya-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 0.9rem;
+}
+
+.gaya-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.gaya-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #e6eef0;
+  border-bottom: 1px solid var(--border);
+}
+
+.gaya-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem 1rem;
+  height: 100%;
+}
+
+.gaya-card-body h3 {
+  margin: 0;
+}
+
+.gaya-kategori {
+  align-self: flex-start;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gaya-detail-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.gaya-detail-text p,
+.gaya-detail-text ul,
+.gaya-detail-layout + section ul {
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.gaya-detail-layout .guide-figure img {
+  max-width: 100%;
+}
+
+/* ---------------------------------------------------------------------
+   Rekomendasi
+   --------------------------------------------------------------------- */
+
+.pref-section {
+  margin-top: 0.75rem;
+}
+
+.pref-section h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+}
+
+.pref-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 0.4rem 0.75rem;
+}
+
+.dexter-form .pref-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.dexter-form .pref-check:hover {
+  border-color: var(--border-strong);
+}
+
+.pref-check input {
+  width: auto;
+  accent-color: var(--accent);
+}
+
+.rekomendasi-card {
+  gap: 0.55rem;
+  padding: 1rem;
+}
+
+.rekomendasi-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rekomendasi-card-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.rekomendasi-biaya {
+  margin: 0;
+  color: var(--accent);
+  font-size: var(--text-xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.rekomendasi-card .dexter-summary {
+  grid-template-columns: max-content minmax(0, 1fr);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+/* ---------------------------------------------------------------------
+   RAB, laporan, panduan, akun
+   --------------------------------------------------------------------- */
+
+.hasil-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.hasil-section > h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.hasil-section > .dexter-disclaimer {
+  margin: 0;
+}
+
+.rab-total {
+  margin-top: 0.75rem;
+  font-size: 1.05rem;
+}
+
+.guide-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.guide-figure img {
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+}
+
+.guide-figure figcaption {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.auth-panel {
+  max-width: 480px;
+}
+
+/* ---------------------------------------------------------------------
+   Viewer 3D (halaman /analisis, berdiri sendiri)
+   --------------------------------------------------------------------- */
+
+/* Viewer tetap memakai lebar penuh aplikasi (bukan lebar halaman konten). */
+.app-shell:has(> .app-header) {
+  width: min(1440px, calc(100% - 2rem));
+}
+
+.control-group {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.8rem;
+  background: rgba(11, 21, 38, 0.45);
+}
+
+.control-group legend {
+  padding: 0 0.35rem;
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.control-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.control-grid label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.3rem;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.control-span {
+  grid-column: 1 / -1;
+}
+
+.control-note {
+  margin: 0;
+  border-left: 3px solid var(--amber);
+  padding: 0.55rem 0.7rem;
+  background: var(--amber-soft);
+  color: #fde68a;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.control-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.55rem;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.toggle-row input {
+  width: auto;
+  accent-color: var(--accent);
+}
+
+.viewer-panel {
+  display: flex;
+  min-width: 0;
+  min-height: 640px;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.viewer-heading,
+.results-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.1rem 0.85rem;
+}
+
+.viewer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.viewer-meta span {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0.3rem 0.6rem;
+  background: rgba(11, 21, 38, 0.55);
+}
+
+.viewer-shell {
+  position: relative;
+  flex: 1;
+  min-height: 540px;
+  background: var(--bg);
+}
+
+.viewer-canvas-host {
+  position: absolute;
+  inset: 0;
+}
+
+.viewer-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.viewer-hint {
+  position: absolute;
+  right: 0.8rem;
+  bottom: 0.7rem;
+  color: var(--text-soft);
+  font-size: 0.72rem;
+  pointer-events: none;
+}
+
+.viewer-legend {
+  position: absolute;
+  left: 0.8rem;
+  bottom: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0.3rem 0.6rem;
+  background: rgba(11, 17, 32, 0.78);
+  color: #fcd34d;
+  font-size: 0.72rem;
+  pointer-events: none;
+}
+
+.legend-swatch {
+  width: 0.7rem;
+  height: 0.25rem;
+  border-radius: var(--radius-pill);
+}
+
+.legend-deformed {
+  background: var(--amber);
+}
+
+.viewer-empty {
+  display: grid;
+  flex: 1;
+  min-height: 540px;
+  place-items: center;
+  padding: 2rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.results-section {
+  margin-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+.results-meta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  text-align: right;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  padding: 0 1.1rem;
+}
+
+.summary-card {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem;
+  background: rgba(11, 21, 38, 0.55);
+}
+
+.summary-label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.summary-value {
+  margin: 0.35rem 0 0.15rem;
+  color: var(--text-strong);
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.summary-hint {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.7rem;
+}
+
+.table-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0.9rem 1.1rem 0;
+}
+
+.table-card,
+.notes-card {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.8rem;
+  background: rgba(11, 21, 38, 0.45);
+}
+
+.table-card h3,
+.notes-card h3 {
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.table-scroll th,
+.table-scroll td {
+  border-bottom: 1px solid rgba(36, 52, 79, 0.75);
+  padding: 0.4rem 0.45rem;
+  text-align: right;
+}
+
+.table-scroll th:first-child,
+.table-scroll td:first-child {
+  text-align: left;
+}
+
+.table-scroll th {
+  color: var(--accent);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.table-scroll tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.notes-card {
+  margin: 0.9rem 1.1rem 0;
+}
+
+.notes-card ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.notes-card + .disclaimer,
+.results-section > .disclaimer {
+  margin: 0.9rem 1.1rem 0;
+}
+
+@media (max-width: 1100px) {
+  .viewer-panel {
+    min-height: 540px;
+  }
+
+  .viewer-shell,
+  .viewer-empty {
+    min-height: 440px;
+  }
+
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .control-grid,
+  .table-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .control-span {
+    grid-column: auto;
+  }
+
+  .viewer-heading,
+  .results-heading {
+    flex-direction: column;
+  }
+
+  .results-meta {
+    text-align: left;
+  }
+
+  .viewer-hint {
+    display: none;
+  }
+}

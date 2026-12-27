@@ -3,6 +3,8 @@ import { useSearchParams } from "react-router-dom";
 
 import { apiUrl, getProject, getProjects } from "../api";
 import { useAuth } from "../auth";
+import Alert from "../components/Alert";
+import PageHeader from "../components/PageHeader";
 import type { ProjectOut, ProjectSummaryOut } from "../types";
 
 export default function Report() {
@@ -85,24 +87,23 @@ export default function Report() {
 
   return (
     <div className="dexter-page">
-      <p className="eyebrow">Laporan</p>
-      <h2>Unduh laporan proyek (PDF &amp; Excel)</h2>
-      <p className="lede">
-        Laporan berisi data proyek, estimasi material (rumus, asumsi, satuan), RAB
-        dengan jejak harga, total, dan disclaimer. Unduhan mengikuti hak akses akun
-        pemilik proyek.
-      </p>
-
-      <p className="dexter-disclaimer">
-        <strong>Perkiraan awal.</strong> Laporan saat ini memakai harga contoh bawaan
-        (wilayah &quot;Contoh&quot;, tanggal 2026-12-03). Ganti harga dengan hasil survei
-        Anda di halaman RAB; dimensi dan keputusan desain tetap wajib disahkan
-        insinyur sipil berwenang.
-      </p>
+      <PageHeader
+        eyebrow="Laporan"
+        title="Unduh laporan proyek (PDF & Excel)"
+        lede="Laporan berisi data proyek, estimasi material (rumus, asumsi, satuan), RAB dengan jejak harga, total, dan disclaimer. Unduhan mengikuti hak akses akun pemilik proyek."
+        notes={
+          <p className="dexter-disclaimer">
+            <strong>Perkiraan awal.</strong> Laporan saat ini memakai harga contoh bawaan
+            (wilayah &quot;Contoh&quot;, tanggal 2026-12-03). Ganti harga dengan hasil survei
+            Anda di halaman RAB; dimensi dan keputusan desain tetap wajib disahkan
+            insinyur sipil berwenang.
+          </p>
+        }
+      />
 
       {user && myProjects.length > 0 && (
-        <section>
-          <h3>Proyek saya</h3>
+        <section className="panel">
+          <h2>Proyek saya</h2>
           <ul className="dexter-list">
             {myProjects.map((item) => (
               <li key={item.id} className="dexter-list-item">
@@ -113,7 +114,7 @@ export default function Report() {
                 >
                   {item.nama}
                 </button>
-                <span className="lede">
+                <span className="dexter-fieldset-note">
                   {" "}
                   — {item.kabupaten}, {item.provinsi}
                 </span>
@@ -123,28 +124,25 @@ export default function Report() {
         </section>
       )}
 
-      <label className="dexter-inline-field">
+      <label className="dexter-inline-field panel">
         <span>ID proyek</span>
         <input
           type="text"
           inputMode="numeric"
           value={idInput}
           placeholder="mis. 1"
+          aria-invalid={Boolean(error)}
           onChange={(event) => setIdInput(event.target.value)}
         />
       </label>
 
-      {error && (
-        <div className="alert" role="alert">
-          <strong>Perhatian.</strong> {error}
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
 
-      {loading && <p>Memuat proyek…</p>}
+      {loading && <p className="empty-state">Memuat proyek…</p>}
 
       {project && !loading && (
-        <section>
-          <h3>{project.nama}</h3>
+        <section className="panel">
+          <h2>{project.nama}</h2>
           <dl className="dexter-summary">
             <dt>Lokasi</dt>
             <dd>

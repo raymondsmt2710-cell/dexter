@@ -1,17 +1,20 @@
 import { Link } from "react-router-dom";
 
+import PageHeader from "../components/PageHeader";
+
 export default function NotFound() {
   return (
     <div className="dexter-page">
-      <p className="eyebrow">404</p>
-      <h2>Halaman tidak ditemukan</h2>
-      <p className="lede">
-        Alamat yang Anda buka tidak ada di Dexter. Periksa kembali tautannya
-        atau kembali ke beranda.
-      </p>
-      <p>
-        <Link to="/">Kembali ke beranda</Link>
-      </p>
+      <PageHeader
+        eyebrow="404"
+        title="Halaman tidak ditemukan"
+        lede="Alamat yang Anda buka tidak ada di Dexter. Periksa kembali tautannya atau kembali ke beranda."
+        actions={
+          <Link to="/" className="dexter-button">
+            Kembali ke beranda
+          </Link>
+        }
+      />
     </div>
   );
 }

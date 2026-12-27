@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth";
 import { validateRegisterForm } from "../authValidation";
+import Alert from "../components/Alert";
+import PageHeader from "../components/PageHeader";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -34,21 +36,16 @@ export default function Register() {
 
   return (
     <div className="dexter-page">
-      <p className="eyebrow">Akun</p>
-      <h2>Daftar akun Dexter</h2>
-      <p className="lede">
-        Akun dipakai untuk menyimpan proyek perkiraan awal Anda. Jangan memakai kata
-        sandi yang sama dengan akun penting lain.
-      </p>
+      <PageHeader
+        eyebrow="Akun"
+        title="Daftar akun Dexter"
+        lede="Akun dipakai untuk menyimpan proyek perkiraan awal Anda. Jangan memakai kata sandi yang sama dengan akun penting lain."
+      />
 
-      {submitError && (
-        <div className="alert" role="alert">
-          <strong>Perhatian.</strong> {submitError}
-        </div>
-      )}
+      {submitError && <Alert>{submitError}</Alert>}
 
       <form
-        className="dexter-form"
+        className="dexter-form panel auth-panel"
         onSubmit={(event) => {
           event.preventDefault();
           void handleSubmit();

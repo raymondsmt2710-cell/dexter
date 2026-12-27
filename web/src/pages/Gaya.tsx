@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { describeApiError, getGayaArsitektur } from "../api";
+import Alert from "../components/Alert";
+import PageHeader from "../components/PageHeader";
 import type { ArchitectureStyleOut } from "../types";
 
 const LABEL_KATEGORI: Record<string, string> = {
@@ -41,39 +43,35 @@ export default function Gaya() {
 
   return (
     <div className="dexter-page dexter-page-wide">
-      <div className="dexter-hero">
-        <p className="eyebrow">Galeri Arsitektur</p>
-        <h2>Gaya bangunan tropis, modern, dan Nusantara</h2>
-        <p className="lede">
-          Sembilan gaya arsitektur dengan penjelasan sejarah, ciri khas,
-          material umum, tanggapan terhadap iklim, serta pembedaan elemen
-          dekoratif dan struktural.
-        </p>
-        <p className="dexter-disclaimer">
-          <strong>Catatan.</strong> Uraian bersifat edukatif umum dan bukan
-          panduan desain. Ilustrasi SVG adalah karya orisinal Dexter berlisensi
-          CC0-1.0 dan hanya skematis. Detail sejarah, istilah daerah, dan
-          penerapan struktur wajib diverifikasi ke literatur arsitektur atau
-          ahli.
-        </p>
-        <div className="project-links">
-          <Link to="/rekomendasi" className="dexter-button">
-            Pilih gaya di rekomendasi
-          </Link>
-          <Link to="/material" className="dexter-nav-link">
-            Lihat katalog material
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Galeri Arsitektur"
+        title="Gaya bangunan tropis, modern, dan Nusantara"
+        lede="Sembilan gaya arsitektur dengan penjelasan sejarah, ciri khas, material umum, tanggapan terhadap iklim, serta pembedaan elemen dekoratif dan struktural."
+        notes={
+          <p className="dexter-disclaimer">
+            <strong>Catatan.</strong> Uraian bersifat edukatif umum dan bukan
+            panduan desain. Ilustrasi SVG adalah karya orisinal Dexter berlisensi
+            CC0-1.0 dan hanya skematis. Detail sejarah, istilah daerah, dan
+            penerapan struktur wajib diverifikasi ke literatur arsitektur atau
+            ahli.
+          </p>
+        }
+        actions={
+          <>
+            <Link to="/rekomendasi" className="dexter-button">
+              Pilih gaya di rekomendasi
+            </Link>
+            <Link to="/material" className="dexter-button dexter-button-secondary">
+              Lihat katalog material
+            </Link>
+          </>
+        }
+      />
 
-      {error && (
-        <div className="alert" role="alert">
-          <strong>Perhatian.</strong> {error}
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
 
       {loading ? (
-        <p>Memuat galeri gaya...</p>
+        <p className="empty-state">Memuat galeri gaya...</p>
       ) : gaya.length > 0 ? (
         <section className="gaya-grid" aria-label="Galeri gaya arsitektur">
           {gaya.map((item) => (
@@ -101,7 +99,7 @@ export default function Gaya() {
           ))}
         </section>
       ) : (
-        !error && <p>Belum ada gaya arsitektur.</p>
+        !error && <p className="empty-state">Belum ada gaya arsitektur.</p>
       )}
     </div>
   );

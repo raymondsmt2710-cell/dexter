@@ -1,6 +1,8 @@
 import { useState } from "react";
 
 import { postEstimate } from "../api";
+import Alert from "../components/Alert";
+import PageHeader from "../components/PageHeader";
 import type { EstimateOut } from "../types";
 
 export default function Estimate() {
@@ -25,21 +27,16 @@ export default function Estimate() {
 
   return (
     <div className="dexter-page">
-      <p className="eyebrow">Estimasi</p>
-      <h2>Estimasi material (perkiraan awal)</h2>
-      <p className="lede">
-        Volume material dihitung dari koefisien per m² lantai. Koefisien adalah
-        parameter awal yang bisa diubah, bukan ketentuan SNI.
-      </p>
+      <PageHeader
+        eyebrow="Estimasi"
+        title="Estimasi material (perkiraan awal)"
+        lede="Volume material dihitung dari koefisien per m² lantai. Koefisien adalah parameter awal yang bisa diubah, bukan ketentuan SNI."
+      />
 
-      {error && (
-        <div className="alert" role="alert">
-          <strong>Perhatian.</strong> {error}
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
 
       <form
-        className="dexter-form"
+        className="dexter-form panel"
         onSubmit={(event) => {
           event.preventDefault();
           void handleSubmit();
@@ -71,32 +68,36 @@ export default function Estimate() {
       </form>
 
       {result && (
-        <section>
+        <section className="panel hasil-section">
+          <h2>Hasil estimasi</h2>
           <p className="dexter-disclaimer">
             <strong>Perkiraan awal.</strong> {result.disclaimer}
           </p>
-          <table className="dexter-table">
-            <thead>
-              <tr>
-                <th>Material</th>
-                <th>Volume</th>
-                <th>Satuan</th>
-                <th>Rumus</th>
-                <th>Asumsi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.lines.map((line) => (
-                <tr key={line.material}>
-                  <td>{line.material}</td>
-                  <td>{line.volume.toLocaleString("id-ID", { maximumFractionDigits: 2 })}</td>
-                  <td>{line.satuan}</td>
-                  <td>{line.rumus}</td>
-                  <td>{line.asumsi}</td>
+          <div className="dexter-table-wrap">
+            <table className="dexter-table">
+              <caption className="sr-only">Perkiraan awal volume material</caption>
+              <thead>
+                <tr>
+                  <th>Material</th>
+                  <th>Volume</th>
+                  <th>Satuan</th>
+                  <th>Rumus</th>
+                  <th>Asumsi</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {result.lines.map((line) => (
+                  <tr key={line.material}>
+                    <td>{line.material}</td>
+                    <td>{line.volume.toLocaleString("id-ID", { maximumFractionDigits: 2 })}</td>
+                    <td>{line.satuan}</td>
+                    <td>{line.rumus}</td>
+                    <td>{line.asumsi}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
     </div>

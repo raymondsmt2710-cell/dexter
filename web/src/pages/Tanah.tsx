@@ -1,7 +1,11 @@
-import { useEffect, useState, type MouseEvent } from "react";
+﻿import { useEffect, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 
 import { describeApiError, getSumberGeologi, postSkriningGeologi } from "../api";
+import Alert from "../components/Alert";
+import PageHeader from "../components/PageHeader";
+import StatusBadge from "../components/StatusBadge";
+import { toneStatusBahaya } from "../status";
 import { koordinatDariKlik, titikDariKoordinat } from "../map";
 import { parseNumericInput } from "../numeric";
 import {
@@ -247,36 +251,32 @@ export default function Tanah() {
 
   return (
     <div className="dexter-page dexter-page-wide">
-      <div className="dexter-hero">
-        <p className="eyebrow">Geologi dan Tanah</p>
-        <h2>Skrining awal lokasi, bahaya, dan pondasi</h2>
-        <p className="lede">
-          Pilih perkiraan lokasi pada peta skematis, isi data uji tanah bila ada,
-          lalu catat status bahaya dari sumber resmi. Tanpa data uji tanah,
-          Dexter tidak menentukan jenis atau dimensi pondasi.
-        </p>
-        <p className="dexter-disclaimer">
-          <strong>Perkiraan awal.</strong> Hasil skrining hanya untuk edukasi dan
-          penyaringan awal. Bukan penetapan tingkat bahaya resmi, bukan
-          pengganti peta resmi, dan wajib divalidasi ahli geoteknik.
-        </p>
-        <div className="project-links">
-          <Link to="/rekomendasi" className="dexter-button">
-            Lanjut ke rekomendasi
-          </Link>
-          <Link to="/material" className="dexter-nav-link">
-            Lihat katalog material
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Geologi dan Tanah"
+        title="Skrining awal lokasi, bahaya, dan pondasi"
+        lede="Pilih perkiraan lokasi pada peta skematis, isi data uji tanah bila ada, lalu catat status bahaya dari sumber resmi. Tanpa data uji tanah, Dexter tidak menentukan jenis atau dimensi pondasi."
+        notes={
+          <p className="dexter-disclaimer">
+            <strong>Perkiraan awal.</strong> Hasil skrining hanya untuk edukasi dan
+            penyaringan awal. Bukan penetapan tingkat bahaya resmi, bukan
+            pengganti peta resmi, dan wajib divalidasi ahli geoteknik.
+          </p>
+        }
+        actions={
+          <>
+            <Link to="/rekomendasi" className="dexter-button">
+              Lanjut ke rekomendasi
+            </Link>
+            <Link to="/material" className="dexter-button dexter-button-secondary">
+              Lihat katalog material
+            </Link>
+          </>
+        }
+      />
 
-      {error && (
-        <div className="alert" role="alert">
-          <strong>Perhatian.</strong> {error}
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
 
-      <section className="panel tanah-layout">
+      <section className="panel tanah-layout tanah-panel">
         <div className="tanah-form-column">
           <form
             className="dexter-form"
@@ -289,7 +289,7 @@ export default function Tanah() {
               <span>Provinsi</span>
               <input
                 type="text"
-                value={form.provinsi}
+                aria-invalid={Boolean(errors.provinsi)}
                 onChange={(event) => update({ provinsi: event.target.value })}
               />
               {errors.provinsi && <small className="field-error">{errors.provinsi}</small>}
@@ -298,7 +298,7 @@ export default function Tanah() {
               <span>Kabupaten / Kota</span>
               <input
                 type="text"
-                value={form.kabupaten}
+                aria-invalid={Boolean(errors.kabupaten)}
                 onChange={(event) => update({ kabupaten: event.target.value })}
               />
               {errors.kabupaten && (
@@ -310,7 +310,7 @@ export default function Tanah() {
               <input
                 type="text"
                 inputMode="decimal"
-                value={form.latitude}
+                aria-invalid={Boolean(errors.latitude)}
                 onChange={(event) => update({ latitude: event.target.value })}
               />
               {errors.latitude && <small className="field-error">{errors.latitude}</small>}
@@ -320,7 +320,7 @@ export default function Tanah() {
               <input
                 type="text"
                 inputMode="decimal"
-                value={form.longitude}
+                aria-invalid={Boolean(errors.longitude)}
                 onChange={(event) => update({ longitude: event.target.value })}
               />
               {errors.longitude && (
@@ -332,7 +332,7 @@ export default function Tanah() {
               <input
                 type="text"
                 inputMode="numeric"
-                value={form.jumlah_lantai}
+                aria-invalid={Boolean(errors.jumlah_lantai)}
                 onChange={(event) => update({ jumlah_lantai: event.target.value })}
               />
               {errors.jumlah_lantai && (
@@ -352,6 +352,7 @@ export default function Tanah() {
                   <input
                     type="text"
                     inputMode="decimal"
+                    aria-invalid={Boolean(errors.sondir_qc)}
                     value={form.sondir_qc}
                     onChange={(event) => update({ sondir_qc: event.target.value })}
                   />
@@ -364,6 +365,7 @@ export default function Tanah() {
                   <input
                     type="text"
                     inputMode="decimal"
+                    aria-invalid={Boolean(errors.sondir_kedalaman)}
                     value={form.sondir_kedalaman}
                     onChange={(event) =>
                       update({ sondir_kedalaman: event.target.value })
@@ -378,6 +380,7 @@ export default function Tanah() {
                   <input
                     type="text"
                     inputMode="numeric"
+                    aria-invalid={Boolean(errors.boring_spt)}
                     value={form.boring_spt}
                     onChange={(event) => update({ boring_spt: event.target.value })}
                   />
@@ -390,6 +393,7 @@ export default function Tanah() {
                   <input
                     type="text"
                     inputMode="decimal"
+                    aria-invalid={Boolean(errors.boring_kedalaman)}
                     value={form.boring_kedalaman}
                     onChange={(event) =>
                       update({ boring_kedalaman: event.target.value })
@@ -404,6 +408,7 @@ export default function Tanah() {
                   <input
                     type="text"
                     inputMode="decimal"
+                    aria-invalid={Boolean(errors.muka_air_tanah)}
                     value={form.muka_air_tanah}
                     onChange={(event) =>
                       update({ muka_air_tanah: event.target.value })
@@ -429,6 +434,7 @@ export default function Tanah() {
                     <label>
                       <span>{LABEL_BAHAYA[jenis]}</span>
                       <select
+                        aria-invalid={Boolean(errors["status_${jenis}"])}
                         value={form.status_bahaya[jenis]}
                         onChange={(event) => ubahStatus(jenis, event.target.value)}
                       >
@@ -444,6 +450,7 @@ export default function Tanah() {
                       <input
                         type="text"
                         maxLength={300}
+                        aria-invalid={Boolean(errors["catatan_${jenis}"])}
                         value={form.catatan_bahaya[jenis]}
                         onChange={(event) => ubahCatatan(jenis, event.target.value)}
                       />
@@ -578,9 +585,9 @@ export default function Tanah() {
               <article key={kartu.jenis} className="dexter-card">
                 <h3>{kartu.judul}</h3>
                 <p>
-                  <span className={`tanah-status tanah-status-${kartu.status_pengguna}`}>
+                  <StatusBadge tone={toneStatusBahaya(kartu.status_pengguna)}>
                     {labelStatus(kartu.status_pengguna)}
-                  </span>
+                  </StatusBadge>
                 </p>
                 {kartu.catatan_pengguna && (
                   <p className="dexter-fieldset-note">
@@ -611,9 +618,7 @@ export default function Tanah() {
           resmi dan ikuti ketentuan penggunaannya.
         </p>
         {sourcesError && (
-          <div className="alert" role="alert">
-            <strong>Gagal memuat sumber.</strong> {sourcesError}
-          </div>
+          <Alert title="Gagal memuat sumber">{sourcesError}</Alert>
         )}
         {sources.length === 0 && !sourcesError ? (
           <p className="lede">Memuat daftar sumber...</p>

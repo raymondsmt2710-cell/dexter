@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 
 import { getStandards } from "../api";
+import Alert from "../components/Alert";
+import PageHeader from "../components/PageHeader";
 import type { StandardOut } from "../types";
 
 export default function Standards() {
@@ -34,45 +36,42 @@ export default function Standards() {
 
   return (
     <div className="dexter-page">
-      <p className="eyebrow">Standar</p>
-      <h2>Referensi SNI</h2>
-      <p className="lede">
-        Daftar standar yang menjadi rujukan. Status edisi ditampilkan apa
-        adanya; angka standar tidak ditampilkan sebelum edisinya dikonfirmasi
-        dari sumber resmi.
-      </p>
+      <PageHeader
+        eyebrow="Standar"
+        title="Referensi SNI"
+        lede="Daftar standar yang menjadi rujukan. Status edisi ditampilkan apa adanya; angka standar tidak ditampilkan sebelum edisinya dikonfirmasi dari sumber resmi."
+      />
 
-      {error && (
-        <div className="alert" role="alert">
-          <strong>Perhatian.</strong> {error}
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
 
       {loading ? (
-        <p>Memuat standar…</p>
+        <p className="empty-state">Memuat standar…</p>
       ) : (
-        <table className="dexter-table">
-          <thead>
-            <tr>
-              <th>Kode</th>
-              <th>Judul</th>
-              <th>Edisi</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.kode}>
-                <td>{item.kode}</td>
-                <td>{item.judul}</td>
-                <td>{item.edisi}</td>
-                <td>
-                  <span className="status-pill status-warn">{item.status_verifikasi}</span>
-                </td>
+        <div className="dexter-table-wrap">
+          <table className="dexter-table">
+            <caption className="sr-only">Daftar referensi SNI dan status verifikasi</caption>
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Judul</th>
+                <th>Edisi</th>
+                <th>Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.kode}>
+                  <td>{item.kode}</td>
+                  <td>{item.judul}</td>
+                  <td>{item.edisi}</td>
+                  <td>
+                    <span className="status-pill status-warn">{item.status_verifikasi}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

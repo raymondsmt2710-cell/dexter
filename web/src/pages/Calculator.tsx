@@ -1,6 +1,8 @@
 import { useState } from "react";
 
 import { postCalculator } from "../api";
+import Alert from "../components/Alert";
+import PageHeader from "../components/PageHeader";
 import { parseNumericInput } from "../numeric";
 import type { EstimateOut, KalkulatorIn } from "../types";
 
@@ -202,27 +204,21 @@ export default function Calculator() {
   };
 
   return (
-    <div className="dexter-page">
-      <p className="eyebrow">Kalkulator</p>
-      <h2>Kalkulator material (perkiraan awal)</h2>
-      <p className="lede">
-        Isi dimensi yang Anda ketahui, lalu pilih kelompok yang ingin dihitung. Setiap
-        hasil menampilkan rumus dan asumsi; angka bukan ketentuan SNI dan wajib
-        diverifikasi insinyur sipil berwenang.
-      </p>
+    <div className="dexter-page dexter-page-wide">
+      <PageHeader
+        eyebrow="Kalkulator"
+        title="Kalkulator material (perkiraan awal)"
+        lede="Isi dimensi yang Anda ketahui, lalu pilih kelompok yang ingin dihitung. Setiap hasil menampilkan rumus dan asumsi; angka bukan ketentuan SNI dan wajib diverifikasi insinyur sipil berwenang."
+      />
 
-      {error && (
-        <div className="alert" role="alert">
-          <strong>Perhatian.</strong> {error}
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
 
       <form
         onSubmit={(event) => {
           event.preventDefault();
           void handleSubmit();
         }}
-        className="dexter-calculator"
+        className="dexter-calculator panel"
       >
         <div className="dexter-menu">
           {GROUPS.map((group) => (
@@ -265,36 +261,40 @@ export default function Calculator() {
       </form>
 
       {result && (
-        <section>
+        <section className="panel hasil-section">
+          <h2>Hasil perhitungan</h2>
           <p className="dexter-disclaimer">
             <strong>Perkiraan awal.</strong> {result.disclaimer}
           </p>
-          <table className="dexter-table">
-            <thead>
-              <tr>
-                <th>Kelompok</th>
-                <th>Material</th>
-                <th>Volume / Jumlah</th>
-                <th>Satuan</th>
-                <th>Rumus</th>
-                <th>Asumsi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.lines.map((line, index) => (
-                <tr key={`${line.komponen}-${line.material}-${index}`}>
-                  <td>{line.komponen}</td>
-                  <td>{line.material}</td>
-                  <td>
-                    {line.volume.toLocaleString("id-ID", { maximumFractionDigits: 3 })}
-                  </td>
-                  <td>{line.satuan}</td>
-                  <td>{line.rumus}</td>
-                  <td>{line.asumsi}</td>
+          <div className="dexter-table-wrap">
+            <table className="dexter-table">
+              <caption className="sr-only">Volume dan jumlah material hasil kalkulator</caption>
+              <thead>
+                <tr>
+                  <th>Kelompok</th>
+                  <th>Material</th>
+                  <th>Volume / Jumlah</th>
+                  <th>Satuan</th>
+                  <th>Rumus</th>
+                  <th>Asumsi</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {result.lines.map((line, index) => (
+                  <tr key={`${line.komponen}-${line.material}-${index}`}>
+                    <td>{line.komponen}</td>
+                    <td>{line.material}</td>
+                    <td>
+                      {line.volume.toLocaleString("id-ID", { maximumFractionDigits: 3 })}
+                    </td>
+                    <td>{line.satuan}</td>
+                    <td>{line.rumus}</td>
+                    <td>{line.asumsi}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
     </div>

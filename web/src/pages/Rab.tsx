@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { getProject, postRab } from "../api";
+import Alert from "../components/Alert";
+import PageHeader from "../components/PageHeader";
 import { formatAngka, formatRupiah } from "../format";
 import { parseNumericInput } from "../numeric";
 import { emptyPriceRows, validatePriceRows, type PriceFormRow } from "../rabForm";
@@ -106,30 +108,25 @@ export default function Rab() {
   };
 
   return (
-    <div className="dexter-page">
-      <p className="eyebrow">RAB</p>
-      <h2>RAB perkiraan awal per daerah</h2>
-      <p className="lede">
-        RAB disusun dari estimasi material dikali harga satuan. Setiap harga wajib
-        punya wilayah, sumber, dan tanggal agar bisa ditelusuri. Semua angka adalah
-        perkiraan awal, bukan penawaran harga.
-      </p>
+    <div className="dexter-page dexter-page-wide">
+      <PageHeader
+        eyebrow="RAB"
+        title="RAB perkiraan awal per daerah"
+        lede="RAB disusun dari estimasi material dikali harga satuan. Setiap harga wajib punya wilayah, sumber, dan tanggal agar bisa ditelusuri. Semua angka adalah perkiraan awal, bukan penawaran harga."
+        notes={
+          proyekNama ? (
+            <p className="dexter-disclaimer">
+              Memakai data proyek <strong>{proyekNama}</strong>. Luas dan jumlah lantai
+              dapat diubah di bawah.
+            </p>
+          ) : undefined
+        }
+      />
 
-      {proyekNama && (
-        <p className="dexter-disclaimer">
-          Memakai data proyek <strong>{proyekNama}</strong>. Luas dan jumlah lantai
-          dapat diubah di bawah.
-        </p>
-      )}
-
-      {error && (
-        <div className="alert" role="alert">
-          <strong>Perhatian.</strong> {error}
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
 
       <form
-        className="dexter-form"
+        className="dexter-form panel"
         onSubmit={(event) => {
           event.preventDefault();
           void handleSubmit();
@@ -169,10 +166,11 @@ export default function Rab() {
       </form>
 
       {!pakaiContoh && (
-        <section>
-          <h3>Harga satuan per daerah</h3>
+        <section className="panel">
+          <h2>Harga satuan per daerah</h2>
           <div className="dexter-table-wrap">
             <table className="dexter-table dexter-price-table">
+              <caption className="sr-only">Harga satuan per daerah</caption>
               <thead>
                 <tr>
                   <th>Material</th>
@@ -250,12 +248,14 @@ export default function Rab() {
       </button>
 
       {result && (
-        <section>
+        <section className="panel hasil-section">
+          <h2>Hasil RAB</h2>
           <p className="dexter-disclaimer">
             <strong>Perkiraan awal.</strong> {result.disclaimer}
           </p>
           <div className="dexter-table-wrap">
             <table className="dexter-table">
+              <caption className="sr-only">Rincian RAB per material</caption>
               <thead>
                 <tr>
                   <th>Material</th>
@@ -293,7 +293,10 @@ export default function Rab() {
           </p>
           {proyekParam && (
             <p>
-              <Link to={`/laporan?proyek=${encodeURIComponent(proyekParam)}`}>
+              <Link
+                to={`/laporan?proyek=${encodeURIComponent(proyekParam)}`}
+                className="dexter-button dexter-button-secondary"
+              >
                 Buka halaman laporan proyek ini
               </Link>
             </p>
