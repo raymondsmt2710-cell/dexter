@@ -32,6 +32,12 @@ const MENU: { to: string; title: string; description: string }[] = [
       "Jelajahi gaya tropis, modern, dan Nusantara beserta sejarah, ciri khas, material, dan tanggapan terhadap iklim.",
   },
   {
+    to: "/rekomendasi",
+    title: "Rekomendasi Awal",
+    description:
+      "Susun 2-3 opsi struktur, material, gaya, dan estimasi biaya lengkap dengan kelebihan, risiko, data hilang, dan tingkat keyakinan.",
+  },
+  {
     to: "/estimasi",
     title: "Estimasi",
     description:

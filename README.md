@@ -36,6 +36,8 @@ mode kegagalan sebuah desain pada fase perancangan, **sebelum dibangun**.
 | 15 | Produksi (auth, ops) | — |
 | **Dexter 1–2** | **Panduan, proyek, akun, kalkulator, RAB, laporan PDF/Excel** | ✅ **SELESAI** |
 
+| **Dexter 3** | **Perluasan tanah & geologi, katalog material, galeri arsitektur, rekomendasi 2-3 opsi** | **SELESAI** |
+
 Rencana waktu lengkap: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 Catatan: 5A/6A adalah **vertical slice antarmuka** yang sengaja mendahului 4B.
@@ -272,6 +274,11 @@ Rute UI:
 | `/laporan` | Unduh laporan proyek PDF & Excel |
 | `/standar` | Daftar SNI + status verifikasi |
 | `/konsultasi` | Kapan perlu insinyur, hal yang wajib dicek |
+| `/tanah` | Peta skematis, data tanah/bahaya, dan skrining pondasi awal |
+| `/material` | Katalog perbandingan 7 material dengan sumber tiap atribut |
+| `/gaya` | Galeri 9 gaya arsitektur dengan ilustrasi CC0 |
+| `/gaya/:slug` | Detail gaya: sejarah, ciri, material, iklim, dekoratif vs struktural |
+| `/rekomendasi` | Rekomendasi 2-3 opsi struktur, material, gaya, dan estimasi biaya |
 | `/analisis` | Viewer 3D (modul lama) |
 | `/tentang` | Batasan, lisensi, sumber |
 
@@ -294,6 +301,12 @@ Endpoint API:
 | `POST /api/rab` | Susun RAB dari estimasi + harga berjejak wilayah/sumber/tanggal |
 | `GET /api/proyek/{id}/laporan.pdf` | Unduh laporan PDF |
 | `GET /api/proyek/{id}/laporan.xlsx` | Unduh laporan Excel |
+| `GET /api/geologi/sumber` | Registry tautan sumber resmi geologi/bahaya (izin belum terverifikasi) |
+| `POST /api/geologi/skrining` | Skrining awal lokasi: kartu bahaya pengguna dan indikasi pondasi |
+| `GET /api/material/katalog` | Katalog 7 material dengan sumber tiap atribut |
+| `GET /api/arsitektur/gaya` | Galeri 9 gaya arsitektur dan lisensi gambar |
+| `GET /api/arsitektur/gaya/{slug}` | Detail satu gaya arsitektur (404 bila tidak dikenal) |
+| `POST /api/rekomendasi` | Susun 2-3 opsi rekomendasi awal beserta RAB dasar berjejak |
 
 Catatan penting:
 
@@ -314,6 +327,24 @@ Catatan penting:
   dan [`docs/PHASE2_DEXTER_LIMITATIONS.md`](docs/PHASE2_DEXTER_LIMITATIONS.md)
   sebelum memakai hasil — termasuk batasan bahwa harga RAB belum tersimpan dan
   laporan masih memakai harga contoh bawaan.
+
+### Dexter Fase 3 - perluasan tanah, material, dan arsitektur
+
+Fase 3 menambahkan alur lokasi -> data tanah/bahaya -> material -> gaya
+arsitektur -> estimasi biaya -> rekomendasi 2-3 opsi. Tidak ada dependensi
+atau variabel lingkungan baru.
+
+- Status bahaya diisi pengguna dari tautan sumber resmi; Dexter tidak
+  menyalin data bahaya dan tidak menetapkan tingkat bahaya dari koordinat.
+- Tanpa data uji tanah, Dexter tidak menentukan jenis atau dimensi pondasi.
+- Ambang skrining adalah asumsi Dexter (bukan ketentuan SNI); edisi SNI
+  8460/1726 tetap **perlu dikonfirmasi** dan wajib divalidasi ahli.
+- Estimasi biaya rekomendasi = RAB dasar x faktor pembanding awal
+  (1,00 / 1,05 / 1,20 / 0,95); faktor adalah asumsi, bukan penawaran harga.
+  Keyakinan tidak pernah `tinggi` (rendah tanpa data tanah, sedang dengan
+  data tanah).
+- Baca [`docs/PHASE3_DEXTER_LIMITATIONS.md`](docs/PHASE3_DEXTER_LIMITATIONS.md)
+  sebelum memakai fitur Fase 3.
 
 ## Struktur proyek
 
@@ -357,6 +388,7 @@ dexter/
 │   ├── PHASE5_6_LIMITATIONS.md# batasan GUI Fase 5A/6A (WAJIB DIBACA)
 │   ├── PHASE1_DEXTER_LIMITATIONS.md # batasan Dexter Fase 1 (WAJIB DIBACA)
 │   ├── PHASE2_DEXTER_LIMITATIONS.md # batasan Dexter Fase 2 (WAJIB DIBACA)
+│   ├── PHASE3_DEXTER_LIMITATIONS.md # batasan Dexter Fase 3 (WAJIB DIBACA)
 │   ├── VALIDATION.md         # metodologi validasi (WAJIB DIBACA)
 │   ├── VALIDATION_REPORT.md  # hasil validasi 2D otomatis
 │   ├── VALIDATION_3D_REPORT.md# hasil validasi 3D otomatis

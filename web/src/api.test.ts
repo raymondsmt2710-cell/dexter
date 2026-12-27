@@ -6,6 +6,7 @@ import {
   getGayaDetail,
   getMaterialKatalog,
   getSumberGeologi,
+  postRekomendasi,
   postSkriningGeologi,
 } from "./api";
 
@@ -140,6 +141,36 @@ describe("klien API material dan arsitektur", () => {
 
     await expect(getGayaDetail("gotik")).rejects.toThrow(
       "Gaya arsitektur tidak ditemukan.",
+    );
+  });
+});
+
+describe("klien API rekomendasi", () => {
+  it("mengirim permintaan rekomendasi sebagai POST JSON", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ lokasi: "Semarang, Jawa Tengah", opsi: [] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const payload = {
+      luas_m2: 100,
+      jumlah_lantai: 1,
+      provinsi: "Jawa Tengah",
+      kabupaten: "Semarang",
+    };
+    const hasil = await postRekomendasi(payload);
+
+    expect(hasil.lokasi).toBe("Semarang, Jawa Tengah");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/rekomendasi",
+      expect.objectContaining({
+        method: "POST",
+        credentials: "include",
+        body: JSON.stringify(payload),
+      }),
     );
   });
 });

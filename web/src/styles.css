@@ -1194,6 +1194,70 @@ tbody tr:last-child td {
   max-width: 100%;
 }
 
+.pref-section {
+  margin-top: 0.75rem;
+}
+
+.pref-section h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+}
+
+.pref-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.4rem 0.75rem;
+}
+
+.dexter-form .pref-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pref-check input {
+  width: auto;
+}
+
+.rekomendasi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.rekomendasi-card {
+  gap: 0.55rem;
+}
+
+.rekomendasi-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rekomendasi-card-head h3 {
+  margin: 0;
+}
+
+.rekomendasi-biaya {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.rekomendasi-card .dexter-summary {
+  grid-template-columns: max-content minmax(0, 1fr);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
 /* Responsif: layar sedang dan ponsel */
 @media (max-width: 768px) {
   .gaya-detail-layout {

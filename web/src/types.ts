@@ -409,3 +409,50 @@ export interface ArchitectureStyleOut {
   gambar_url: string;
   sumber_catatan: string;
 }
+
+/** Payload komposer rekomendasi 2-3 opsi. */
+export interface RecommendationIn {
+  luas_m2: number;
+  jumlah_lantai: number;
+  tinggi_lantai_m?: number;
+  provinsi: string;
+  kabupaten: string;
+  fungsi?: string;
+  sondir?: SondirIn;
+  boring?: BoringIn;
+  muka_air_tanah_m?: number;
+  status_bahaya?: Partial<Record<HazardKind, StatusBahaya>>;
+  preferensi_gaya?: string[];
+  preferensi_material?: string[];
+  prices?: PriceIn[];
+}
+
+export interface RecommendationOptionOut {
+  kode: string;
+  judul: string;
+  struktur: string;
+  material: string;
+  gaya: string;
+  gaya_nama: string;
+  pondasi_indikasi: string;
+  estimasi_biaya: number;
+  faktor_biaya: number;
+  kelebihan: string[];
+  risiko: string[];
+  alasan: string[];
+  data_hilang: string[];
+  tingkat_keyakinan: string;
+  alasan_keyakinan: string;
+}
+
+export interface RecommendationOut {
+  lokasi: string;
+  opsi: RecommendationOptionOut[];
+  skrining_pondasi: FoundationScreeningOut;
+  rab_dasar: RabLineOut[];
+  total_rab_dasar: number;
+  data_hilang_umum: string[];
+  disclaimer: string;
+  perkiraan_awal: boolean;
+  label: string;
+}

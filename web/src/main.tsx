@@ -21,6 +21,7 @@ import Tanah from "./pages/Tanah";
 import Material from "./pages/Material";
 import Gaya from "./pages/Gaya";
 import GayaDetail from "./pages/GayaDetail";
+import Rekomendasi from "./pages/Rekomendasi";
 import Consult from "./pages/Consult";
 import About from "./pages/About";
 import NotFound from "./pages/NotFound";
@@ -152,6 +153,14 @@ const router = createBrowserRouter([
     element: (
       <Layout>
         <GayaDetail />
+      </Layout>
+    ),
+  },
+  {
+    path: "/rekomendasi",
+    element: (
+      <Layout>
+        <Rekomendasi />
       </Layout>
     ),
   },

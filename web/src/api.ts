@@ -18,6 +18,8 @@ import type {
   ProjectOut,
   ProjectSummaryOut,
   RabOut,
+  RecommendationIn,
+  RecommendationOut,
   SourceOut,
   StandardOut,
   UserOut,
@@ -192,4 +194,13 @@ export function getGayaDetail(slug: string): Promise<ArchitectureStyleOut> {
   return requestJson<ArchitectureStyleOut>(
     `/api/arsitektur/gaya/${encodeURIComponent(slug)}`,
   );
+}
+
+export function postRekomendasi(
+  payload: RecommendationIn,
+): Promise<RecommendationOut> {
+  return requestJson<RecommendationOut>("/api/rekomendasi", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
