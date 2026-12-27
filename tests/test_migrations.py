@@ -52,7 +52,7 @@ def test_upgrade_head_setelah_init_db_tidak_gagal(tmp_path: Path) -> None:
     engine2 = create_engine(url)
     with engine2.connect() as conn:
         versi = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert versi == "0001_dexter_awal"
+    assert versi == "0002_studi_kasus"
     engine2.dispose()
 
 

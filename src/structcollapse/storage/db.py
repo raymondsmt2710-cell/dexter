@@ -3,16 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import cast
 
 from sqlalchemy import Engine, create_engine, inspect, select, text
 from sqlalchemy.orm import Session
 
 from structcollapse.assessment.project import FungsiBangunan, ProjectInput
-from structcollapse.storage.models import Base, ProjectRow, UserRow
+from structcollapse.storage.models import Base, ProjectRow, StudiKasusRow, UserRow
+from structcollapse.studikasus.model import StudiKasusData
 
 DEFAULT_URL = "sqlite:///./dexter.db"
-_ALEMBIC_BASELINE = "0001_dexter_awal"
+_ALEMBIC_HEAD = "0002_studi_kasus"
+
+
+def _now() -> datetime:
+    """Waktu sekarang (UTC) untuk kolom ``diperbarui_pada``."""
+    return datetime.now(timezone.utc)  # noqa: UP017
 
 
 @dataclass(frozen=True)
@@ -60,12 +67,12 @@ def _tambahkan_user_id_bila_perlu(engine: Engine) -> None:
 
 
 def _cap_baseline_alembic(engine: Engine) -> None:
-    """Tandai skema buatan aplikasi sebagai revisi baseline Alembic.
+    """Tandai skema buatan aplikasi sebagai revisi head Alembic.
 
     ``init_db`` membuat tabel langsung lewat ORM (tanpa riwayat migrasi).
     Tanpa penanda ini, ``alembic upgrade head`` pada database yang sama akan
-    gagal karena tabel ``users``/``projects`` sudah ada. Bila tabel
-    ``alembic_version`` sudah punya revisi, jangan diubah.
+    gagal karena tabel ``users``/``projects``/``studi_kasus`` sudah ada. Bila
+    tabel ``alembic_version`` sudah punya revisi, jangan diubah.
     """
     inspector = inspect(engine)
     tabel = set(inspector.get_table_names())
@@ -80,7 +87,7 @@ def _cap_baseline_alembic(engine: Engine) -> None:
             )
             conn.execute(
                 text("INSERT INTO alembic_version (version_num) VALUES (:rev)"),
-                {"rev": _ALEMBIC_BASELINE},
+                {"rev": _ALEMBIC_HEAD},
             )
         return
     with engine.begin() as conn:
@@ -88,7 +95,7 @@ def _cap_baseline_alembic(engine: Engine) -> None:
         if jumlah == 0:
             conn.execute(
                 text("INSERT INTO alembic_version (version_num) VALUES (:rev)"),
-                {"rev": _ALEMBIC_BASELINE},
+                {"rev": _ALEMBIC_HEAD},
             )
 
 
@@ -226,17 +233,131 @@ def list_projects_by_user(engine: Engine, user_id: int) -> list[tuple[int, Proje
         return [(row.id, _row_to_project(row)) for row in rows]
 
 
+def _row_to_studi_kasus(row: StudiKasusRow) -> StudiKasusData:
+    return StudiKasusData(
+        nama=row.nama,
+        alamat=row.alamat,
+        latitude=row.latitude,
+        longitude=row.longitude,
+        sumber_koordinat=row.sumber_koordinat,
+        panjang_m=row.panjang_m,
+        lebar_m=row.lebar_m,
+        arah_hadap=row.arah_hadap,
+        kemiringan=row.kemiringan,
+        riwayat_banjir=row.riwayat_banjir,
+        catatan=row.catatan,
+    )
+
+
+def save_studi_kasus(engine: Engine, data: StudiKasusData, user_id: int) -> int:
+    """Simpan satu studi kasus milik pengguna dan kembalikan id-nya."""
+    with Session(engine) as session:
+        row = StudiKasusRow(
+            user_id=user_id,
+            nama=data.nama,
+            alamat=data.alamat,
+            latitude=data.latitude,
+            longitude=data.longitude,
+            sumber_koordinat=data.sumber_koordinat,
+            panjang_m=data.panjang_m,
+            lebar_m=data.lebar_m,
+            arah_hadap=data.arah_hadap,
+            kemiringan=data.kemiringan,
+            riwayat_banjir=data.riwayat_banjir,
+            catatan=data.catatan,
+        )
+        session.add(row)
+        session.commit()
+        session.refresh(row)
+        return row.id
+
+
+def get_studi_kasus(engine: Engine, studi_id: int) -> tuple[StudiKasusData, int] | None:
+    """Ambil satu studi kasus beserta ``user_id`` pemiliknya; ``None`` bila tidak ada."""
+    with Session(engine) as session:
+        row = session.get(StudiKasusRow, studi_id)
+        if row is None:
+            return None
+        return _row_to_studi_kasus(row), row.user_id
+
+
+def list_studi_kasus_by_user(engine: Engine, user_id: int) -> list[tuple[int, StudiKasusData]]:
+    """Kembalikan studi kasus milik satu pengguna, terbaru dulu (id menurun)."""
+    with Session(engine) as session:
+        rows = session.scalars(
+            select(StudiKasusRow)
+            .where(StudiKasusRow.user_id == user_id)
+            .order_by(StudiKasusRow.id.desc())
+        ).all()
+        return [(row.id, _row_to_studi_kasus(row)) for row in rows]
+
+
+def update_studi_kasus(
+    engine: Engine,
+    studi_id: int,
+    patch: dict[str, object],
+) -> StudiKasusData | None:
+    """Terapkan subset perubahan tervalidasi; ``None`` bila studi tidak ada.
+
+    Bila ``latitude`` dan ``longitude`` diisi ``None`` berpasangan, koordinat
+    dan ``sumber_koordinat`` ikut dikosongkan.
+    """
+    with Session(engine) as session:
+        row = session.get(StudiKasusRow, studi_id)
+        if row is None:
+            return None
+        for field in (
+            "nama",
+            "alamat",
+            "catatan",
+            "panjang_m",
+            "lebar_m",
+            "arah_hadap",
+            "kemiringan",
+            "riwayat_banjir",
+        ):
+            if field in patch:
+                setattr(row, field, patch[field])
+        if "latitude" in patch and "longitude" in patch:
+            row.latitude = cast(float | None, patch["latitude"])
+            row.longitude = cast(float | None, patch["longitude"])
+            if row.latitude is None:
+                row.sumber_koordinat = None
+            else:
+                row.sumber_koordinat = "koreksi"
+        row.diperbarui_pada = _now()
+        session.commit()
+        session.refresh(row)
+        return _row_to_studi_kasus(row)
+
+
+def delete_studi_kasus(engine: Engine, studi_id: int) -> bool:
+    """Hapus permanen satu studi kasus; ``True`` bila baris terhapus."""
+    with Session(engine) as session:
+        row = session.get(StudiKasusRow, studi_id)
+        if row is None:
+            return False
+        session.delete(row)
+        session.commit()
+        return True
+
+
 __all__ = [
     "DEFAULT_URL",
     "UserRecord",
     "create_user",
+    "delete_studi_kasus",
     "get_project",
     "get_project_with_owner",
+    "get_studi_kasus",
     "get_user_by_email",
     "get_user_by_id",
     "init_db",
     "list_projects",
     "list_projects_by_user",
+    "list_studi_kasus_by_user",
     "make_engine",
     "save_project",
+    "save_studi_kasus",
+    "update_studi_kasus",
 ]

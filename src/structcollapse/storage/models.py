@@ -55,4 +55,30 @@ class ProjectRow(Base):
     )
 
 
-__all__ = ["Base", "ProjectRow", "UserRow"]
+class StudiKasusRow(Base):
+    """Baris tabel ``studi_kasus``: satu studi kasus rumah milik pengguna."""
+
+    __tablename__ = "studi_kasus"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    nama: Mapped[str] = mapped_column(String(120), nullable=False)
+    alamat: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    sumber_koordinat: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    panjang_m: Mapped[float] = mapped_column(Float, nullable=False)
+    lebar_m: Mapped[float] = mapped_column(Float, nullable=False)
+    arah_hadap: Mapped[str] = mapped_column(String(20), nullable=False)
+    kemiringan: Mapped[str] = mapped_column(String(20), nullable=False)
+    riwayat_banjir: Mapped[str] = mapped_column(String(20), nullable=False)
+    catatan: Mapped[str] = mapped_column(String(2000), nullable=False, default="")
+    dibuat_pada: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_now
+    )
+    diperbarui_pada: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_now
+    )
+
+
+__all__ = ["Base", "ProjectRow", "StudiKasusRow", "UserRow"]
