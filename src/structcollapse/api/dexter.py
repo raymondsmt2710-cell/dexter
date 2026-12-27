@@ -13,11 +13,20 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from structcollapse import DISCLAIMER_ID
-from structcollapse.assessment.project import components_of_concern, validate_project
+from structcollapse.api.auth import current_user_id
+from structcollapse.assessment.project import (
+    ProjectInput,
+    components_of_concern,
+    validate_project,
+)
 from structcollapse.estimate.estimate import PERKIRAAN_AWAL, estimate_material
 from structcollapse.guide.content import get_article, list_articles
 from structcollapse.standards.references import STANDARD_REFS
-from structcollapse.storage.db import get_project, save_project
+from structcollapse.storage.db import (
+    get_project_with_owner,
+    list_projects_by_user,
+    save_project,
+)
 
 router = APIRouter(prefix="/api", tags=["dexter"])
 
@@ -108,6 +117,61 @@ class ProjectOut(_StrictModel):
     komponen_perhatian: list[KomponenOut]
 
 
+class ProjectSummaryOut(_StrictModel):
+    """Ringkasan proyek untuk daftar proyek milik satu pengguna."""
+
+    id: int
+    nama: str
+    fungsi: str
+    provinsi: str
+    kabupaten: str
+    luas_m2: float
+    jumlah_lantai: int
+
+
+def _project_out(project_id: int, project: ProjectInput) -> ProjectOut:
+    """Rakit ``ProjectOut`` dari data proyek tervalidasi."""
+    komponen = components_of_concern(project)
+    return ProjectOut(
+        id=project_id,
+        nama=project.nama,
+        fungsi=project.fungsi,
+        provinsi=project.provinsi,
+        kabupaten=project.kabupaten,
+        luas_m2=project.luas_m2,
+        jumlah_lantai=project.jumlah_lantai,
+        tinggi_lantai_m=project.tinggi_lantai_m,
+        sistem_struktur=project.sistem_struktur,
+        catatan=project.catatan,
+        komponen_perhatian=[
+            KomponenOut(kode=k.kode, judul=k.judul, alasan=k.alasan, prioritas=k.prioritas)
+            for k in komponen
+        ],
+    )
+
+
+def _ambil_proyek(request: Request, project_id: int) -> ProjectInput:
+    """Ambil proyek sambil menegakkan kepemilikan sesuai sesi.
+
+    Proyek anonim Fase 1 (tanpa pemilik) tetap dapat dibaca lewat id. Proyek
+    milik pengguna hanya boleh dibaca pemiliknya: tanpa sesi -> 401, pengguna
+    lain -> 404 agar keberadaan id tidak bocor.
+    """
+    engine = request.app.state.engine
+    record = get_project_with_owner(engine, project_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Proyek tidak ditemukan.")
+    project, owner_id = record
+    if owner_id is None:
+        return project
+    user_id = current_user_id(request)
+    if user_id is None:
+        raise HTTPException(status_code=401, detail="Silakan masuk terlebih dahulu.")
+    if user_id != owner_id:
+        raise HTTPException(status_code=404, detail="Proyek tidak ditemukan.")
+    return project
+
+
 class EstimateIn(_StrictModel):
     """Permintaan estimasi material."""
 
@@ -187,57 +251,47 @@ def get_panduan_detail(slug: str) -> GuideOut:
 
 @router.post("/proyek", response_model=ProjectOut, status_code=201)
 def create_project(payload: ProjectIn, request: Request) -> ProjectOut:
-    """Validasi, simpan, dan kembalikan proyek baru."""
+    """Validasi, simpan, dan kembalikan proyek baru.
+
+    Bila pengguna sedang masuk, proyek disimpan sebagai miliknya; bila tidak,
+    proyek tetap anonim seperti Fase 1.
+    """
     try:
         project = validate_project(payload.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     engine = request.app.state.engine
-    project_id = save_project(engine, project)
-    komponen = components_of_concern(project)
-    return ProjectOut(
-        id=project_id,
-        nama=project.nama,
-        fungsi=project.fungsi,
-        provinsi=project.provinsi,
-        kabupaten=project.kabupaten,
-        luas_m2=project.luas_m2,
-        jumlah_lantai=project.jumlah_lantai,
-        tinggi_lantai_m=project.tinggi_lantai_m,
-        sistem_struktur=project.sistem_struktur,
-        catatan=project.catatan,
-        komponen_perhatian=[
-            KomponenOut(kode=k.kode, judul=k.judul, alasan=k.alasan, prioritas=k.prioritas)
-            for k in komponen
-        ],
-    )
+    project_id = save_project(engine, project, user_id=current_user_id(request))
+    return _project_out(project_id, project)
+
+
+@router.get("/proyek", response_model=list[ProjectSummaryOut])
+def list_my_projects(request: Request) -> list[ProjectSummaryOut]:
+    """Daftar proyek milik pengguna yang sedang masuk; 401 bila anonim."""
+    user_id = current_user_id(request)
+    if user_id is None:
+        raise HTTPException(status_code=401, detail="Silakan masuk terlebih dahulu.")
+    engine = request.app.state.engine
+    return [
+        ProjectSummaryOut(
+            id=project_id,
+            nama=project.nama,
+            fungsi=project.fungsi,
+            provinsi=project.provinsi,
+            kabupaten=project.kabupaten,
+            luas_m2=project.luas_m2,
+            jumlah_lantai=project.jumlah_lantai,
+        )
+        for project_id, project in list_projects_by_user(engine, user_id)
+    ]
 
 
 @router.get("/proyek/{project_id}", response_model=ProjectOut)
 def read_project(project_id: int, request: Request) -> ProjectOut:
-    """Ambil satu proyek tersimpan; 404 bila tidak ada."""
-    engine = request.app.state.engine
-    project = get_project(engine, project_id)
-    if project is None:
-        raise HTTPException(status_code=404, detail="Proyek tidak ditemukan.")
-    komponen = components_of_concern(project)
-    return ProjectOut(
-        id=project_id,
-        nama=project.nama,
-        fungsi=project.fungsi,
-        provinsi=project.provinsi,
-        kabupaten=project.kabupaten,
-        luas_m2=project.luas_m2,
-        jumlah_lantai=project.jumlah_lantai,
-        tinggi_lantai_m=project.tinggi_lantai_m,
-        sistem_struktur=project.sistem_struktur,
-        catatan=project.catatan,
-        komponen_perhatian=[
-            KomponenOut(kode=k.kode, judul=k.judul, alasan=k.alasan, prioritas=k.prioritas)
-            for k in komponen
-        ],
-    )
+    """Ambil satu proyek tersimpan; 404 bila tidak ada atau bukan milik Anda."""
+    project = _ambil_proyek(request, project_id)
+    return _project_out(project_id, project)
 
 
 @router.post("/estimasi", response_model=EstimateOut)
