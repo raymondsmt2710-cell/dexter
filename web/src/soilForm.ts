@@ -27,6 +27,7 @@ export interface SoilFormValues {
   kabupaten: string;
   latitude: string;
   longitude: string;
+  jumlah_lantai: string;
   sondir_qc: string;
   sondir_kedalaman: string;
   boring_spt: string;
@@ -49,6 +50,7 @@ export function initialSoilForm(): SoilFormValues {
     kabupaten: "",
     latitude: "",
     longitude: "",
+    jumlah_lantai: "1",
     sondir_qc: "",
     sondir_kedalaman: "",
     boring_spt: "",
@@ -207,6 +209,22 @@ export function parseSoilForm(values: SoilFormValues): SoilFormResult {
     }
   }
 
+  let jumlahLantai = 1;
+  if (kosong(values.jumlah_lantai)) {
+    errors.jumlah_lantai = "Jumlah lantai wajib diisi.";
+  } else {
+    const parsedLantai = parseNumericInput(values.jumlah_lantai);
+    if (!parsedLantai.valid || parsedLantai.value === null) {
+      errors.jumlah_lantai = "Jumlah lantai harus berupa angka.";
+    } else if (!Number.isInteger(parsedLantai.value)) {
+      errors.jumlah_lantai = "Jumlah lantai harus berupa bilangan bulat.";
+    } else if (parsedLantai.value < 1) {
+      errors.jumlah_lantai = "Jumlah lantai minimal 1.";
+    } else {
+      jumlahLantai = parsedLantai.value;
+    }
+  }
+
   const sondir = parsePasangan(
     values.sondir_qc,
     values.sondir_kedalaman,
@@ -268,6 +286,7 @@ export function parseSoilForm(values: SoilFormValues): SoilFormResult {
   const payload: GeotechScreeningIn = {
     provinsi,
     kabupaten,
+    jumlah_lantai: jumlahLantai,
     status_bahaya,
   };
   if (latitude !== undefined && longitude !== undefined) {

@@ -225,6 +225,7 @@ class GeotechScreeningIn(_StrictModel):
     kabupaten: str
     latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
     longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
+    jumlah_lantai: int = Field(default=1, ge=1)
     sondir: SondirIn | None = None
     boring: BoringIn | None = None
     muka_air_tanah_m: float | None = Field(default=None, ge=0.0)
@@ -385,6 +386,7 @@ def post_geologi_skrining(payload: GeotechScreeningIn) -> GeotechScreeningOut:
         kartu = buat_kartu_bahaya(status_bersih, catatan_bersih)
         skrining = skrining_pondasi(
             soil,
+            jumlah_lantai=payload.jumlah_lantai,
             status_likuefaksi=status_bersih.get("likuefaksi"),
         )
     except ValueError as exc:

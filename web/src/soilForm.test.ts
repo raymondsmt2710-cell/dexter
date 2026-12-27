@@ -28,6 +28,7 @@ describe("parseSoilForm", () => {
     expect(hasil.payload).toEqual({
       provinsi: "Jawa Tengah",
       kabupaten: "Semarang",
+      jumlah_lantai: 1,
       status_bahaya: {
         geologi: "belum_dicek",
         gempa: "belum_dicek",
@@ -62,6 +63,7 @@ describe("parseSoilForm", () => {
       kabupaten: "Kota Semarang",
       latitude: -6.9667,
       longitude: 110.4167,
+      jumlah_lantai: 1,
       sondir: { qc_kg_cm2: 35, kedalaman_m: 6 },
       boring: { spt_n: 20, kedalaman_m: 12 },
       muka_air_tanah_m: 2,
@@ -134,6 +136,24 @@ describe("parseSoilForm", () => {
     const hasil = parseSoilForm({ ...formValid(), muka_air_tanah: "-1" });
     expect(hasil.valid).toBe(false);
     expect(hasil.errors.muka_air_tanah).toBeTruthy();
+  });
+
+  it("memvalidasi jumlah lantai dan mengirimkannya ke payload", () => {
+    const nol = parseSoilForm({ ...formValid(), jumlah_lantai: "0" });
+    expect(nol.valid).toBe(false);
+    expect(nol.errors.jumlah_lantai).toContain("minimal 1");
+
+    const pecahan = parseSoilForm({ ...formValid(), jumlah_lantai: "2.5" });
+    expect(pecahan.valid).toBe(false);
+    expect(pecahan.errors.jumlah_lantai).toContain("bulat");
+
+    const kosong = parseSoilForm({ ...formValid(), jumlah_lantai: "" });
+    expect(kosong.valid).toBe(false);
+    expect(kosong.errors.jumlah_lantai).toContain("wajib");
+
+    const tiga = parseSoilForm({ ...formValid(), jumlah_lantai: "3" });
+    expect(tiga.valid).toBe(true);
+    expect(tiga.payload?.jumlah_lantai).toBe(3);
   });
 
   it("menolak catatan terlalu panjang atau berisi karakter kontrol", () => {

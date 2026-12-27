@@ -75,6 +75,9 @@ awal 2-3 opsi. Batasan Fase 1 dan Fase 2 tetap berlaku; lihat
   - Status likuefaksi `tinggi` menambah peringatan, bukan perhitungan
     likuefaksi.
   - Bangunan `>= 3 lantai` tidak langsung diarahkan ke pondasi dangkal.
+    Jumlah lantai wajib diisi di form `/tanah` atau dikirim sebagai
+    `jumlah_lantai` pada `POST /api/geologi/skrining` (bawaan API `1` bila
+    tidak dikirim; form selalu mengirim nilai pengguna).
 - **Rujukan SNI**: SNI 8460 dan SNI 1726 disebut sebagai rujukan dengan
   status edisi **perlu dikonfirmasi** dan wajib divalidasi ahli geoteknik.
 - **Catatan pengguna**: maksimal 300 karakter setelah trim, tanpa karakter
@@ -163,7 +166,8 @@ awal 2-3 opsi. Batasan Fase 1 dan Fase 2 tetap berlaku; lihat
 - **Penyimpanan SQLite** belum diuji pada PostgreSQL/MySQL.
 - **Perlu validasi ahli**: ambang skrining pondasi, uraian material,
   uraian sejarah arsitektur, dan faktor pembanding biaya belum ditinjau
-  ahli geoteknik, insinyur struktur, arsitek, atau arsitek lanskap budaya.
+  ahli geoteknik, insinyur struktur, arsitek, atau ahli pelestarian/cagar
+  budaya.
 
 ## 8. Aturan interpretasi
 

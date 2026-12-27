@@ -211,6 +211,29 @@ def test_api_skrining_dengan_data_tanah(client: TestClient) -> None:
     assert body["skrining_pondasi"]["dimensi_indikasi"] is None
 
 
+def test_api_skrining_menerapkan_jumlah_lantai_pada_indikasi_pondasi(client: TestClient) -> None:
+    data_tanah = {"sondir": {"qc_kg_cm2": 40.0, "kedalaman_m": 6.0}}
+    satu = client.post("/api/geologi/skrining", json=_payload_lokasi(**data_tanah, jumlah_lantai=1))
+    assert satu.status_code == 200
+    assert (
+        "dangkal dapat dipertimbangkan"
+        in (satu.json()["skrining_pondasi"]["jenis_indikasi"] or "").lower()
+    )
+
+    tiga = client.post("/api/geologi/skrining", json=_payload_lokasi(**data_tanah, jumlah_lantai=3))
+    assert tiga.status_code == 200
+    assert (
+        "belum dapat ditentukan"
+        in (tiga.json()["skrining_pondasi"]["jenis_indikasi"] or "").lower()
+    )
+    assert any(
+        "jumlah lantai 3" in item.lower() for item in tiga.json()["skrining_pondasi"]["alasan"]
+    )
+
+    nol = client.post("/api/geologi/skrining", json=_payload_lokasi(jumlah_lantai=0))
+    assert nol.status_code == 422
+
+
 def test_api_skrining_menolak_input_tidak_valid(client: TestClient) -> None:
     r = client.post("/api/geologi/skrining", json=_payload_lokasi(provinsi=""))
     assert r.status_code == 422

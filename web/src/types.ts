@@ -339,6 +339,7 @@ export interface GeotechScreeningIn {
   kabupaten: string;
   latitude?: number;
   longitude?: number;
+  jumlah_lantai?: number;
   sondir?: SondirIn;
   boring?: BoringIn;
   muka_air_tanah_m?: number;

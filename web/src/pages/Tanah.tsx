@@ -149,8 +149,9 @@ function PetaIndonesia({
       </svg>
       <figcaption className="dexter-fieldset-note">
         Peta skematis untuk penyaringan awal, bukan batas wilayah resmi dan bukan
-        peta bahaya. Klik peta atau isi koordinat manual. Status bahaya diisi
-        pengguna dari sumber resmi.
+        peta bahaya. Klik peta dengan penunjuk, atau gunakan tombol titik contoh
+        dan isi koordinat manual dengan papan ketik. Status bahaya diisi pengguna
+        dari sumber resmi.
       </figcaption>
       <div className="tanah-presets" aria-label="Titik koordinat contoh">
         {TITIK_CONTOH.map((titikContoh) => (
@@ -326,6 +327,18 @@ export default function Tanah() {
                 <small className="field-error">{errors.longitude}</small>
               )}
             </label>
+            <label>
+              <span>Jumlah lantai (untuk skrining pondasi)</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={form.jumlah_lantai}
+                onChange={(event) => update({ jumlah_lantai: event.target.value })}
+              />
+              {errors.jumlah_lantai && (
+                <small className="field-error">{errors.jumlah_lantai}</small>
+              )}
+            </label>
 
             <fieldset className="dexter-fieldset dexter-form-full">
               <legend>Data uji tanah (opsional)</legend>
@@ -481,7 +494,7 @@ export default function Tanah() {
       </section>
 
       {result && (
-        <section className="hasil-skrining" aria-label="Hasil skrining awal">
+        <section className="hasil-skrining" aria-label="Hasil skrining awal" aria-live="polite">
           <div className="dexter-hero">
             <p className="eyebrow">Hasil penyaringan awal</p>
             <h3>{result.lokasi}</h3>
