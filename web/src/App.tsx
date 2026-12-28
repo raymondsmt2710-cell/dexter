@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { getDemo, getHealth, runAnalysis } from "./api";
+import AssistantPanel from "./components/AssistantPanel";
+import BudgetTimeline from "./components/BudgetTimeline";
 import ControlPanel from "./components/ControlPanel";
 import FrameViewer from "./components/FrameViewer";
+import PageHeader from "./components/PageHeader";
 import ResultsPanel from "./components/ResultsPanel";
+import WorkspaceShell from "./components/WorkspaceShell";
+import { LayerList, StageChecklist } from "./components/WorkspacePanels";
 import type { AnalysisOut, AnalyzeRequest, HealthOut } from "./types";
+import { buildAnalysisInsights, buildTimeline } from "./workspace";
 
 const FALLBACK_DISCLAIMER =
   "Alat bantu analisis awal. Tidak menggantikan perhitungan dan pengesahan " +
@@ -45,6 +51,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showDeformed, setShowDeformed] = useState(true);
+  const [highlightNode, setHighlightNode] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -89,6 +96,11 @@ export default function App() {
   }, []);
 
   const scaleFactor = useMemo(() => computeScaleFactor(result), [result]);
+  const insights = useMemo(
+    () => (result ? buildAnalysisInsights(result) : []),
+    [result],
+  );
+  const timeline = useMemo(() => buildTimeline("C"), []);
 
   const handleRun = async () => {
     if (!request) {
@@ -96,6 +108,7 @@ export default function App() {
     }
     setLoading(true);
     setError(null);
+    setHighlightNode(null);
     try {
       const output = await runAnalysis(request);
       setResult(output);
@@ -109,6 +122,7 @@ export default function App() {
   const handleLoadDemo = async () => {
     setLoading(true);
     setError(null);
+    setHighlightNode(null);
     try {
       const demo = await getDemo();
       setRequest(demo);
@@ -121,34 +135,98 @@ export default function App() {
     }
   };
 
+  const solverLabel = health
+    ? health.solver_available
+      ? "Solver siap"
+      : "Solver tidak tersedia"
+    : "Memeriksa solver…";
+
+  const leftPanel = (
+    <>
+      <div className="ws-panel">
+        <div className="ws-panel-heading">
+          <div>
+            <p className="ws-panel-kicker">Tahap</p>
+            <h2>Tahap proyek</h2>
+          </div>
+        </div>
+        <StageChecklist steps={timeline} />
+        <LayerList
+          items={[
+            { id: "model", label: "Model rangka", swatch: "struktur", active: Boolean(result) },
+            {
+              id: "deformasi",
+              label: "Bentuk terdeformasi",
+              swatch: "biaya",
+              active: Boolean(result) && showDeformed,
+            },
+            {
+              id: "temuan",
+              label: "Temuan & peringatan",
+              swatch: "catatan",
+              active: Boolean(result),
+            },
+          ]}
+        />
+      </div>
+      {request ? (
+        <ControlPanel
+          request={request}
+          loading={loading}
+          showDeformed={showDeformed}
+          onChange={setRequest}
+          onRun={() => void handleRun()}
+          onLoadDemo={() => void handleLoadDemo()}
+          onToggleDeformed={setShowDeformed}
+        />
+      ) : (
+        <div className="ws-panel">
+          <p>Memuat model contoh…</p>
+        </div>
+      )}
+    </>
+  );
+
+  const canvas = result ? (
+    <FrameViewer
+      model={result.model}
+      displacements={result.displacements}
+      showDeformed={showDeformed}
+      scaleFactor={scaleFactor}
+      highlightNode={highlightNode}
+    />
+  ) : (
+    <div className="viewer-empty">
+      <p>{loading ? "Menghitung model contoh…" : "Belum ada hasil analisis."}</p>
+    </div>
+  );
+
   return (
-    <div className="app-shell">
-      <header className="app-header">
-        <div>
-          <p className="eyebrow">StructCollapse AI · Fase 5–6</p>
-          <h1>Analisis Rangka 3D</h1>
-          <p className="lede">
-            Stress-test awal bangunan: geometri grid, analisis elastis linier,
-            dan viewer deformasi. Bukan desain final.
+    <div className="dexter-page dexter-page-wide">
+      <PageHeader
+        eyebrow="Ruang Kerja Analisis"
+        title="Analisis Rangka 3D"
+        lede="Stress-test awal bangunan: geometri grid, analisis elastis linier, dan viewer deformasi. Bukan desain final."
+        notes={
+          <p className="dexter-disclaimer">
+            <strong>Perkiraan awal.</strong> {result?.disclaimer ?? FALLBACK_DISCLAIMER}
           </p>
-        </div>
-        <div className="header-status">
-          <span
-            className={
-              health?.solver_available
-                ? "status-pill status-ok"
-                : "status-pill status-warn"
-            }
-          >
-            {health
-              ? health.solver_available
-                ? "Solver siap"
-                : "Solver tidak tersedia"
-              : "Memeriksa solver…"}
-          </span>
-          {health && <span className="version">API v{health.version}</span>}
-        </div>
-      </header>
+        }
+        actions={
+          <>
+            <span
+              className={
+                health?.solver_available
+                  ? "status-pill status-ok"
+                  : "status-pill status-warn"
+              }
+            >
+              {solverLabel}
+            </span>
+            {health && <span className="version">API v{health.version}</span>}
+          </>
+        }
+      />
 
       {error && (
         <div className="alert" role="alert">
@@ -156,63 +234,46 @@ export default function App() {
         </div>
       )}
 
-      <main className="workspace">
-        {request ? (
-          <ControlPanel
-            request={request}
-            loading={loading}
-            showDeformed={showDeformed}
-            onChange={setRequest}
-            onRun={() => void handleRun()}
-            onLoadDemo={() => void handleLoadDemo()}
-            onToggleDeformed={setShowDeformed}
+      <WorkspaceShell
+        title="Rangka 3D"
+        kicker="Kanvas analisis"
+        meta={`Elastis linier · skala deformasi ×${scaleFactor.toLocaleString("id-ID", {
+          maximumFractionDigits: 1,
+        })}`}
+        left={leftPanel}
+        canvas={canvas}
+        assistant={
+          <AssistantPanel
+            insights={insights}
+            heading="Temuan analisis"
+            onHighlightNode={(node) =>
+              setHighlightNode((prev) => (prev === node ? null : node))
+            }
+            emptyMessage={
+              loading
+                ? "Sedang menghitung model contoh. Temuan akan muncul setelah perhitungan selesai."
+                : "Belum ada hasil analisis. Tekan Jalankan analisis untuk menghitung temuan."
+            }
           />
-        ) : (
-          <aside className="panel control-panel">
-            <p>Memuat model contoh…</p>
-          </aside>
-        )}
+        }
+        bottom={
+          <BudgetTimeline
+            budget={null}
+            timeline={timeline}
+            links={[
+              { to: "/rekomendasi", label: "Susun rekomendasi biaya" },
+              { to: "/rab", label: "Hitung RAB" },
+            ]}
+            emptyMessage="Anggaran belum dihitung. Analisis rangka tidak menghasilkan biaya."
+          />
+        }
+      />
 
-        <section className="viewer-panel" aria-label="Viewer rangka 3D">
-          <div className="viewer-heading">
-            <div>
-              <p className="eyebrow">Viewer</p>
-              <h2>Rangka 3D</h2>
-            </div>
-            <div className="viewer-meta">
-              <span>Elastis linier</span>
-              <span>
-                Skala deformasi ×
-                {scaleFactor.toLocaleString("id-ID", {
-                  maximumFractionDigits: 1,
-                })}
-              </span>
-            </div>
-          </div>
-          {result ? (
-            <FrameViewer
-              model={result.model}
-              displacements={result.displacements}
-              showDeformed={showDeformed}
-              scaleFactor={scaleFactor}
-            />
-          ) : (
-            <div className="viewer-empty">
-              <p>{loading ? "Menghitung model contoh…" : "Belum ada hasil analisis."}</p>
-            </div>
-          )}
-        </section>
-      </main>
-
-      {result && <ResultsPanel result={result} />}
-
-      <footer className="app-footer">
-        <p>{result?.disclaimer ?? FALLBACK_DISCLAIMER}</p>
-        <p className="footer-note">
-          Hasil adalah respons elastis linier terhadap beban contoh. Tidak ada
-          klaim keamanan, nonlinearitas, P-Delta, atau diafragma pelat.
-        </p>
-      </footer>
+      {result && (
+        <div className="ws-results">
+          <ResultsPanel result={result} />
+        </div>
+      )}
     </div>
   );
 }

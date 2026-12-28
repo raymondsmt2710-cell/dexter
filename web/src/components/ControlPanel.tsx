@@ -120,7 +120,7 @@ export default function ControlPanel({
   };
 
   return (
-    <aside className="panel control-panel" aria-label="Parameter model">
+    <div className="panel control-panel" role="group" aria-label="Parameter model">
       <div className="panel-heading">
         <p className="eyebrow">Model</p>
         <h2>Parameter rangka</h2>
@@ -308,6 +308,6 @@ export default function ControlPanel({
         />
         <span>Tampilkan bentuk terdeformasi</span>
       </label>
-    </aside>
+    </div>
   );
 }

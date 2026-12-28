@@ -184,7 +184,11 @@ const router = createBrowserRouter([
   },
   {
     path: "/analisis",
-    element: <App />,
+    element: (
+      <Layout>
+        <App />
+      </Layout>
+    ),
   },
   {
     path: "/konsultasi",
