@@ -30,6 +30,8 @@ describe("Beranda", () => {
       expect(html).toContain(`href="${href}"`);
     }
     expect((html.match(/class="home-step"/g) ?? []).length).toBe(6);
+    expect(html).toContain("Enam langkah dari data ke laporan");
+    expect(html).not.toContain("Lima langkah");
     expect(html).toContain("Studi Kasus Rumah Saya");
     expect(html).toContain("Perkiraan awal");
     expect(html).toContain("<h1>Belajar dan rencanakan struktur bangunan dengan benar</h1>");

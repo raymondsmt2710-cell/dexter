@@ -4,6 +4,10 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { describeApiError } from "../api";
 import { useAuth } from "../auth";
 import Alert from "../components/Alert";
+import FieldModeToggle, {
+  readFieldMode,
+  writeFieldMode,
+} from "../components/FieldModeToggle";
 import {
   HOME_LINK,
   NAV_GROUPS,
@@ -225,6 +229,12 @@ export default function Layout({ children }: LayoutProps) {
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [fieldMode, setFieldMode] = useState<boolean>(() => readFieldMode());
+
+  const handleFieldMode = (next: boolean) => {
+    setFieldMode(next);
+    writeFieldMode(next);
+  };
 
   useEffect(() => {
     setOpenGroup(null);
@@ -242,7 +252,7 @@ export default function Layout({ children }: LayoutProps) {
   };
 
   return (
-    <div className="app-shell">
+    <div className={fieldMode ? "app-shell field-mode" : "app-shell"}>
       <a className="skip-link" href="#konten-utama">
         Lewati ke konten utama
       </a>
@@ -257,6 +267,7 @@ export default function Layout({ children }: LayoutProps) {
             </Link>
           </div>
           <div className="dexter-account" aria-label="Akun pengguna">
+            <FieldModeToggle active={fieldMode} onToggle={handleFieldMode} />
             {loading ? null : user ? (
               <>
                 <span className="dexter-account-name">Halo, {user.nama}</span>

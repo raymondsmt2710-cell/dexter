@@ -138,7 +138,7 @@ export default function Home() {
       <section className="home-section" aria-labelledby="judul-alur">
         <div className="section-heading">
           <p className="eyebrow">Alur perencanaan</p>
-          <h2 id="judul-alur">Lima langkah dari data ke laporan</h2>
+          <h2 id="judul-alur">Enam langkah dari data ke laporan</h2>
         </div>
         <ol className="home-steps">
           {LANGKAH.map((item) => (
