@@ -56,9 +56,15 @@ export default function Login() {
             type="email"
             autoComplete="email"
             value={email}
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? "login-email-error" : undefined}
             onChange={(event) => setEmail(event.target.value)}
           />
-          {errors.email && <small className="field-error">{errors.email}</small>}
+          {errors.email && (
+            <small id="login-email-error" className="field-error">
+              {errors.email}
+            </small>
+          )}
         </label>
 
         <label>
@@ -67,9 +73,15 @@ export default function Login() {
             type="password"
             autoComplete="current-password"
             value={password}
+            aria-invalid={Boolean(errors.password)}
+            aria-describedby={errors.password ? "login-password-error" : undefined}
             onChange={(event) => setPassword(event.target.value)}
           />
-          {errors.password && <small className="field-error">{errors.password}</small>}
+          {errors.password && (
+            <small id="login-password-error" className="field-error">
+              {errors.password}
+            </small>
+          )}
         </label>
 
         <div className="dexter-form-full auth-actions">

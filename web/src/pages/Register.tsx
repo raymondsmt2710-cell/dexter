@@ -57,9 +57,15 @@ export default function Register() {
             type="text"
             autoComplete="name"
             value={nama}
+            aria-invalid={Boolean(errors.nama)}
+            aria-describedby={errors.nama ? "register-nama-error" : undefined}
             onChange={(event) => setNama(event.target.value)}
           />
-          {errors.nama && <small className="field-error">{errors.nama}</small>}
+          {errors.nama && (
+            <small id="register-nama-error" className="field-error">
+              {errors.nama}
+            </small>
+          )}
         </label>
 
         <label>
@@ -68,9 +74,15 @@ export default function Register() {
             type="email"
             autoComplete="email"
             value={email}
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? "register-email-error" : undefined}
             onChange={(event) => setEmail(event.target.value)}
           />
-          {errors.email && <small className="field-error">{errors.email}</small>}
+          {errors.email && (
+            <small id="register-email-error" className="field-error">
+              {errors.email}
+            </small>
+          )}
         </label>
 
         <label>
@@ -79,9 +91,15 @@ export default function Register() {
             type="password"
             autoComplete="new-password"
             value={password}
+            aria-invalid={Boolean(errors.password)}
+            aria-describedby={errors.password ? "register-password-error" : undefined}
             onChange={(event) => setPassword(event.target.value)}
           />
-          {errors.password && <small className="field-error">{errors.password}</small>}
+          {errors.password && (
+            <small id="register-password-error" className="field-error">
+              {errors.password}
+            </small>
+          )}
         </label>
 
         <div className="dexter-form-full auth-actions">

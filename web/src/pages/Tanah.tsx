@@ -179,19 +179,27 @@ export default function Tanah() {
               <input
                 type="text"
                 aria-invalid={Boolean(errors.provinsi)}
+                aria-describedby={errors.provinsi ? "tanah-provinsi-error" : undefined}
                 onChange={(event) => update({ provinsi: event.target.value })}
               />
-              {errors.provinsi && <small className="field-error">{errors.provinsi}</small>}
+              {errors.provinsi && (
+                <small id="tanah-provinsi-error" className="field-error">
+                  {errors.provinsi}
+                </small>
+              )}
             </label>
             <label>
               <span>Kabupaten / Kota</span>
               <input
                 type="text"
                 aria-invalid={Boolean(errors.kabupaten)}
+                aria-describedby={errors.kabupaten ? "tanah-kabupaten-error" : undefined}
                 onChange={(event) => update({ kabupaten: event.target.value })}
               />
               {errors.kabupaten && (
-                <small className="field-error">{errors.kabupaten}</small>
+                <small id="tanah-kabupaten-error" className="field-error">
+                  {errors.kabupaten}
+                </small>
               )}
             </label>
             <label>
@@ -200,9 +208,14 @@ export default function Tanah() {
                 type="text"
                 inputMode="decimal"
                 aria-invalid={Boolean(errors.latitude)}
+                aria-describedby={errors.latitude ? "tanah-latitude-error" : undefined}
                 onChange={(event) => update({ latitude: event.target.value })}
               />
-              {errors.latitude && <small className="field-error">{errors.latitude}</small>}
+              {errors.latitude && (
+                <small id="tanah-latitude-error" className="field-error">
+                  {errors.latitude}
+                </small>
+              )}
             </label>
             <label>
               <span>Longitude (derajat, -180 s.d. 180)</span>
@@ -210,10 +223,13 @@ export default function Tanah() {
                 type="text"
                 inputMode="decimal"
                 aria-invalid={Boolean(errors.longitude)}
+                aria-describedby={errors.longitude ? "tanah-longitude-error" : undefined}
                 onChange={(event) => update({ longitude: event.target.value })}
               />
               {errors.longitude && (
-                <small className="field-error">{errors.longitude}</small>
+                <small id="tanah-longitude-error" className="field-error">
+                  {errors.longitude}
+                </small>
               )}
             </label>
             <label>
@@ -222,10 +238,15 @@ export default function Tanah() {
                 type="text"
                 inputMode="numeric"
                 aria-invalid={Boolean(errors.jumlah_lantai)}
+                aria-describedby={
+                  errors.jumlah_lantai ? "tanah-jumlah-lantai-error" : undefined
+                }
                 onChange={(event) => update({ jumlah_lantai: event.target.value })}
               />
               {errors.jumlah_lantai && (
-                <small className="field-error">{errors.jumlah_lantai}</small>
+                <small id="tanah-jumlah-lantai-error" className="field-error">
+                  {errors.jumlah_lantai}
+                </small>
               )}
             </label>
 
@@ -242,11 +263,16 @@ export default function Tanah() {
                     type="text"
                     inputMode="decimal"
                     aria-invalid={Boolean(errors.sondir_qc)}
+                    aria-describedby={
+                      errors.sondir_qc ? "tanah-sondir-qc-error" : undefined
+                    }
                     value={form.sondir_qc}
                     onChange={(event) => update({ sondir_qc: event.target.value })}
                   />
                   {errors.sondir_qc && (
-                    <small className="field-error">{errors.sondir_qc}</small>
+                    <small id="tanah-sondir-qc-error" className="field-error">
+                      {errors.sondir_qc}
+                    </small>
                   )}
                 </label>
                 <label>
@@ -255,13 +281,20 @@ export default function Tanah() {
                     type="text"
                     inputMode="decimal"
                     aria-invalid={Boolean(errors.sondir_kedalaman)}
+                    aria-describedby={
+                      errors.sondir_kedalaman
+                        ? "tanah-sondir-kedalaman-error"
+                        : undefined
+                    }
                     value={form.sondir_kedalaman}
                     onChange={(event) =>
                       update({ sondir_kedalaman: event.target.value })
                     }
                   />
                   {errors.sondir_kedalaman && (
-                    <small className="field-error">{errors.sondir_kedalaman}</small>
+                    <small id="tanah-sondir-kedalaman-error" className="field-error">
+                      {errors.sondir_kedalaman}
+                    </small>
                   )}
                 </label>
                 <label>
@@ -270,11 +303,16 @@ export default function Tanah() {
                     type="text"
                     inputMode="numeric"
                     aria-invalid={Boolean(errors.boring_spt)}
+                    aria-describedby={
+                      errors.boring_spt ? "tanah-boring-spt-error" : undefined
+                    }
                     value={form.boring_spt}
                     onChange={(event) => update({ boring_spt: event.target.value })}
                   />
                   {errors.boring_spt && (
-                    <small className="field-error">{errors.boring_spt}</small>
+                    <small id="tanah-boring-spt-error" className="field-error">
+                      {errors.boring_spt}
+                    </small>
                   )}
                 </label>
                 <label>
@@ -283,13 +321,20 @@ export default function Tanah() {
                     type="text"
                     inputMode="decimal"
                     aria-invalid={Boolean(errors.boring_kedalaman)}
+                    aria-describedby={
+                      errors.boring_kedalaman
+                        ? "tanah-boring-kedalaman-error"
+                        : undefined
+                    }
                     value={form.boring_kedalaman}
                     onChange={(event) =>
                       update({ boring_kedalaman: event.target.value })
                     }
                   />
                   {errors.boring_kedalaman && (
-                    <small className="field-error">{errors.boring_kedalaman}</small>
+                    <small id="tanah-boring-kedalaman-error" className="field-error">
+                      {errors.boring_kedalaman}
+                    </small>
                   )}
                 </label>
                 <label>
@@ -298,13 +343,18 @@ export default function Tanah() {
                     type="text"
                     inputMode="decimal"
                     aria-invalid={Boolean(errors.muka_air_tanah)}
+                    aria-describedby={
+                      errors.muka_air_tanah ? "tanah-mat-error" : undefined
+                    }
                     value={form.muka_air_tanah}
                     onChange={(event) =>
                       update({ muka_air_tanah: event.target.value })
                     }
                   />
                   {errors.muka_air_tanah && (
-                    <small className="field-error">{errors.muka_air_tanah}</small>
+                    <small id="tanah-mat-error" className="field-error">
+                      {errors.muka_air_tanah}
+                    </small>
                   )}
                 </label>
               </div>
@@ -323,7 +373,12 @@ export default function Tanah() {
                     <label>
                       <span>{LABEL_BAHAYA[jenis]}</span>
                       <select
-                        aria-invalid={Boolean(errors["status_${jenis}"])}
+                        aria-invalid={Boolean(errors[`status_${jenis}`])}
+                        aria-describedby={
+                          errors[`status_${jenis}`]
+                            ? `tanah-status-${jenis}-error`
+                            : undefined
+                        }
                         value={form.status_bahaya[jenis]}
                         onChange={(event) => ubahStatus(jenis, event.target.value)}
                       >
@@ -339,17 +394,28 @@ export default function Tanah() {
                       <input
                         type="text"
                         maxLength={300}
-                        aria-invalid={Boolean(errors["catatan_${jenis}"])}
+                        aria-invalid={Boolean(errors[`catatan_${jenis}`])}
+                        aria-describedby={
+                          errors[`catatan_${jenis}`]
+                            ? `tanah-catatan-${jenis}-error`
+                            : undefined
+                        }
                         value={form.catatan_bahaya[jenis]}
                         onChange={(event) => ubahCatatan(jenis, event.target.value)}
                       />
                       {errors[`catatan_${jenis}`] && (
-                        <small className="field-error">
+                        <small
+                          id={`tanah-catatan-${jenis}-error`}
+                          className="field-error"
+                        >
                           {errors[`catatan_${jenis}`]}
                         </small>
                       )}
                       {errors[`status_${jenis}`] && (
-                        <small className="field-error">
+                        <small
+                          id={`tanah-status-${jenis}-error`}
+                          className="field-error"
+                        >
                           {errors[`status_${jenis}`]}
                         </small>
                       )}

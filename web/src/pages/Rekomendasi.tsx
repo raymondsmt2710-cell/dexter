@@ -303,20 +303,30 @@ export default function Rekomendasi() {
             <input
               type="text"
               aria-invalid={Boolean(errors.provinsi)}
+              aria-describedby={errors.provinsi ? "rek-provinsi-error" : undefined}
               value={provinsi}
               onChange={(event) => setProvinsi(event.target.value)}
             />
-            {errors.provinsi && <small className="field-error">{errors.provinsi}</small>}
+            {errors.provinsi && (
+              <small id="rek-provinsi-error" className="field-error">
+                {errors.provinsi}
+              </small>
+            )}
           </label>
           <label>
             <span>Kabupaten / Kota</span>
             <input
               type="text"
               aria-invalid={Boolean(errors.kabupaten)}
+              aria-describedby={errors.kabupaten ? "rek-kabupaten-error" : undefined}
               value={kabupaten}
               onChange={(event) => setKabupaten(event.target.value)}
             />
-            {errors.kabupaten && <small className="field-error">{errors.kabupaten}</small>}
+            {errors.kabupaten && (
+              <small id="rek-kabupaten-error" className="field-error">
+                {errors.kabupaten}
+              </small>
+            )}
           </label>
           <label>
             <span>Luas lantai (m²)</span>
@@ -324,10 +334,15 @@ export default function Rekomendasi() {
               type="text"
               inputMode="decimal"
               aria-invalid={Boolean(errors.luas_m2)}
+              aria-describedby={errors.luas_m2 ? "rek-luas-error" : undefined}
               value={luas}
               onChange={(event) => setLuas(event.target.value)}
             />
-            {errors.luas_m2 && <small className="field-error">{errors.luas_m2}</small>}
+            {errors.luas_m2 && (
+              <small id="rek-luas-error" className="field-error">
+                {errors.luas_m2}
+              </small>
+            )}
           </label>
           <label>
             <span>Jumlah lantai</span>
@@ -335,11 +350,14 @@ export default function Rekomendasi() {
               type="text"
               inputMode="numeric"
               aria-invalid={Boolean(errors.jumlah_lantai)}
+              aria-describedby={errors.jumlah_lantai ? "rek-lantai-error" : undefined}
               value={jumlahLantai}
               onChange={(event) => setJumlahLantai(event.target.value)}
             />
             {errors.jumlah_lantai && (
-              <small className="field-error">{errors.jumlah_lantai}</small>
+              <small id="rek-lantai-error" className="field-error">
+                {errors.jumlah_lantai}
+              </small>
             )}
           </label>
           <label>
@@ -348,11 +366,14 @@ export default function Rekomendasi() {
               type="text"
               inputMode="decimal"
               aria-invalid={Boolean(errors.tinggi_lantai_m)}
+              aria-describedby={errors.tinggi_lantai_m ? "rek-tinggi-error" : undefined}
               value={tinggiLantai}
               onChange={(event) => setTinggiLantai(event.target.value)}
             />
             {errors.tinggi_lantai_m && (
-              <small className="field-error">{errors.tinggi_lantai_m}</small>
+              <small id="rek-tinggi-error" className="field-error">
+                {errors.tinggi_lantai_m}
+              </small>
             )}
           </label>
           <label>
@@ -379,11 +400,14 @@ export default function Rekomendasi() {
                   type="text"
                   inputMode="decimal"
                   aria-invalid={Boolean(errors.sondir_qc)}
+                  aria-describedby={errors.sondir_qc ? "rek-sondir-qc-error" : undefined}
                   value={soilForm.sondir_qc}
                   onChange={(event) => ubahSoil({ sondir_qc: event.target.value })}
                 />
                 {errors.sondir_qc && (
-                  <small className="field-error">{errors.sondir_qc}</small>
+                  <small id="rek-sondir-qc-error" className="field-error">
+                    {errors.sondir_qc}
+                  </small>
                 )}
               </label>
               <label>
@@ -392,13 +416,18 @@ export default function Rekomendasi() {
                   type="text"
                   inputMode="decimal"
                   aria-invalid={Boolean(errors.sondir_kedalaman)}
+                  aria-describedby={
+                    errors.sondir_kedalaman ? "rek-sondir-kedalaman-error" : undefined
+                  }
                   value={soilForm.sondir_kedalaman}
                   onChange={(event) =>
                     ubahSoil({ sondir_kedalaman: event.target.value })
                   }
                 />
                 {errors.sondir_kedalaman && (
-                  <small className="field-error">{errors.sondir_kedalaman}</small>
+                  <small id="rek-sondir-kedalaman-error" className="field-error">
+                    {errors.sondir_kedalaman}
+                  </small>
                 )}
               </label>
               <label>
@@ -407,11 +436,14 @@ export default function Rekomendasi() {
                   type="text"
                   inputMode="numeric"
                   aria-invalid={Boolean(errors.boring_spt)}
+                  aria-describedby={errors.boring_spt ? "rek-boring-spt-error" : undefined}
                   value={soilForm.boring_spt}
                   onChange={(event) => ubahSoil({ boring_spt: event.target.value })}
                 />
                 {errors.boring_spt && (
-                  <small className="field-error">{errors.boring_spt}</small>
+                  <small id="rek-boring-spt-error" className="field-error">
+                    {errors.boring_spt}
+                  </small>
                 )}
               </label>
               <label>
@@ -420,13 +452,18 @@ export default function Rekomendasi() {
                   type="text"
                   inputMode="decimal"
                   aria-invalid={Boolean(errors.boring_kedalaman)}
+                  aria-describedby={
+                    errors.boring_kedalaman ? "rek-boring-kedalaman-error" : undefined
+                  }
                   value={soilForm.boring_kedalaman}
                   onChange={(event) =>
                     ubahSoil({ boring_kedalaman: event.target.value })
                   }
                 />
                 {errors.boring_kedalaman && (
-                  <small className="field-error">{errors.boring_kedalaman}</small>
+                  <small id="rek-boring-kedalaman-error" className="field-error">
+                    {errors.boring_kedalaman}
+                  </small>
                 )}
               </label>
               <label>
@@ -435,13 +472,16 @@ export default function Rekomendasi() {
                   type="text"
                   inputMode="decimal"
                   aria-invalid={Boolean(errors.muka_air_tanah)}
+                  aria-describedby={errors.muka_air_tanah ? "rek-mat-error" : undefined}
                   value={soilForm.muka_air_tanah}
                   onChange={(event) =>
                     ubahSoil({ muka_air_tanah: event.target.value })
                   }
                 />
                 {errors.muka_air_tanah && (
-                  <small className="field-error">{errors.muka_air_tanah}</small>
+                  <small id="rek-mat-error" className="field-error">
+                    {errors.muka_air_tanah}
+                  </small>
                 )}
               </label>
             </div>
@@ -459,7 +499,10 @@ export default function Rekomendasi() {
                 <label key={jenis}>
                   <span>{LABEL_BAHAYA[jenis]}</span>
                   <select
-                    aria-invalid={Boolean(errors["status_${jenis}"])}
+                    aria-invalid={Boolean(errors[`status_${jenis}`])}
+                    aria-describedby={
+                      errors[`status_${jenis}`] ? `rek-bahaya-${jenis}-error` : undefined
+                    }
                     value={soilForm.status_bahaya[jenis]}
                     onChange={(event) => ubahStatus(jenis, event.target.value)}
                   >
@@ -470,7 +513,9 @@ export default function Rekomendasi() {
                     ))}
                   </select>
                   {errors[`status_${jenis}`] && (
-                    <small className="field-error">{errors[`status_${jenis}`]}</small>
+                    <small id={`rek-bahaya-${jenis}-error`} className="field-error">
+                      {errors[`status_${jenis}`]}
+                    </small>
                   )}
                 </label>
               ))}

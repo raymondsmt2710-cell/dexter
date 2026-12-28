@@ -199,12 +199,23 @@ export default function Rab() {
                       <input
                         type="text"
                         aria-label={`Wilayah ${row.material}`}
+                        aria-invalid={Boolean(priceErrors[`${index}.wilayah`])}
+                        aria-describedby={
+                          priceErrors[`${index}.wilayah`]
+                            ? `rab-harga-${index}-wilayah-error`
+                            : undefined
+                        }
                         value={row.wilayah}
                         placeholder="mis. Kota Semarang"
                         onChange={(event) => updateRow(index, { wilayah: event.target.value })}
                       />
                       {priceErrors[`${index}.wilayah`] && (
-                        <small className="field-error">{priceErrors[`${index}.wilayah`]}</small>
+                        <small
+                          id={`rab-harga-${index}-wilayah-error`}
+                          className="field-error"
+                        >
+                          {priceErrors[`${index}.wilayah`]}
+                        </small>
                       )}
                     </td>
                     <td>
@@ -213,35 +224,68 @@ export default function Rab() {
                         min={0}
                         step={1000}
                         aria-label={`Harga ${row.material}`}
+                        aria-invalid={Boolean(priceErrors[`${index}.harga`])}
+                        aria-describedby={
+                          priceErrors[`${index}.harga`]
+                            ? `rab-harga-${index}-harga-error`
+                            : undefined
+                        }
                         value={row.harga}
                         onChange={(event) => updateRow(index, { harga: event.target.value })}
                       />
                       {priceErrors[`${index}.harga`] && (
-                        <small className="field-error">{priceErrors[`${index}.harga`]}</small>
+                        <small
+                          id={`rab-harga-${index}-harga-error`}
+                          className="field-error"
+                        >
+                          {priceErrors[`${index}.harga`]}
+                        </small>
                       )}
                     </td>
                     <td>
                       <input
                         type="text"
                         aria-label={`Sumber ${row.material}`}
+                        aria-invalid={Boolean(priceErrors[`${index}.sumber`])}
+                        aria-describedby={
+                          priceErrors[`${index}.sumber`]
+                            ? `rab-harga-${index}-sumber-error`
+                            : undefined
+                        }
                         value={row.sumber}
                         placeholder="mis. Survei toko A"
                         onChange={(event) => updateRow(index, { sumber: event.target.value })}
                       />
                       {priceErrors[`${index}.sumber`] && (
-                        <small className="field-error">{priceErrors[`${index}.sumber`]}</small>
+                        <small
+                          id={`rab-harga-${index}-sumber-error`}
+                          className="field-error"
+                        >
+                          {priceErrors[`${index}.sumber`]}
+                        </small>
                       )}
                     </td>
                     <td>
                       <input
                         type="text"
                         aria-label={`Tanggal ${row.material}`}
+                        aria-invalid={Boolean(priceErrors[`${index}.tanggal`])}
+                        aria-describedby={
+                          priceErrors[`${index}.tanggal`]
+                            ? `rab-harga-${index}-tanggal-error`
+                            : undefined
+                        }
                         value={row.tanggal}
                         placeholder="2026-12-20"
                         onChange={(event) => updateRow(index, { tanggal: event.target.value })}
                       />
                       {priceErrors[`${index}.tanggal`] && (
-                        <small className="field-error">{priceErrors[`${index}.tanggal`]}</small>
+                        <small
+                          id={`rab-harga-${index}-tanggal-error`}
+                          className="field-error"
+                        >
+                          {priceErrors[`${index}.tanggal`]}
+                        </small>
                       )}
                     </td>
                   </tr>

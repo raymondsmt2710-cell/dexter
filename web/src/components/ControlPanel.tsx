@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 
 import { parseNumericInput } from "../numeric";
@@ -42,6 +42,7 @@ function NumericField({
   const [raw, setRaw] = useState(() => String(value));
   const [invalid, setInvalid] = useState(false);
   const focusedRef = useRef(false);
+  const errorId = useId();
 
   useEffect(() => {
     if (!focusedRef.current) {
@@ -82,6 +83,7 @@ function NumericField({
         step={step}
         value={raw}
         aria-invalid={invalid}
+        aria-describedby={invalid ? errorId : undefined}
         onFocus={() => {
           focusedRef.current = true;
         }}
@@ -89,7 +91,7 @@ function NumericField({
         onBlur={handleBlur}
       />
       {invalid && (
-        <small className="field-error">
+        <small id={errorId} className="field-error">
           Masukkan angka valid sesuai rentang.
         </small>
       )}

@@ -216,10 +216,15 @@ export default function StudiKasus() {
                     type="text"
                     value={form.nama}
                     aria-invalid={Boolean(errors.nama)}
+                    aria-describedby={errors.nama ? "studi-nama-error" : undefined}
                     placeholder="mis. Rumah Budi"
                     onChange={(event) => update({ nama: event.target.value })}
                   />
-                  {errors.nama && <small className="field-error">{errors.nama}</small>}
+                  {errors.nama && (
+                    <small id="studi-nama-error" className="field-error">
+                      {errors.nama}
+                    </small>
+                  )}
                 </label>
 
                 <label className="dexter-form-full">
@@ -228,10 +233,15 @@ export default function StudiKasus() {
                     type="text"
                     value={form.alamat}
                     aria-invalid={Boolean(errors.alamat)}
+                    aria-describedby={errors.alamat ? "studi-alamat-error" : undefined}
                     placeholder="mis. Jl. Melati No. 10, Medan"
                     onChange={(event) => update({ alamat: event.target.value })}
                   />
-                  {errors.alamat && <small className="field-error">{errors.alamat}</small>}
+                  {errors.alamat && (
+                    <small id="studi-alamat-error" className="field-error">
+                      {errors.alamat}
+                    </small>
+                  )}
                 </label>
 
                 <fieldset className="dexter-fieldset dexter-form-full">
@@ -256,6 +266,7 @@ export default function StudiKasus() {
                           inputMode="decimal"
                           value={form.latitude}
                           aria-invalid={Boolean(errors.latitude)}
+                          aria-describedby={errors.latitude ? "studi-latitude-error" : undefined}
                           onChange={(event) =>
                             update({
                               latitude: event.target.value,
@@ -264,7 +275,9 @@ export default function StudiKasus() {
                           }
                         />
                         {errors.latitude && (
-                          <small className="field-error">{errors.latitude}</small>
+                          <small id="studi-latitude-error" className="field-error">
+                            {errors.latitude}
+                          </small>
                         )}
                       </label>
                       <label>
@@ -274,6 +287,7 @@ export default function StudiKasus() {
                           inputMode="decimal"
                           value={form.longitude}
                           aria-invalid={Boolean(errors.longitude)}
+                          aria-describedby={errors.longitude ? "studi-longitude-error" : undefined}
                           onChange={(event) =>
                             update({
                               longitude: event.target.value,
@@ -282,7 +296,9 @@ export default function StudiKasus() {
                           }
                         />
                         {errors.longitude && (
-                          <small className="field-error">{errors.longitude}</small>
+                          <small id="studi-longitude-error" className="field-error">
+                            {errors.longitude}
+                          </small>
                         )}
                       </label>
                       <div className="dexter-form-full project-links">
@@ -317,10 +333,15 @@ export default function StudiKasus() {
                         inputMode="decimal"
                         value={form.panjang}
                         aria-invalid={Boolean(errors.panjang)}
+                        aria-describedby={errors.panjang ? "studi-panjang-error" : undefined}
                         placeholder="mis. 15"
                         onChange={(event) => update({ panjang: event.target.value })}
                       />
-                      {errors.panjang && <small className="field-error">{errors.panjang}</small>}
+                      {errors.panjang && (
+                        <small id="studi-panjang-error" className="field-error">
+                          {errors.panjang}
+                        </small>
+                      )}
                     </label>
                     <label>
                       <span>Lebar (m)</span>
@@ -329,10 +350,15 @@ export default function StudiKasus() {
                         inputMode="decimal"
                         value={form.lebar}
                         aria-invalid={Boolean(errors.lebar)}
+                        aria-describedby={errors.lebar ? "studi-lebar-error" : undefined}
                         placeholder="mis. 10"
                         onChange={(event) => update({ lebar: event.target.value })}
                       />
-                      {errors.lebar && <small className="field-error">{errors.lebar}</small>}
+                      {errors.lebar && (
+                        <small id="studi-lebar-error" className="field-error">
+                          {errors.lebar}
+                        </small>
+                      )}
                     </label>
                     <label>
                       <span>Arah hadap</span>

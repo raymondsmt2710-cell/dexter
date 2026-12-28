@@ -151,16 +151,22 @@ export default function ProjectForm() {
           <input
             type="text"
             aria-invalid={Boolean(errors.nama)}
+            aria-describedby={errors.nama ? "proyek-nama-error" : undefined}
             value={form.nama}
             onChange={(event) => update({ nama: event.target.value })}
           />
-          {errors.nama && <small className="field-error">{errors.nama}</small>}
+          {errors.nama && (
+            <small id="proyek-nama-error" className="field-error">
+              {errors.nama}
+            </small>
+          )}
         </label>
 
         <label>
           <span>Fungsi bangunan</span>
           <select
             aria-invalid={Boolean(errors.fungsi)}
+            aria-describedby={errors.fungsi ? "proyek-fungsi-error" : undefined}
             value={form.fungsi}
             onChange={(event) => update({ fungsi: event.target.value })}
           >
@@ -170,7 +176,11 @@ export default function ProjectForm() {
               </option>
             ))}
           </select>
-          {errors.fungsi && <small className="field-error">{errors.fungsi}</small>}
+          {errors.fungsi && (
+            <small id="proyek-fungsi-error" className="field-error">
+              {errors.fungsi}
+            </small>
+          )}
         </label>
 
         <label>
@@ -178,10 +188,15 @@ export default function ProjectForm() {
           <input
             type="text"
             aria-invalid={Boolean(errors.provinsi)}
+            aria-describedby={errors.provinsi ? "proyek-provinsi-error" : undefined}
             value={form.provinsi}
             onChange={(event) => update({ provinsi: event.target.value })}
           />
-          {errors.provinsi && <small className="field-error">{errors.provinsi}</small>}
+          {errors.provinsi && (
+            <small id="proyek-provinsi-error" className="field-error">
+              {errors.provinsi}
+            </small>
+          )}
         </label>
 
         <label>
@@ -189,10 +204,15 @@ export default function ProjectForm() {
           <input
             type="text"
             aria-invalid={Boolean(errors.kabupaten)}
+            aria-describedby={errors.kabupaten ? "proyek-kabupaten-error" : undefined}
             value={form.kabupaten}
             onChange={(event) => update({ kabupaten: event.target.value })}
           />
-          {errors.kabupaten && <small className="field-error">{errors.kabupaten}</small>}
+          {errors.kabupaten && (
+            <small id="proyek-kabupaten-error" className="field-error">
+              {errors.kabupaten}
+            </small>
+          )}
         </label>
 
         <label>
@@ -202,10 +222,15 @@ export default function ProjectForm() {
             min={0}
             step={1}
             aria-invalid={Boolean(errors.luas_m2)}
+            aria-describedby={errors.luas_m2 ? "proyek-luas-error" : undefined}
             defaultValue={form.luas_m2}
             onChange={(event) => handleNumeric("luas_m2", event.target.value)}
           />
-          {errors.luas_m2 && <small className="field-error">{errors.luas_m2}</small>}
+          {errors.luas_m2 && (
+            <small id="proyek-luas-error" className="field-error">
+              {errors.luas_m2}
+            </small>
+          )}
         </label>
 
         <label>
@@ -215,11 +240,14 @@ export default function ProjectForm() {
             min={1}
             step={1}
             aria-invalid={Boolean(errors.jumlah_lantai)}
+            aria-describedby={errors.jumlah_lantai ? "proyek-lantai-error" : undefined}
             defaultValue={form.jumlah_lantai}
             onChange={(event) => handleNumeric("jumlah_lantai", event.target.value)}
           />
           {errors.jumlah_lantai && (
-            <small className="field-error">{errors.jumlah_lantai}</small>
+            <small id="proyek-lantai-error" className="field-error">
+              {errors.jumlah_lantai}
+            </small>
           )}
         </label>
 
@@ -230,11 +258,16 @@ export default function ProjectForm() {
             min={0}
             step={0.1}
             aria-invalid={Boolean(errors.tinggi_lantai_m)}
+            aria-describedby={
+              errors.tinggi_lantai_m ? "proyek-tinggi-error" : undefined
+            }
             defaultValue={form.tinggi_lantai_m}
             onChange={(event) => handleNumeric("tinggi_lantai_m", event.target.value)}
           />
           {errors.tinggi_lantai_m && (
-            <small className="field-error">{errors.tinggi_lantai_m}</small>
+            <small id="proyek-tinggi-error" className="field-error">
+              {errors.tinggi_lantai_m}
+            </small>
           )}
         </label>
 
@@ -243,11 +276,16 @@ export default function ProjectForm() {
           <input
             type="text"
             aria-invalid={Boolean(errors.sistem_struktur)}
+            aria-describedby={
+              errors.sistem_struktur ? "proyek-struktur-error" : undefined
+            }
             value={form.sistem_struktur}
             onChange={(event) => update({ sistem_struktur: event.target.value })}
           />
           {errors.sistem_struktur && (
-            <small className="field-error">{errors.sistem_struktur}</small>
+            <small id="proyek-struktur-error" className="field-error">
+              {errors.sistem_struktur}
+            </small>
           )}
         </label>
 
