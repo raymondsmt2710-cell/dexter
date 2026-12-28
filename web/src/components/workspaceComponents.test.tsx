@@ -1,0 +1,163 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it } from "vitest";
+
+import AssistantPanel from "./AssistantPanel";
+import BudgetTimeline from "./BudgetTimeline";
+import WorkspaceShell from "./WorkspaceShell";
+import { buildTimeline, type Suggestion } from "../workspace";
+
+const usulan: Suggestion = {
+  id: "A-B",
+  judul: "Ganti ke Struktur baja ringan",
+  sebelum: {
+    kode: "A",
+    judul: "Struktur rangka beton",
+    biaya: 300_000_000,
+    struktur: "Rangka beton bertulang",
+    material: "Beton bertulang",
+    gaya: "Tropis modern",
+  },
+  sesudah: {
+    kode: "B",
+    judul: "Struktur baja ringan",
+    biaya: 280_000_000,
+    struktur: "Rangka baja ringan",
+    material: "Baja ringan",
+    gaya: "Modern minimalis",
+  },
+  selisihBiaya: -20_000_000,
+  arah: "turun",
+  alasan: ["Lebih ringan dan cepat dipasang"],
+  sumber: ["Opsi B: Rangka baja ringan", "Material: Baja ringan"],
+  keyakinan: "rendah",
+  alasanKeyakinan: "Harga baja belum disurvei",
+  dataHilang: ["Harga baja terkini"],
+  risiko: ["Perlu perawatan"],
+  kelebihan: ["Cepat dipasang"],
+};
+
+describe("WorkspaceShell", () => {
+  it("merender panel kiri, kanvas, asisten, bawah, dan tab ponsel", () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <WorkspaceShell
+          title="Analisis rangka"
+          kicker="Ruang kerja"
+          meta="Elastis linier"
+          left={<div>Panel tahap</div>}
+          canvas={<div>Isi kanvas</div>}
+          assistant={<div>Panel asisten</div>}
+          bottom={<div>Panel anggaran</div>}
+        />
+      </MemoryRouter>,
+    );
+    expect(html).toContain('class="workspace-shell"');
+    expect(html).toContain("Analisis rangka");
+    expect(html).toContain("Ruang kerja");
+    expect(html).toContain("Elastis linier");
+    expect(html).toContain("Panel tahap");
+    expect(html).toContain("Isi kanvas");
+    expect(html).toContain("Panel asisten");
+    expect(html).toContain("Panel anggaran");
+    expect(html).toContain('class="ws-mobile-tabs"');
+    expect(html).toContain("Tahap");
+    expect(html).toContain("Asisten");
+    expect(html).toContain("Biaya");
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain('role="dialog"');
+  });
+});
+
+describe("AssistantPanel", () => {
+  it("merender kartu usulan sebelum-sesudah, selisih biaya, dan tombol keputusan", () => {
+    const html = renderToStaticMarkup(
+      <AssistantPanel suggestions={[usulan]} insights={[]} />,
+    );
+    expect(html).toContain("Usulan sebelum &amp; sesudah");
+    expect(html).toContain("Struktur rangka beton");
+    expect(html).toContain("Struktur baja ringan");
+    expect(html).toContain("Sebelum");
+    expect(html).toContain("Sesudah");
+    expect(html).toContain("Rp20.000.000");
+    expect(html).toContain("(turun)");
+    expect(html).toContain("Lebih ringan dan cepat dipasang");
+    expect(html).toContain("rendah");
+    expect(html).toContain("Harga baja belum disurvei");
+    expect(html).toContain("Harga baja terkini");
+    expect(html).toContain("Opsi B: Rangka baja ringan");
+    expect(html).toContain("Terapkan");
+    expect(html).toContain("Tolak");
+    expect(html).toContain("Sorot di kanvas");
+    expect(html).toContain("belum disimpan ke server");
+  });
+
+  it("merender temuan dan keadaan kosong yang jujur", () => {
+    const insightsHtml = renderToStaticMarkup(
+      <AssistantPanel
+        insights={[
+          {
+            id: "analisis-perpindahan",
+            judul: "Perpindahan maksimum",
+            isi: "1,25 mm pada node 7.",
+            sumber: "AnalysisOut.summary",
+            tone: "info",
+            highlightNode: 7,
+          },
+        ]}
+      />,
+    );
+    expect(insightsHtml).toContain("Temuan data");
+    expect(insightsHtml).toContain("Perpindahan maksimum");
+    expect(insightsHtml).toContain("1,25 mm pada node 7.");
+    expect(insightsHtml).toContain("AnalysisOut.summary");
+
+    const emptyHtml = renderToStaticMarkup(
+      <AssistantPanel emptyMessage="Jalankan analisis untuk melihat temuan." />,
+    );
+    expect(emptyHtml).toContain("Jalankan analisis untuk melihat temuan.");
+  });
+});
+
+describe("BudgetTimeline", () => {
+  it("merender anggaran dari data dan linimasa dengan status teks", () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <BudgetTimeline
+          budget={{
+            value: 15_500_000,
+            label: "Total RAB perkiraan awal",
+            note: "Belum termasuk biaya tak terduga.",
+            source: "RAB 2 baris material",
+          }}
+          timeline={buildTimeline("C", { selesai: ["A", "B"] })}
+          links={[{ to: "/rab", label: "Buka RAB" }]}
+        />
+      </MemoryRouter>,
+    );
+    expect(html).toContain("Rp15.500.000");
+    expect(html).toContain("Total RAB perkiraan awal");
+    expect(html).toContain("Belum termasuk biaya tak terduga.");
+    expect(html).toContain("RAB 2 baris material");
+    expect(html).toContain("Linimasa tahap");
+    expect(html).toContain("Lokasi &amp; Lahan");
+    expect(html).toContain("selesai");
+    expect(html).toContain("sedang dikerjakan");
+    expect(html).toContain("menunggu");
+    expect(html).toContain('href="/rab"');
+  });
+
+  it("menampilkan keadaan belum dihitung bila anggaran tidak tersedia", () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <BudgetTimeline
+          timeline={buildTimeline("A", { belumTersedia: ["B", "C", "D", "E"] })}
+          links={[{ to: "/rab", label: "Hitung RAB" }]}
+        />
+      </MemoryRouter>,
+    );
+    expect(html).toContain("Anggaran belum dihitung.");
+    expect(html).toContain("belum tersedia");
+    expect(html).toContain("Hitung RAB");
+  });
+});

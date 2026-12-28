@@ -1,0 +1,235 @@
+import { useState } from "react";
+
+import { formatRupiah } from "../format";
+import type { Insight, Suggestion } from "../workspace";
+
+type Decision = "diterapkan" | "ditolak";
+
+interface AssistantPanelProps {
+  suggestions?: Suggestion[];
+  insights?: Insight[];
+  emptyMessage?: string;
+  heading?: string;
+  highlightedSuggestionId?: string | null;
+  onHighlightSuggestion?: (id: string | null) => void;
+  onHighlightNode?: (node: number | null) => void;
+  onApply?: (suggestion: Suggestion) => void;
+  onReject?: (suggestion: Suggestion) => void;
+}
+
+function DaftarTeks({ judul, isi }: { judul: string; isi: string[] }) {
+  if (isi.length === 0) {
+    return null;
+  }
+  return (
+    <div className="ws-suggestion-list-block">
+      <p className="ws-suggestion-list-label">{judul}</p>
+      <ul className="ws-suggestion-bullets">
+        {isi.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Panel asisten: hanya merangkum data nyata yang diberikan (usulan & temuan).
+ * Keputusan Terapkan/Tolak bersifat lokal untuk tampilan, belum disimpan ke server.
+ */
+export default function AssistantPanel({
+  suggestions = [],
+  insights = [],
+  emptyMessage = "Belum ada data untuk dirangkum. Lengkapi data di kanvas lalu jalankan perhitungan.",
+  heading = "Ringkasan & usulan",
+  highlightedSuggestionId,
+  onHighlightSuggestion,
+  onHighlightNode,
+  onApply,
+  onReject,
+}: AssistantPanelProps) {
+  const [decisions, setDecisions] = useState<Record<string, Decision>>({});
+  const [localHighlight, setLocalHighlight] = useState<string | null>(null);
+
+  const highlightedId =
+    highlightedSuggestionId !== undefined ? highlightedSuggestionId : localHighlight;
+
+  const putuskan = (suggestion: Suggestion, decision: Decision) => {
+    setDecisions((prev) => ({ ...prev, [suggestion.id]: decision }));
+    if (decision === "diterapkan") {
+      onApply?.(suggestion);
+    } else {
+      onReject?.(suggestion);
+    }
+  };
+
+  const sorot = (suggestion: Suggestion) => {
+    const next = highlightedId === suggestion.id ? null : suggestion.id;
+    setLocalHighlight(next);
+    onHighlightSuggestion?.(next);
+  };
+
+  const kosong = suggestions.length === 0 && insights.length === 0;
+
+  return (
+    <div className="ws-panel">
+      <div className="ws-panel-heading">
+        <div>
+          <p className="ws-panel-kicker">Asisten</p>
+          <h2>{heading}</h2>
+        </div>
+      </div>
+
+      {kosong && <p className="ws-empty">{emptyMessage}</p>}
+
+      {suggestions.length > 0 && (
+        <section className="ws-assistant-section" aria-label="Usulan sebelum dan sesudah">
+          <h3>Usulan sebelum &amp; sesudah</h3>
+          <ol className="ws-suggestion-list">
+            {suggestions.map((suggestion) => {
+              const decision = decisions[suggestion.id];
+              const isHighlighted = highlightedId === suggestion.id;
+              const tandaNaik = suggestion.selisihBiaya > 0 ? "+" : "";
+              const labelArah =
+                suggestion.arah === "naik"
+                  ? "naik"
+                  : suggestion.arah === "turun"
+                    ? "turun"
+                    : "sama";
+              return (
+                <li key={suggestion.id}>
+                  <article
+                    className={`ws-suggestion${isHighlighted ? " is-highlighted" : ""}`}
+                    data-suggestion-id={suggestion.id}
+                  >
+                    <h4>{suggestion.judul}</h4>
+
+                    <div className="ws-suggestion-compare">
+                      <div className="ws-suggestion-side">
+                        <strong>Sebelum</strong>
+                        <span>{suggestion.sebelum.judul}</span>
+                        <span>{formatRupiah(suggestion.sebelum.biaya)}</span>
+                      </div>
+                      <span className="ws-suggestion-arrow" aria-hidden="true">
+                        →
+                      </span>
+                      <div className="ws-suggestion-side">
+                        <strong>Sesudah</strong>
+                        <span>{suggestion.sesudah.judul}</span>
+                        <span>{formatRupiah(suggestion.sesudah.biaya)}</span>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`ws-suggestion-delta${
+                        suggestion.arah === "naik"
+                          ? " is-up"
+                          : suggestion.arah === "turun"
+                            ? " is-down"
+                            : ""
+                      }`}
+                    >
+                      Selisih biaya {tandaNaik}
+                      {formatRupiah(suggestion.selisihBiaya)} ({labelArah})
+                    </span>
+
+                    {suggestion.alasan.length > 0 && (
+                      <p className="ws-suggestion-detail">{suggestion.alasan.join(" ")}</p>
+                    )}
+
+                    <dl className="ws-suggestion-meta">
+                      <dt>Keyakinan</dt>
+                      <dd>
+                        {suggestion.keyakinan}
+                        {suggestion.alasanKeyakinan ? ` — ${suggestion.alasanKeyakinan}` : ""}
+                      </dd>
+                      <dt>Data kurang</dt>
+                      <dd>
+                        {suggestion.dataHilang.length > 0
+                          ? suggestion.dataHilang.join(", ")
+                          : "tidak ada yang dicatat"}
+                      </dd>
+                      <dt>Sumber</dt>
+                      <dd>{suggestion.sumber.join(" · ")}</dd>
+                    </dl>
+
+                    <details className="ws-suggestion-more">
+                      <summary>Kelebihan &amp; risiko</summary>
+                      <DaftarTeks judul="Kelebihan" isi={suggestion.kelebihan} />
+                      <DaftarTeks judul="Risiko" isi={suggestion.risiko} />
+                    </details>
+
+                    <div className="ws-suggestion-actions">
+                      <button
+                        type="button"
+                        className="dexter-button"
+                        aria-pressed={decision === "diterapkan"}
+                        onClick={() => putuskan(suggestion, "diterapkan")}
+                      >
+                        Terapkan
+                      </button>
+                      <button
+                        type="button"
+                        className="dexter-button dexter-button-secondary"
+                        aria-pressed={decision === "ditolak"}
+                        onClick={() => putuskan(suggestion, "ditolak")}
+                      >
+                        Tolak
+                      </button>
+                      <button
+                        type="button"
+                        className="dexter-button-tertiary"
+                        aria-pressed={isHighlighted}
+                        onClick={() => sorot(suggestion)}
+                      >
+                        Sorot di kanvas
+                      </button>
+                    </div>
+
+                    {decision && (
+                      <p className="ws-suggestion-state" role="status">
+                        {decision === "diterapkan" ? "Diterapkan" : "Ditolak"} — belum
+                        disimpan ke server.
+                      </p>
+                    )}
+                  </article>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+
+      {insights.length > 0 && (
+        <section className="ws-assistant-section" aria-label="Temuan data">
+          <h3>Temuan data</h3>
+          <ul className="ws-insight-list">
+            {insights.map((insight) => (
+              <li key={insight.id}>
+                <article className="ws-insight" data-tone={insight.tone}>
+                  <h4>{insight.judul}</h4>
+                  <p>{insight.isi}</p>
+                  <span className="ws-insight-sumber">Sumber: {insight.sumber}</span>
+                  {insight.highlightNode != null && onHighlightNode && (
+                    <button
+                      type="button"
+                      className="dexter-button-tertiary"
+                      onClick={() => onHighlightNode(insight.highlightNode ?? null)}
+                    >
+                      Sorot node {insight.highlightNode} di kanvas
+                    </button>
+                  )}
+                </article>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <p className="ws-assistant-note">
+        Asisten merangkum data perhitungan yang tersedia. Pilihan Terapkan/Tolak
+        hanya status tampilan dan belum disimpan ke server.
+      </p>
+    </div>
+  );
+}

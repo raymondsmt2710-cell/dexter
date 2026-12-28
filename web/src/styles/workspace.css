@@ -14,6 +14,9 @@
 .ws-left {
   grid-area: left;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .ws-canvas {
@@ -27,10 +30,18 @@
 .ws-assistant {
   grid-area: assistant;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .ws-bottom {
   grid-area: bottom;
+  min-width: 0;
+}
+
+.ws-results {
+  margin-top: 0.9rem;
   min-width: 0;
 }
 
@@ -242,6 +253,18 @@
   background: var(--surface-1);
 }
 
+.ws-assistant-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.ws-assistant-section > h3 {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
 .ws-insight-list,
 .ws-suggestion-list,
 .ws-timeline {
@@ -251,6 +274,50 @@
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+}
+
+.ws-suggestion-list-block {
+  margin-top: 0.4rem;
+}
+
+.ws-suggestion-list-label {
+  margin: 0 0 0.15rem;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.ws-suggestion-bullets {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.ws-suggestion-more {
+  border-top: 1px dashed var(--border);
+  padding-top: 0.35rem;
+}
+
+.ws-suggestion-more summary {
+  min-height: 1.8rem;
+  color: var(--accent-strong);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ws-timeline-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.ws-timeline-wrap h3 {
+  margin: 0;
+  font-size: 0.98rem;
 }
 
 .ws-insight {
@@ -665,6 +732,18 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.65rem;
+  }
+
+  .ws-sheet .ws-left,
+  .ws-sheet .ws-assistant,
+  .ws-sheet .ws-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .ws-sheet .ws-bottom-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .ws-sheet .ws-panel {
