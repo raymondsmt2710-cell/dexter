@@ -37,7 +37,8 @@ mode kegagalan sebuah desain pada fase perancangan, **sebelum dibangun**.
 | **Dexter 1–2** | **Panduan, proyek, akun, kalkulator, RAB, laporan PDF/Excel** | ✅ **SELESAI** |
 
 | **Dexter 3** | **Perluasan tanah & geologi, katalog material, galeri arsitektur, rekomendasi 2-3 opsi** | **SELESAI** |
-| **Dexter UI/UX** | **Token visual, navigasi berkelompok, beranda alur 5 langkah, migrasi seluruh halaman** | **SELESAI** |
+| **Dexter UI/UX** | **Token visual, navigasi berkelompok, beranda alur 6 langkah, migrasi seluruh halaman** | **SELESAI** |
+| **Dexter Studi Kasus** | **Tahap A: studi kasus rumah saya (lokasi, peta/GPS, lahan, hapus data pribadi)** | **SELESAI** |
 
 Rencana waktu lengkap: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 

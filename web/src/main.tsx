@@ -23,6 +23,7 @@ import Gaya from "./pages/Gaya";
 import GayaDetail from "./pages/GayaDetail";
 import Rekomendasi from "./pages/Rekomendasi";
 import StudiKasus from "./pages/StudiKasus";
+import StudiKasusDetail from "./pages/StudiKasusDetail";
 import Consult from "./pages/Consult";
 import About from "./pages/About";
 import NotFound from "./pages/NotFound";
@@ -170,6 +171,14 @@ const router = createBrowserRouter([
     element: (
       <Layout>
         <StudiKasus />
+      </Layout>
+    ),
+  },
+  {
+    path: "/studi-kasus/:id",
+    element: (
+      <Layout>
+        <StudiKasusDetail />
       </Layout>
     ),
   },
