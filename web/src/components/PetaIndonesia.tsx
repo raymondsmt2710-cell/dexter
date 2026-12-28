@@ -69,15 +69,15 @@ export default function PetaIndonesia({
         aria-label={ariaLabel}
         onClick={handleKlik}
       >
-        <rect x="0" y="0" width={PETA_LEBAR} height={PETA_TINGGI} rx="16" fill="#0b2238" />
-        <g stroke="#1d3b57" strokeWidth="1" strokeDasharray="4 6">
+        <rect x="0" y="0" width={PETA_LEBAR} height={PETA_TINGGI} rx="8" fill="#eef3f8" />
+        <g stroke="#b9c6d6" strokeWidth="1" strokeDasharray="4 6">
           <line x1="93" y1="0" x2="93" y2={PETA_TINGGI} />
           <line x1="318" y1="0" x2="318" y2={PETA_TINGGI} />
           <line x1="543" y1="0" x2="543" y2={PETA_TINGGI} />
           <line x1="0" y1="130" x2={PETA_LEBAR} y2="130" />
           <line x1="0" y1="230" x2={PETA_LEBAR} y2="230" />
         </g>
-        <g fill="#1b5e63" stroke="#2dd4bf" strokeWidth="1.5" strokeLinejoin="round">
+        <g fill="#dbe6f1" stroke="#1f5aa6" strokeWidth="1.5" strokeLinejoin="round">
           <polygon points="18,40 62,26 108,72 160,150 168,214 146,246 106,196 70,136 34,88" />
           <polygon points="150,246 200,240 248,254 284,268 276,286 222,286 170,274 148,262" />
           <polygon points="210,72 258,44 312,52 336,92 332,150 300,196 252,206 218,176 200,124" />
@@ -90,7 +90,7 @@ export default function PetaIndonesia({
           <ellipse cx="478" cy="196" rx="16" ry="24" />
           <polygon points="510,150 558,132 606,146 632,184 624,238 592,282 546,304 512,280 500,232 520,192" />
         </g>
-        <g fill="#8ec5c9" fontSize="12" fontWeight="700" opacity="0.8">
+        <g fill="#17457f" fontFamily="IBM Plex Sans, sans-serif" fontSize="12" fontWeight="700" opacity="0.85">
           <text x="34" y="140">Sumatra</text>
           <text x="158" y="322">Jawa</text>
           <text x="222" y="118">Kalimantan</text>
@@ -104,14 +104,14 @@ export default function PetaIndonesia({
               cx={titik.fx * PETA_LEBAR}
               cy={titik.fy * PETA_TINGGI}
               r="14"
-              fill="rgba(245, 158, 11, 0.25)"
+              fill="rgba(242, 183, 5, 0.35)"
             />
             <circle
               cx={titik.fx * PETA_LEBAR}
               cy={titik.fy * PETA_TINGGI}
               r="6"
-              fill="#f59e0b"
-              stroke="#fff7ed"
+              fill="#c23b32"
+              stroke="#f7f8f6"
               strokeWidth="2"
             />
           </g>

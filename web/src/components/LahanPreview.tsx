@@ -35,15 +35,15 @@ export default function LahanPreview({ panjang, lebar, arahHadap }: LahanPreview
           y={y}
           width={w}
           height={h}
-          fill="rgba(56, 189, 248, 0.08)"
-          stroke="#38bdf8"
+          fill="rgba(31, 90, 166, 0.08)"
+          stroke="#1f5aa6"
           strokeWidth="2"
         />
         <text
           x={lebarKanvas / 2}
           y={tinggiKanvas / 2 + 4}
           textAnchor="middle"
-          fill="#e2e8f0"
+          fill="#17212b"
           fontSize="13"
           fontWeight="700"
         >
@@ -53,7 +53,7 @@ export default function LahanPreview({ panjang, lebar, arahHadap }: LahanPreview
           x={lebarKanvas / 2}
           y={y - 8}
           textAnchor="middle"
-          fill="#94a3b8"
+          fill="#46535f"
           fontSize="11"
           fontWeight="700"
         >
