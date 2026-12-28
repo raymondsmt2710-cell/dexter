@@ -1,0 +1,674 @@
+/* Ruang kerja konstruksi: kiri tahap/lapisan, kanvas, kanan asisten, bawah anggaran & linimasa. */
+
+.workspace-shell {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 340px;
+  grid-template-areas:
+    "left canvas assistant"
+    "bottom bottom bottom";
+  gap: 0.75rem;
+  align-items: start;
+  min-width: 0;
+}
+
+.ws-left {
+  grid-area: left;
+  min-width: 0;
+}
+
+.ws-canvas {
+  grid-area: canvas;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.ws-assistant {
+  grid-area: assistant;
+  min-width: 0;
+}
+
+.ws-bottom {
+  grid-area: bottom;
+  min-width: 0;
+}
+
+.ws-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+}
+
+.ws-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.ws-panel-heading h2,
+.ws-panel-heading h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.ws-panel-kicker {
+  margin: 0;
+  color: var(--accent-strong);
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Panel tahap dan lapisan kiri */
+
+.ws-stage-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ws-stage-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid transparent;
+  border-left: 3px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
+.ws-stage-item.is-active {
+  border-color: var(--accent);
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ws-stage-item.is-done {
+  border-left-color: var(--green);
+  background: var(--success-soft);
+  color: var(--success-ink);
+}
+
+.ws-stage-kode {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.ws-stage-status {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--text-soft);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.ws-layer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.ws-layer-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  font-size: 0.8rem;
+}
+
+.ws-layer-item.is-active {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.ws-layer-swatch {
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 1px solid var(--ink);
+}
+
+.ws-layer-swatch.swatch-struktur {
+  background: var(--blueprint);
+}
+
+.ws-layer-swatch.swatch-lahan {
+  background: var(--green);
+}
+
+.ws-layer-swatch.swatch-biaya {
+  background: var(--yellow);
+}
+
+.ws-layer-swatch.swatch-catatan {
+  background: var(--red);
+}
+
+.ws-canvas-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-1);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 20px 20px;
+  box-shadow: var(--shadow-1);
+}
+
+.ws-canvas-titlebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.15rem 0.15rem 0.55rem;
+  border-bottom: 1px dashed var(--border-strong);
+}
+
+.ws-canvas-titlebar h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.ws-canvas-titlebar span {
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ws-canvas-body {
+  min-width: 0;
+}
+
+.ws-empty {
+  margin: 0;
+  padding: 1rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Asisten */
+
+.ws-assistant .ws-panel {
+  background: var(--surface-1);
+}
+
+.ws-insight-list,
+.ws-suggestion-list,
+.ws-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ws-insight {
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.ws-insight h4 {
+  margin: 0 0 0.2rem;
+  font-size: 0.88rem;
+}
+
+.ws-insight p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.ws-insight-sumber {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--text-soft);
+  font-size: 0.72rem;
+}
+
+.ws-insight[data-tone="danger"] {
+  border-left-color: var(--red);
+}
+
+.ws-insight[data-tone="warn"] {
+  border-left-color: var(--yellow-ink);
+}
+
+.ws-insight[data-tone="ok"] {
+  border-left-color: var(--green);
+}
+
+.ws-suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.65rem;
+  border: 1px solid var(--ink);
+  border-top: 3px solid var(--yellow);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  font-size: 0.84rem;
+}
+
+.ws-suggestion.is-highlighted {
+  outline: 2px solid var(--yellow);
+  outline-offset: 1px;
+}
+
+.ws-suggestion h4 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.ws-suggestion-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.4rem;
+  align-items: stretch;
+}
+
+.ws-suggestion-side {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  min-width: 0;
+}
+
+.ws-suggestion-side strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ws-suggestion-side span {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.ws-suggestion-arrow {
+  align-self: center;
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.ws-suggestion-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-suggestion-delta.is-up {
+  border-color: var(--red);
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
+.ws-suggestion-delta.is-down {
+  border-color: var(--green);
+  background: var(--success-soft);
+  color: var(--success-ink);
+}
+
+.ws-suggestion-detail {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.ws-suggestion-meta {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.15rem 0.5rem;
+  margin: 0;
+  font-size: 0.76rem;
+}
+
+.ws-suggestion-meta dt {
+  color: var(--text-soft);
+  font-weight: 600;
+}
+
+.ws-suggestion-meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ws-suggestion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.ws-suggestion-actions button {
+  min-height: 2.35rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.82rem;
+}
+
+.ws-suggestion-state {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-style: italic;
+}
+
+.ws-assistant-note {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+/* Anggaran & linimasa bawah */
+
+.ws-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.ws-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.ws-budget-label {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ws-budget-value {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.ws-budget-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.ws-timeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+  gap: 0.4rem;
+}
+
+.ws-timeline-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.ws-timeline-step strong {
+  font-size: 0.82rem;
+}
+
+.ws-timeline-step span {
+  color: var(--text-soft);
+  font-size: 0.72rem;
+}
+
+.ws-timeline-step.is-done {
+  border-top-color: var(--green);
+  background: var(--success-soft);
+}
+
+.ws-timeline-step.is-active {
+  border-top-color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.ws-timeline-step.is-later {
+  opacity: 0.85;
+}
+
+.ws-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* Tab ponsel untuk panel ruang kerja */
+
+.ws-mobile-tabs {
+  display: none;
+}
+
+.ws-sheet-close,
+.ws-sheet-backdrop {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .workspace-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "canvas"
+      "left"
+      "assistant"
+      "bottom";
+  }
+
+  .ws-bottom-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace-shell {
+    display: block;
+    padding-bottom: 4.5rem;
+  }
+
+  .ws-left,
+  .ws-assistant,
+  .ws-bottom {
+    display: none;
+  }
+
+  .ws-canvas {
+    display: flex;
+  }
+
+  .ws-mobile-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+    position: fixed;
+    left: 0.4rem;
+    right: 0.4rem;
+    bottom: 0.4rem;
+    z-index: 40;
+    padding: 0.35rem;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
+    box-shadow: var(--shadow-2);
+  }
+
+  .ws-mobile-tab {
+    min-height: 3rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  .ws-mobile-tab[aria-expanded="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #ffffff;
+  }
+
+  .ws-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .ws-sheet[hidden] {
+    display: none;
+  }
+
+  .ws-sheet-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-height: 0;
+    background: rgba(15, 23, 31, 0.45);
+    border-radius: 0;
+  }
+
+  .ws-sheet-panel {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    max-height: 82vh;
+    overflow-y: auto;
+    padding: 0.85rem;
+    border-top: 3px solid var(--accent);
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    background: var(--surface-1);
+    box-shadow: var(--shadow-2);
+  }
+
+  .ws-sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ws-sheet-header h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  .ws-sheet-close {
+    display: inline-flex;
+    min-height: 2.75rem;
+    border: 1px solid var(--ink);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .ws-sheet-body-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+
+  .ws-sheet .ws-panel {
+    border: 1px solid var(--border-strong);
+    box-shadow: none;
+  }
+}
