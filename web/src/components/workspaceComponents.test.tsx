@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import AssistantPanel from "./AssistantPanel";
 import BudgetTimeline from "./BudgetTimeline";
 import WorkspaceShell from "./WorkspaceShell";
+import { LayerList, StageChecklist } from "./WorkspacePanels";
 import { buildTimeline, type Suggestion } from "../workspace";
 
 const usulan: Suggestion = {
@@ -116,6 +117,29 @@ describe("AssistantPanel", () => {
       <AssistantPanel emptyMessage="Jalankan analisis untuk melihat temuan." />,
     );
     expect(emptyHtml).toContain("Jalankan analisis untuk melihat temuan.");
+  });
+});
+
+describe("WorkspacePanels", () => {
+  it("merender checklist tahap dengan teks status dan lapisan informasi", () => {
+    const html = renderToStaticMarkup(
+      <div>
+        <StageChecklist steps={buildTimeline("A", { belumTersedia: ["B", "C"] })} />
+        <LayerList
+          items={[
+            { id: "lahan", label: "Dimensi lahan", swatch: "lahan", active: true },
+            { id: "catatan", label: "Ketentuan lokal", swatch: "catatan" },
+          ]}
+        />
+      </div>,
+    );
+    expect(html).toContain("Lokasi &amp; Lahan");
+    expect(html).toContain("sedang dikerjakan");
+    expect(html).toContain("belum tersedia");
+    expect(html).toContain("Dimensi lahan");
+    expect(html).toContain("swatch-lahan");
+    expect(html).toContain("Ketentuan lokal");
+    expect(html).toContain("ws-layer-item is-active");
   });
 });
 

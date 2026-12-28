@@ -1,13 +1,18 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import { getProject, postRab } from "../api";
 import Alert from "../components/Alert";
+import AssistantPanel from "../components/AssistantPanel";
+import BudgetTimeline from "../components/BudgetTimeline";
 import PageHeader from "../components/PageHeader";
+import WorkspaceShell from "../components/WorkspaceShell";
+import { LayerList, StageChecklist } from "../components/WorkspacePanels";
 import { formatAngka, formatRupiah } from "../format";
 import { parseNumericInput } from "../numeric";
 import { emptyPriceRows, validatePriceRows, type PriceFormRow } from "../rabForm";
 import type { RabOut } from "../types";
+import { buildRabInsights, buildTimeline } from "../workspace";
 
 export default function Rab() {
   const [params] = useSearchParams();
@@ -106,6 +111,10 @@ export default function Rab() {
       setLoading(false);
     }
   };
+
+  const timeline = buildTimeline("D");
+  const insights = result ? buildRabInsights(result) : [];
+  const hasContoh = result ? result.lines.some((line) => line.wilayah === "Contoh") : false;
 
   return (
     <div className="dexter-page dexter-page-wide">
@@ -248,60 +257,117 @@ export default function Rab() {
       </button>
 
       {result && (
-        <section className="panel hasil-section">
-          <h2>Hasil RAB</h2>
-          <p className="dexter-disclaimer">
-            <strong>Perkiraan awal.</strong> {result.disclaimer}
-          </p>
-          <div className="dexter-table-wrap">
-            <table className="dexter-table">
-              <caption className="sr-only">Rincian RAB per material</caption>
-              <thead>
-                <tr>
-                  <th>Material</th>
-                  <th>Volume</th>
-                  <th>Satuan</th>
-                  <th>Harga</th>
-                  <th>Subtotal</th>
-                  <th>Wilayah</th>
-                  <th>Sumber</th>
-                  <th>Tanggal</th>
-                  <th>Rumus</th>
-                  <th>Asumsi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.lines.map((line) => (
-                  <tr key={line.material}>
-                    <td>{line.material}</td>
-                    <td>{formatAngka(line.volume)}</td>
-                    <td>{line.satuan}</td>
-                    <td>{formatRupiah(line.harga)}</td>
-                    <td>{formatRupiah(line.subtotal)}</td>
-                    <td>{line.wilayah}</td>
-                    <td>{line.sumber}</td>
-                    <td>{line.tanggal}</td>
-                    <td>{line.rumus}</td>
-                    <td>{line.asumsi}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="rab-total">
-            Total RAB ({result.label}): <strong>{formatRupiah(result.total)}</strong>
-          </p>
-          {proyekParam && (
-            <p>
-              <Link
-                to={`/laporan?proyek=${encodeURIComponent(proyekParam)}`}
-                className="dexter-button dexter-button-secondary"
-              >
-                Buka halaman laporan proyek ini
-              </Link>
-            </p>
-          )}
-        </section>
+        <div className="ws-results">
+          <WorkspaceShell
+            title="RAB perkiraan awal"
+            kicker="Kanvas RAB"
+            meta={`${result.lines.length} baris material · ${result.label}`}
+            left={
+              <div className="ws-panel">
+                <div className="ws-panel-heading">
+                  <div>
+                    <p className="ws-panel-kicker">Tahap</p>
+                    <h2>Tahap proyek</h2>
+                  </div>
+                </div>
+                <StageChecklist steps={timeline} />
+                <LayerList
+                  items={[
+                    {
+                      id: "baris",
+                      label: "Baris material & volume",
+                      swatch: "biaya",
+                      active: result.lines.length > 0,
+                    },
+                    {
+                      id: "harga",
+                      label: "Harga, wilayah, sumber, tanggal",
+                      swatch: "struktur",
+                      active: true,
+                    },
+                    {
+                      id: "contoh",
+                      label: "Peringatan harga contoh",
+                      swatch: "catatan",
+                      active: hasContoh,
+                    },
+                  ]}
+                />
+              </div>
+            }
+            canvas={
+              <>
+                <p className="dexter-disclaimer">
+                  <strong>Perkiraan awal.</strong> {result.disclaimer}
+                </p>
+                <div className="dexter-table-wrap">
+                  <table className="dexter-table">
+                    <caption className="sr-only">Rincian RAB per material</caption>
+                    <thead>
+                      <tr>
+                        <th>Material</th>
+                        <th>Volume</th>
+                        <th>Satuan</th>
+                        <th>Harga</th>
+                        <th>Subtotal</th>
+                        <th>Wilayah</th>
+                        <th>Sumber</th>
+                        <th>Tanggal</th>
+                        <th>Rumus</th>
+                        <th>Asumsi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {result.lines.map((line) => (
+                        <tr key={line.material}>
+                          <td>{line.material}</td>
+                          <td>{formatAngka(line.volume)}</td>
+                          <td>{line.satuan}</td>
+                          <td>{formatRupiah(line.harga)}</td>
+                          <td>{formatRupiah(line.subtotal)}</td>
+                          <td>{line.wilayah}</td>
+                          <td>{line.sumber}</td>
+                          <td>{line.tanggal}</td>
+                          <td>{line.rumus}</td>
+                          <td>{line.asumsi}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            }
+            assistant={
+              <AssistantPanel
+                insights={insights}
+                heading="Temuan RAB"
+                emptyMessage="Belum ada baris RAB untuk dirangkum."
+              />
+            }
+            bottom={
+              <BudgetTimeline
+                budget={{
+                  value: result.total,
+                  label: `Total RAB (${result.label})`,
+                  note: "Perkiraan awal — bukan penawaran harga.",
+                  source: `${result.lines.length} baris material · wilayah & sumber tercantum per baris`,
+                }}
+                timeline={timeline}
+                links={
+                  proyekParam
+                    ? [
+                        {
+                          to: `/laporan?proyek=${encodeURIComponent(proyekParam)}`,
+                          label: "Buka laporan proyek",
+                        },
+                        { to: "/rekomendasi", label: "Bandingkan opsi" },
+                      ]
+                    : [{ to: "/rekomendasi", label: "Bandingkan opsi" }]
+                }
+              />
+            }
+          />
+        </div>
       )}
     </div>
   );

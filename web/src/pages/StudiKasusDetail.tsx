@@ -4,10 +4,14 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { deleteStudiKasus, describeApiError, getStudiKasus, patchStudiKasus } from "../api";
 import { useAuth } from "../auth";
 import Alert from "../components/Alert";
+import AssistantPanel from "../components/AssistantPanel";
+import BudgetTimeline from "../components/BudgetTimeline";
 import PageHeader from "../components/PageHeader";
 import PetaIndonesia from "../components/PetaIndonesia";
 import LahanPreview from "../components/LahanPreview";
-import StepIndicator from "../components/StepIndicator";
+import WorkspaceShell from "../components/WorkspaceShell";
+import { LayerList, StageChecklist } from "../components/WorkspacePanels";
+import { formatAngka } from "../format";
 import { parseNumericInput } from "../numeric";
 import {
   ARAH_HADAP_OPTIONS,
@@ -20,6 +24,7 @@ import {
   type SumberKoordinat,
 } from "../studiKasusForm";
 import type { StudiKasusOut } from "../types";
+import { buildStudiKasusInsights, buildTimeline } from "../workspace";
 
 function fromOut(out: StudiKasusOut): StudiKasusFormValues {
   return {
@@ -222,6 +227,9 @@ export default function StudiKasusDetail() {
       : null;
   const panjangParsed = parseNumericInput(form.panjang);
   const lebarParsed = parseNumericInput(form.lebar);
+  const panjangValid = panjangParsed.valid && lebarParsed.valid;
+  const timeline = buildTimeline("A", { belumTersedia: ["B", "C", "D", "E"] });
+  const insights = buildStudiKasusInsights(data);
 
   return (
     <div className="dexter-page dexter-page-wide">
@@ -231,8 +239,6 @@ export default function StudiKasusDetail() {
 
       <PageHeader eyebrow="Studi Kasus Rumah Saya" title={data.nama} />
 
-      <StepIndicator />
-
       {error && <Alert>{error}</Alert>}
       {savedMessage && (
         <p className="dexter-disclaimer" role="status">
@@ -240,12 +246,94 @@ export default function StudiKasusDetail() {
         </p>
       )}
 
-      <p className="dexter-disclaimer">
-        <strong>{data.ketentuan_lokal.status.replace(/_/g, " ")}.</strong>{" "}
-        {data.ketentuan_lokal.catatan}
-      </p>
+      <WorkspaceShell
+        title={data.nama}
+        kicker="Kanvas studi kasus"
+        meta={`${formatAngka(data.panjang_m, 2)} × ${formatAngka(data.lebar_m, 2)} m · Tahap A`}
+        left={
+          <>
+            <div className="ws-panel">
+              <div className="ws-panel-heading">
+                <div>
+                  <p className="ws-panel-kicker">Tahap</p>
+                  <h2>Tahap proyek</h2>
+                </div>
+              </div>
+              <StageChecklist steps={timeline} />
+              <LayerList
+                items={[
+                  {
+                    id: "lahan",
+                    label: "Dimensi lahan",
+                    swatch: "lahan",
+                    active: panjangValid,
+                  },
+                  {
+                    id: "lokasi",
+                    label: "Koordinat & peta",
+                    swatch: "struktur",
+                    active: Boolean(penanda),
+                  },
+                  {
+                    id: "ketentuan",
+                    label: "Ketentuan lokal",
+                    swatch: "catatan",
+                    active: Boolean(data.ketentuan_lokal.catatan.trim()),
+                  },
+                ]}
+              />
+            </div>
+            <div className="ws-panel">
+              <p className="ws-panel-kicker">Catatan</p>
+              <p className="dexter-disclaimer">
+                <strong>{data.ketentuan_lokal.status.replace(/_/g, " ")}.</strong>{" "}
+                {data.ketentuan_lokal.catatan}
+              </p>
+            </div>
+          </>
+        }
+        canvas={
+          <div className="studi-kanvas">
+            {panjangValid && (
+              <LahanPreview
+                panjang={panjangParsed.value ?? 0}
+                lebar={lebarParsed.value ?? 0}
+                arahHadap={form.arahHadap}
+              />
+            )}
+            <div className="studi-kasus-map">
+              <PetaIndonesia
+                penanda={penanda}
+                onPilih={(lat, lon) => pilihKoordinat(lat, lon, "peta")}
+                caption="Peta skematis untuk perkiraan lokasi awal, bukan batas wilayah resmi."
+              />
+            </div>
+          </div>
+        }
+        assistant={
+          <AssistantPanel
+            insights={insights}
+            heading="Temuan studi kasus"
+            emptyMessage="Belum ada data studi kasus untuk dirangkum."
+          />
+        }
+        bottom={
+          <BudgetTimeline
+            budget={null}
+            timeline={timeline}
+            links={[
+              { to: "/rekomendasi", label: "Susun rekomendasi" },
+              { to: "/rab", label: "Hitung RAB" },
+            ]}
+            emptyMessage="Anggaran belum dihitung. Studi kasus belum tersambung ke RAB."
+          />
+        }
+      />
 
-      <form className="dexter-form panel" onSubmit={(event) => void handleSubmit(event)}>
+      <form
+        className="dexter-form panel ws-results"
+        onSubmit={(event) => void handleSubmit(event)}
+      >
         <h2>Lokasi</h2>
         <label className="dexter-form-full">
           <span>Nama studi kasus</span>
@@ -272,18 +360,11 @@ export default function StudiKasusDetail() {
         <fieldset className="dexter-fieldset dexter-form-full">
           <legend>Koordinat</legend>
           <p className="dexter-fieldset-note">
-            Klik peta, pakai GPS (hanya setelah tombol ditekan), atau isi koordinat
-            manual. Koordinat bisa dihapus untuk kembali ke &quot;alamat saja&quot;.
+            Klik peta di kanvas, pakai GPS (hanya setelah tombol ditekan), atau isi
+            koordinat manual. Koordinat bisa dihapus untuk kembali ke &quot;alamat
+            saja&quot;.
           </p>
-          <div className="studi-kasus-lokasi-grid">
-            <div className="studi-kasus-map">
-              <PetaIndonesia
-                penanda={penanda}
-                onPilih={(lat, lon) => pilihKoordinat(lat, lon, "peta")}
-                caption="Peta skematis untuk perkiraan lokasi awal, bukan batas wilayah resmi."
-              />
-            </div>
-            <div className="dexter-form">
+          <div className="dexter-form">
               <label>
                 <span>Latitude (-90 s.d. 90)</span>
                 <input
@@ -330,7 +411,6 @@ export default function StudiKasusDetail() {
                   Sumber koordinat: {form.sumberKoordinat}.
                 </p>
               )}
-            </div>
           </div>
         </fieldset>
 
@@ -410,13 +490,6 @@ export default function StudiKasusDetail() {
               />
             </label>
           </div>
-          {panjangParsed.valid && lebarParsed.valid && (
-            <LahanPreview
-              panjang={panjangParsed.value ?? 0}
-              lebar={lebarParsed.value ?? 0}
-              arahHadap={form.arahHadap}
-            />
-          )}
         </fieldset>
 
         <div className="dexter-form-full project-links">

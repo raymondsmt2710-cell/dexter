@@ -14,7 +14,7 @@ import { buildAnalysisInsights, buildTimeline } from "./workspace";
 
 const FALLBACK_DISCLAIMER =
   "Alat bantu analisis awal. Tidak menggantikan perhitungan dan pengesahan " +
-  "insinyur sipil bersertifikat. StructCollapse AI ditujukan untuk edukasi " +
+  "insinyur sipil bersertifikat. Dexter ditujukan untuk edukasi " +
   "dan penelitian; jangan gunakan hasil ini sebagai satu-satunya dasar " +
   "keputusan desain atau keselamatan bangunan.";
 

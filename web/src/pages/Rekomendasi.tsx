@@ -8,8 +8,12 @@ import {
   postRekomendasi as kirimRekomendasi,
 } from "../api";
 import Alert from "../components/Alert";
+import AssistantPanel from "../components/AssistantPanel";
+import BudgetTimeline from "../components/BudgetTimeline";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/StatusBadge";
+import WorkspaceShell from "../components/WorkspaceShell";
+import { LayerList, StageChecklist } from "../components/WorkspacePanels";
 import { formatAngka, formatRupiah } from "../format";
 import { toneKeyakinan } from "../status";
 import { parseNumericInput } from "../numeric";
@@ -28,6 +32,7 @@ import type {
   RecommendationOut,
   StatusBahaya,
 } from "../types";
+import { buildRecommendationSuggestions, buildTimeline, type Suggestion } from "../workspace";
 
 const LABEL_STATUS: Record<string, string> = {
   belum_dicek: "Belum dicek",
@@ -76,6 +81,10 @@ export default function Rekomendasi() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<RecommendationOut | null>(null);
   const [loading, setLoading] = useState(false);
+  const [highlightedSuggestionId, setHighlightedSuggestionId] = useState<string | null>(
+    null,
+  );
+  const [highlightedOption, setHighlightedOption] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -210,12 +219,43 @@ export default function Rekomendasi() {
     setLoading(true);
     try {
       const data = await kirimRekomendasi(payload);
+      setHighlightedSuggestionId(null);
+      setHighlightedOption(null);
       setResult(data);
     } catch (caught) {
       setResult(null);
       setError(describeApiError(caught));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const suggestions = result ? buildRecommendationSuggestions(result) : [];
+  const timeline = buildTimeline("C");
+
+  const sorotUsulan = (id: string | null) => {
+    setHighlightedSuggestionId(id);
+    const found = id ? suggestions.find((item) => item.id === id) : undefined;
+    setHighlightedOption(found ? found.sesudah.kode : null);
+  };
+
+  const pilihUsulan = (suggestion: Suggestion) => {
+    const kode = suggestion.sesudah.kode;
+    setHighlightedSuggestionId(suggestion.id);
+    setHighlightedOption(kode);
+    if (typeof document === "undefined") {
+      return;
+    }
+    const element = document.getElementById(`opsi-${kode}`);
+    if (element && typeof element.scrollIntoView === "function") {
+      const reduceMotion =
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      element.scrollIntoView({
+        block: "nearest",
+        behavior: reduceMotion ? "auto" : "smooth",
+      });
     }
   };
 
@@ -502,29 +542,71 @@ export default function Rekomendasi() {
       </section>
 
       {result && (
-        <section
-          className="hasil-skrining"
-          aria-label="Hasil rekomendasi awal"
-          aria-live="polite"
-        >
-          <div className="dexter-hero">
-            <p className="eyebrow">Hasil rekomendasi awal</p>
-            <h2>{result.lokasi}</h2>
-            <p className="dexter-disclaimer">
-              <strong>{result.label}.</strong> {result.disclaimer}
-            </p>
-          </div>
-
-          <h3>Opsi pembanding</h3>
-          <div className="rekomendasi-grid">
-            {result.opsi.map((opsi) => (
-              <article key={opsi.kode} className="dexter-card rekomendasi-card">
-                <div className="rekomendasi-card-head">
-                  <h3>{opsi.judul}</h3>
-                  <StatusBadge tone={toneKeyakinan(opsi.tingkat_keyakinan)}>
-                    Keyakinan {labelStatus(opsi.tingkat_keyakinan)}
-                  </StatusBadge>
+        <div className="ws-results">
+          <WorkspaceShell
+            title={`Rekomendasi awal · ${result.lokasi}`}
+            kicker="Kanvas opsi"
+            meta={`${result.opsi.length} opsi pembanding`}
+            left={
+              <div className="ws-panel">
+                <div className="ws-panel-heading">
+                  <div>
+                    <p className="ws-panel-kicker">Tahap</p>
+                    <h2>Tahap proyek</h2>
+                  </div>
                 </div>
+                <StageChecklist steps={timeline} />
+                <LayerList
+                  items={[
+                    {
+                      id: "opsi",
+                      label: "Opsi pembanding",
+                      swatch: "struktur",
+                      active: result.opsi.length > 0,
+                    },
+                    {
+                      id: "pondasi",
+                      label: "Skrining pondasi",
+                      swatch: "lahan",
+                      active: true,
+                    },
+                    {
+                      id: "rab",
+                      label: "RAB dasar & jejak hitung",
+                      swatch: "biaya",
+                      active: result.rab_dasar.length > 0,
+                    },
+                  ]}
+                />
+              </div>
+            }
+            canvas={
+              <div aria-live="polite" aria-label="Hasil rekomendasi awal">
+                <p className="dexter-disclaimer">
+                  <strong>{result.label}.</strong> {result.disclaimer}
+                </p>
+
+                <h3>Opsi pembanding</h3>
+                <div className="rekomendasi-grid">
+                  {result.opsi.map((opsi) => (
+                    <article
+                      key={opsi.kode}
+                      id={`opsi-${opsi.kode}`}
+                      className={`dexter-card rekomendasi-card${
+                        highlightedOption === opsi.kode ? " is-highlighted" : ""
+                      }`}
+                    >
+                      <div className="rekomendasi-card-head">
+                        <h3>{opsi.judul}</h3>
+                        <StatusBadge tone={toneKeyakinan(opsi.tingkat_keyakinan)}>
+                          Keyakinan {labelStatus(opsi.tingkat_keyakinan)}
+                        </StatusBadge>
+                      </div>
+                      {highlightedOption === opsi.kode && (
+                        <p className="ws-highlight-note" role="status">
+                          Disorot dari asisten — opsi {opsi.kode}.
+                        </p>
+                      )}
                 <p className="rekomendasi-biaya">
                   {formatRupiah(opsi.estimasi_biaya)}
                 </p>
@@ -574,6 +656,7 @@ export default function Rekomendasi() {
             ))}
           </div>
 
+          <h3>Skrining pondasi &amp; data hilang</h3>
           <div className="tanah-result-grid">
             <article className="dexter-card">
               <h3>Skrining pondasi</h3>
@@ -675,7 +758,33 @@ export default function Rekomendasi() {
               </table>
             </div>
           </section>
-        </section>
+              </div>
+            }
+            assistant={
+              <AssistantPanel
+                suggestions={suggestions}
+                heading="Usulan opsi"
+                highlightedSuggestionId={highlightedSuggestionId}
+                onHighlightSuggestion={sorotUsulan}
+                onApply={pilihUsulan}
+                onReject={pilihUsulan}
+                emptyMessage="Hasil rekomendasi belum memuat opsi pembanding untuk dibandingkan."
+              />
+            }
+            bottom={
+              <BudgetTimeline
+                budget={{
+                  value: result.total_rab_dasar,
+                  label: "RAB dasar",
+                  note: "Perkiraan awal — bukan penawaran harga.",
+                  source: `Hasil rekomendasi · ${result.rab_dasar.length} baris material`,
+                }}
+                timeline={timeline}
+                links={[{ to: "/rab", label: "Hitung RAB" }]}
+              />
+            }
+          />
+        </div>
       )}
     </div>
   );
