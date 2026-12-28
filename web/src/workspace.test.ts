@@ -214,6 +214,7 @@ describe("buildRabInsights", () => {
       "rab-harga-contoh",
     ]);
     expect(temuan[0].isi).toBe("Rp15.500.000 dari 2 baris material.");
+    expect(temuan[0].sumber).toBe("RAB perkiraan awal");
     expect(temuan[1].judul).toBe("besi mendominasi");
     expect(temuan[1].isi).toContain("Rp9.000.000");
     expect(temuan[1].isi).toContain("58,1% dari total");

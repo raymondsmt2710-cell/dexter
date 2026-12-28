@@ -147,7 +147,10 @@ export function buildRabInsights(result: RabOut): Insight[] {
       id: "rab-total",
       judul: "Total RAB",
       isi: `${formatRupiah(result.total)} dari ${result.lines.length} baris material.`,
-      sumber: `${result.label}${result.perkiraan_awal ? " · perkiraan awal" : ""}`,
+      sumber:
+        result.perkiraan_awal && !/perkiraan awal/i.test(result.label)
+          ? `${result.label} · perkiraan awal`
+          : result.label,
       tone: "info",
     },
   ];

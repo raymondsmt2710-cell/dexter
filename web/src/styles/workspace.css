@@ -70,6 +70,15 @@
   }
 }
 
+.ws-canvas-body .dexter-table {
+  min-width: 1560px;
+}
+
+.ws-canvas-body .dexter-table th,
+.ws-canvas-body .dexter-table td {
+  line-height: 1.45;
+}
+
 .ws-canvas-body h3 {
   margin: 1rem 0 0.5rem;
   font-size: 1rem;
@@ -205,8 +214,8 @@
 .ws-layer-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  justify-content: flex-start;
+  gap: 0.55rem;
   min-height: 2rem;
   padding: 0.3rem 0.5rem;
   border: 1px solid var(--border);
