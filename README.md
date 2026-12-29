@@ -39,6 +39,7 @@ mode kegagalan sebuah desain pada fase perancangan, **sebelum dibangun**.
 | **Dexter 3** | **Perluasan tanah & geologi, katalog material, galeri arsitektur, rekomendasi 2-3 opsi** | **SELESAI** |
 | **Dexter UI/UX** | **Token visual, navigasi berkelompok, beranda alur 6 langkah, migrasi seluruh halaman** | **SELESAI** |
 | **Dexter Studi Kasus** | **Tahap A: studi kasus rumah saya (lokasi, peta/GPS, lahan, hapus data pribadi)** | **SELESAI** |
+| **Dexter Ruang Kerja** | **Tahap 1 (UI-only): ruang kerja konstruksi, asisten data nyata, lembar geser ponsel, mode lapangan** | **SELESAI** |
 
 Rencana waktu lengkap: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
@@ -348,6 +349,37 @@ atau variabel lingkungan baru.
 - Baca [`docs/PHASE3_DEXTER_LIMITATIONS.md`](docs/PHASE3_DEXTER_LIMITATIONS.md)
   sebelum memakai fitur Fase 3.
 
+### Dexter Ruang Kerja Konstruksi (Tahap 1, UI-only)
+
+Tampilan Dexter kini bergaya kertas-tinta gambar kerja dengan font IBM Plex
+yang di-host sendiri (`web/public/fonts/`). Halaman kerja `/analisis`,
+`/studi-kasus/:id`, hasil `/rekomendasi`, dan hasil `/rab` memakai kerangka
+ruang kerja: tahap dan lapisan di kiri, kanvas di tengah, asisten di kanan,
+serta anggaran dan linimasa di bawah.
+
+- Desktop memakai grid `260px | kanvas | 340px`; tablet menumpuk satu kolom;
+  ponsel memakai tab bawah `Tahap | Asisten | Biaya` dengan lembar geser
+  (Escape menutup dan mengembalikan fokus ke tombol tab).
+- Asisten hanya menampilkan data nyata dari API yang sudah ada (opsi
+  rekomendasi, ringkasan analisis, baris RAB, studi kasus) dan keadaan kosong
+  yang jujur. Tombol Terapkan/Tolak hanya status tampilan dan **belum
+  disimpan ke server**.
+- Linimasa adalah daftar tahap nyata (Lokasi & Lahan, Denah, Analisis,
+  Rekomendasi, RAB, 3D), bukan jadwal tanggal. Anggaran berasal dari total RAB
+  atau RAB dasar rekomendasi, dengan keadaan "belum dihitung" bila belum ada.
+- Mode lapangan di header (`localStorage` `dexter-field-mode`, `aria-pressed`)
+  memperbesar tombol menjadi minimal 56 px dan menaikkan kontras.
+- Viewer 3D membatasi devicePixelRatio, menghentikan render saat di luar layar
+  atau unmount, mendukung tombol panah/+/- pada kanvas, mempertahankan kamera
+  saat sorotan/deformasi berubah, dan menyediakan tombol "Tampilan 2D" serta
+  fallback 2D otomatis bila WebGL tidak tersedia.
+- Tidak ada perubahan backend, API, skema database, atau dependensi npm baru.
+  Tahap 2 (asisten/linimasa persisten) memerlukan persetujuan terpisah.
+
+Catatan lengkap dan bukti tangkapan layar:
+[`docs/superpowers/notes/2026-12-28-dexter-ruang-kerja-konstruksi-notes.md`](docs/superpowers/notes/2026-12-28-dexter-ruang-kerja-konstruksi-notes.md),
+[`docs/superpowers/screenshots/2026-12-28-ruang-kerja/`](docs/superpowers/screenshots/2026-12-28-ruang-kerja/).
+
 ## Struktur proyek
 
 ```
@@ -372,8 +404,10 @@ dexter/
 │   └── cli/                  # antarmuka baris perintah
 ├── web/                      # Vite + React + TypeScript + Three.js
 │   ├── public/panduan/       # diagram SVG statis panduan
-│   ├── src/components/       # viewer, panel kontrol, panel hasil
+│   ├── public/fonts/         # IBM Plex WOFF2 yang di-host sendiri
+│   ├── src/components/       # viewer, panel kontrol, ruang kerja, panel hasil
 │   ├── src/pages/            # halaman Dexter (akun, kalkulator, RAB, laporan)
+│   ├── src/styles/           # token, base, layout, komponen, halaman, ruang kerja
 │   └── dist/                 # hasil build (tidak di-commit)
 ├── migrations/               # migrasi Alembic (skema awal users + projects)
 ├── tests/                    # pytest (466 tes)
