@@ -116,3 +116,12 @@
 - [x] Periksa visual: tidak ada overflow horizontal, kontras, field mode.
 - [x] Tulis catatan `docs/superpowers/notes/2026-12-28-dexter-ruang-kerja-konstruksi-notes.md`, perbarui README.
 - [x] Commit dan laporkan.
+
+### Task 7: Tindak lanjut audit celah brief (pasca-merge)
+
+- [x] Tes + implementasi `buildAnalysisProcess` dan komponen `AnalysisProcess` (langkah nyata di atas kanvas, `role="status"`, status teks).
+- [x] Tes + implementasi `Insight.highlight` dan sorotan asisten pada denah lahan, peta studi kasus, dan baris RAB (kelas `is-highlighted`, `aria-pressed`, catatan teks status).
+- [x] Sorotan node 3D menandai temuan terkait (`highlightedNode`).
+- [x] `npm test` (20 berkas, 133 tes) dan `npm run build` lulus.
+- [x] Verifikasi CDP terfokus 10/10 lulus tanpa error konsol; regenerasi 18 tangkapan layar + 6 tangkapan layar bukti baru.
+- [x] Perbarui catatan dan README.

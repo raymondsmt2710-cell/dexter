@@ -363,7 +363,12 @@ serta anggaran dan linimasa di bawah.
 - Asisten hanya menampilkan data nyata dari API yang sudah ada (opsi
   rekomendasi, ringkasan analisis, baris RAB, studi kasus) dan keadaan kosong
   yang jujur. Tombol Terapkan/Tolak hanya status tampilan dan **belum
-  disimpan ke server**.
+  disimpan ke server**. Temuan dapat menyorot elemen nyata di kanvas: node 3D,
+  pratinjau lahan atau peta studi kasus, dan baris tabel RAB, disertai catatan
+  teks status (bukan hanya warna).
+- Proses analisis menampilkan tiga langkah nyata di atas kanvas (parameter
+  model siap, menunggu respons solver beserta `elapsed_ms`, lalu temuan dan
+  kanvas diperbarui) tanpa timer atau animasi palsu.
 - Linimasa adalah daftar tahap nyata (Lokasi & Lahan, Denah, Analisis,
   Rekomendasi, RAB, 3D), bukan jadwal tanggal. Anggaran berasal dari total RAB
   atau RAB dasar rekomendasi, dengan keadaan "belum dihitung" bila belum ada.

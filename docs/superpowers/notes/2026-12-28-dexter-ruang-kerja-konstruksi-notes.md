@@ -126,7 +126,7 @@ dari respons API yang sudah ada; tidak ada data atau jadwal yang dikarang.
 
 ### Tes dan build (setelah perubahan terakhir)
 
-- `cd web; npm test` — **20 berkas, 127 tes lulus** (termasuk
+- `cd web; npm test` - **20 berkas, 133 tes lulus** (termasuk
   `contrast.test.ts`, `workspace.test.ts`, `workspaceComponents.test.tsx`,
   `fieldMode.test.tsx`).
 - `cd web; npm run build` — sukses (`tsc --noEmit` + `vite build`), aset
@@ -183,10 +183,49 @@ skrip CDP terfokus: **13/13 pemeriksaan lulus**, tanpa error konsol.
 - Audit 18 tangkapan layar dijalankan ulang setelah perbaikan; berkas di
   folder tangkapan layar sudah diganti dengan hasil build terbaru.
 
+### Tindak lanjut audit celah brief (setelah merge ke `main`)
+
+Audit ulang terhadap brief menemukan tiga celah yang belum ditangani dan
+kini sudah diimplementasikan tanpa menyentuh API/logika bisnis:
+
+- **Proses analisis nyata** — `buildAnalysisProcess` (murni, `workspace.ts`)
+  memetakan fase klien yang benar-benar terjadi (`boot | idle | running |
+  done | error` + ketersediaan parameter model) menjadi tiga langkah:
+  parameter model, respons solver, dan temuan/kanvas. Tidak ada timer,
+  persentase, atau animasi palsu; waktu solver diambil dari `elapsed_ms`
+  respons API. Komponen `AnalysisProcess` (`role="status"`,
+  `aria-live="polite"`) menampilkan label status teks (`selesai`, `sedang
+  berjalan`, `menunggu`, `gagal`) di atas kanvas `/analisis`.
+- **Sorotan asisten kontekstual** — `Insight.highlight` membawa target nyata:
+  `lahan` (pratinjau lahan studi kasus), `peta` (peta koordinat studi kasus),
+  dan `rab` (material pada baris RAB). `AssistantPanel` menampilkan tombol
+  sorot ber-`aria-pressed` untuk target tersebut; halaman menyorot elemen
+  sasaran dengan kelas `is-highlighted` dan **catatan teks status** (bukan
+  hanya warna): "Disorot dari asisten — ...". Sorotan node 3D kini juga
+  menandai temuan terkait di panel asisten. Klik ulang membatalkan sorotan;
+  memilih sorotan lain memindahkan sorotan.
+- **Bukti visual baru** — 6 tangkapan layar tambahan (proses analisis desktop
+  dan ponsel, sorot lahan/peta studi kasus desktop dan tablet, sorot baris
+  RAB) ditambahkan; 18 tangkapan layar audit standar diregenerasi.
+
+Verifikasi setelah tindak lanjut:
+
+- `cd web; npm test` — **20 berkas, 133 tes lulus** (6 tes baru untuk proses
+  analisis, target sorotan, dan kelas sorotan).
+- `cd web; npm run build` — sukses.
+- Skrip CDP terfokus baru — **10/10 pemeriksaan lulus**, tanpa error konsol:
+  3 langkah proses selesai dengan waktu solver nyata; sorot node
+  `aria-pressed` + legenda kanvas dan bisa dibatalkan; sorot lahan/peta
+  memindahkan sorotan dengan catatan teks; sorot baris RAB menandai baris dan
+  teks "Disorot" lalu bisa dibatalkan; ponsel 390 proses tampil di kanvas
+  tanpa overflow; tablet 768 kanvas studi kasus bertumpuk tanpa overflow.
+- Audit 3 viewport diulang: tidak ada overflow horizontal halaman; 18 PNG
+  standar sudah diganti dengan hasil build terbaru.
+
 ### Tangkapan layar
 
-Disimpan di `docs/superpowers/screenshots/2026-12-28-ruang-kerja/` (18 PNG,
-sekitar 1,6 MB; 390x844, 768x1024, 1440x900):
+Disimpan di `docs/superpowers/screenshots/2026-12-28-ruang-kerja/` (24 PNG;
+390x844, 768x1024, 1440x900):
 
 - `01-beranda-*` (3 ukuran)
 - `02-analisis-*` (3 ukuran + `02-analisis-390x844-kanvas.png`)
@@ -195,6 +234,12 @@ sekitar 1,6 MB; 390x844, 768x1024, 1440x900):
 - `05-rab-hasil-*` (3 ukuran)
 - `06-rab-sheet-asisten-390x844.png` (lembar geser asisten)
 - `07-mode-lapangan-390x844.png` (mode lapangan)
+- `08-analisis-proses-1440x900.png`,
+  `09-analisis-proses-390x844.png` (langkah proses nyata)
+- `10-studi-kasus-sorot-lahan-1440x900.png`,
+  `11-studi-kasus-sorot-peta-1440x900.png`,
+  `12-studi-kasus-sorot-lahan-768x1024.png` (sorotan denah/peta)
+- `13-rab-sorot-baris-1440x900.png` (sorotan baris RAB)
 
 Tangkapan layar diperiksa visual: tata letak desktop tiga kolom dengan baris
 bawah, tablet menumpuk, ponsel menampilkan kanvas di atas dan tab bawah; tidak
@@ -230,15 +275,17 @@ ada teks terpotong atau tumpang tindih.
    (bila `web/dist` belum ada: `cd web; npm run build`).
 2. Buka `http://127.0.0.1:8000/` di desktop: header kertas-tinta, tombol
    "Mode lapangan", Beranda dengan "Enam langkah".
-3. Buka `/analisis`: ruang kerja 3 kolom, kanvas 3D kertas, tombol "Sorot node
-   N di kanvas" di asisten, fokus ke kanvas lalu tekan panah/+/-.
+3. Buka `/analisis`: ruang kerja 3 kolom, panel "Proses analisis" tiga langkah
+   nyata di atas kanvas 3D kertas, tombol "Sorot node N di kanvas" di asisten
+   (menyorot temuan dan node), fokus ke kanvas lalu tekan panah/+/-.
 4. Buka `/studi-kasus/<id>`: kanvas pratinjau lahan + peta, tahap A aktif,
-   asisten temuan, form ubah di bawah.
+   asisten temuan dengan tombol "Sorot lahan di denah"/"Sorot lokasi di peta",
+   form ubah di bawah.
 5. Buka `/rekomendasi`, isi wilayah lalu kirim: hasil memakai ruang kerja;
    klik "Terapkan"/"Tolak"/"Sorot di kanvas" di asisten (catatan "belum
    disimpan ke server" muncul; kartu opsi tersorot).
 6. Buka `/rab`, klik "Susun RAB": tabel di kanvas, total di bawah, asisten
-   temuan RAB.
+   temuan RAB; klik "Sorot N baris di tabel RAB" untuk menandai baris.
 7. Perkecil ke 390 px: tab bawah `Tahap | Asisten | Biaya`, buka "Asisten"
    (lembar geser), tekan Escape (fokus kembali ke tab).
 8. Aktifkan "Mode lapangan": tombol membesar (>= 56 px), kontras naik; muat
