@@ -52,6 +52,17 @@
   align-items: start;
 }
 
+.studi-highlight-note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.lahan-preview.is-highlighted svg,
+.peta-figure.is-highlighted .peta-map {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .studi-kanvas .lahan-preview {
   margin-top: 0;
 }
@@ -82,6 +93,32 @@
 .ws-canvas-body h3 {
   margin: 1rem 0 0.5rem;
   font-size: 1rem;
+}
+
+/* Sorotan baris RAB dari asisten */
+
+.ws-canvas-body .dexter-table tbody tr.is-highlighted td {
+  background: var(--accent-soft);
+}
+
+.ws-canvas-body .dexter-table tbody tr.is-highlighted td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.ws-row-flag {
+  display: inline-block;
+  margin-right: 0.4rem;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
 }
 
 .ws-canvas-body > div > .dexter-disclaimer:first-child,
@@ -390,9 +427,19 @@
   line-height: 1.45;
 }
 
+.ws-insight.is-highlighted {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  background: var(--accent-soft);
+}
+
 .ws-insight h4 {
   margin: 0 0 0.2rem;
   font-size: 0.88rem;
+}
+
+.ws-insight button {
+  margin-top: 0.4rem;
 }
 
 .ws-insight p {
@@ -556,6 +603,96 @@
   line-height: 1.45;
 }
 
+/* Proses analisis: langkah nyata tanpa animasi palsu */
+
+.ws-process-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.ws-canvas .ws-process-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ws-process-step {
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.ws-process-step p {
+  margin: 0.15rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.ws-process-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.ws-process-head strong {
+  font-size: 0.82rem;
+}
+
+.ws-process-status {
+  flex: none;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ws-process-step[data-status="selesai"] {
+  border-left-color: var(--green);
+}
+
+.ws-process-step[data-status="selesai"] .ws-process-status {
+  border-color: var(--green);
+  background: var(--success-soft);
+  color: var(--success-ink);
+}
+
+.ws-process-step[data-status="aktif"] {
+  border-color: var(--accent);
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ws-process-step[data-status="aktif"] .ws-process-status {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.ws-process-step[data-status="gagal"] {
+  border-left-color: var(--red);
+}
+
+.ws-process-step[data-status="gagal"] .ws-process-status {
+  border-color: var(--red);
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
 /* Anggaran & linimasa bawah */
 
 .ws-bottom-grid {
@@ -682,6 +819,10 @@
   .workspace-shell {
     display: block;
     padding-bottom: 4.5rem;
+  }
+
+  .ws-canvas .ws-process-list {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .ws-left,

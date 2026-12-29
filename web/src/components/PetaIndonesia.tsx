@@ -37,6 +37,7 @@ interface PetaIndonesiaProps {
   presets?: TitikPeta[];
   ariaLabel?: string;
   className?: string;
+  highlighted?: boolean;
 }
 
 export default function PetaIndonesia({
@@ -46,8 +47,12 @@ export default function PetaIndonesia({
   presets = PRESET_DEFAULT,
   ariaLabel = ARIA_DEFAULT,
   className,
+  highlighted = false,
 }: PetaIndonesiaProps) {
   const titik = penanda ? titikDariKoordinat(penanda.lat, penanda.lon) : null;
+  const kelasFigure = ["peta-figure", className, highlighted ? "is-highlighted" : ""]
+    .filter(Boolean)
+    .join(" ");
 
   const handleKlik = (event: MouseEvent<SVGSVGElement>) => {
     const kotak = event.currentTarget.getBoundingClientRect();
@@ -61,7 +66,7 @@ export default function PetaIndonesia({
   };
 
   return (
-    <figure className={className ? `peta-figure ${className}` : "peta-figure"}>
+    <figure className={kelasFigure}>
       <svg
         className="peta-map"
         viewBox={`0 0 ${PETA_LEBAR} ${PETA_TINGGI}`}

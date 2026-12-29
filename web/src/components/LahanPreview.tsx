@@ -4,13 +4,19 @@ interface LahanPreviewProps {
   panjang: number;
   lebar: number;
   arahHadap: string;
+  highlighted?: boolean;
 }
 
 const LABEL_ARAH: Record<string, string> = Object.fromEntries(
   ARAH_HADAP_OPTIONS.map((o) => [o.value, o.label]),
 );
 
-export default function LahanPreview({ panjang, lebar, arahHadap }: LahanPreviewProps) {
+export default function LahanPreview({
+  panjang,
+  lebar,
+  arahHadap,
+  highlighted = false,
+}: LahanPreviewProps) {
   if (!Number.isFinite(panjang) || !Number.isFinite(lebar) || panjang <= 0 || lebar <= 0) {
     return null;
   }
@@ -24,7 +30,7 @@ export default function LahanPreview({ panjang, lebar, arahHadap }: LahanPreview
   const labelArah = LABEL_ARAH[arahHadap] ?? arahHadap;
 
   return (
-    <figure className="lahan-preview">
+    <figure className={`lahan-preview${highlighted ? " is-highlighted" : ""}`}>
       <svg
         viewBox={`0 0 ${lebarKanvas} ${tinggiKanvas}`}
         role="img"

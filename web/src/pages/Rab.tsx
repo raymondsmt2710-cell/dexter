@@ -26,6 +26,7 @@ export default function Rab() {
   const [result, setResult] = useState<RabOut | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [highlightedInsightId, setHighlightedInsightId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,6 +66,7 @@ export default function Rab() {
   const handleSubmit = async () => {
     setError(null);
     setResult(null);
+    setHighlightedInsightId(null);
     const luasParsed = parseNumericInput(luas, 0);
     if (!luasParsed.valid || luasParsed.value === null || luasParsed.value <= 0) {
       setError("Luas lantai harus angka lebih dari 0 m².");
@@ -115,6 +117,15 @@ export default function Rab() {
   const timeline = buildTimeline("D");
   const insights = result ? buildRabInsights(result) : [];
   const hasContoh = result ? result.lines.some((line) => line.wilayah === "Contoh") : false;
+  const activeHighlight = insights.find(
+    (insight) => insight.id === highlightedInsightId,
+  )?.highlight;
+  const highlightedMaterials = new Set(
+    activeHighlight?.kind === "rab" ? activeHighlight.materials : [],
+  );
+  const highlightedRowCount = result
+    ? result.lines.filter((line) => highlightedMaterials.has(line.material)).length
+    : 0;
 
   return (
     <div className="dexter-page dexter-page-wide">
@@ -344,6 +355,11 @@ export default function Rab() {
                 <p className="dexter-disclaimer">
                   <strong>Perkiraan awal.</strong> {result.disclaimer}
                 </p>
+                {highlightedRowCount > 0 && (
+                  <p className="ws-highlight-note" role="status">
+                    Disorot dari asisten — {highlightedRowCount} baris material.
+                  </p>
+                )}
                 <div className="dexter-table-wrap">
                   <table className="dexter-table">
                     <caption className="sr-only">Rincian RAB per material</caption>
@@ -362,9 +378,17 @@ export default function Rab() {
                       </tr>
                     </thead>
                     <tbody>
-                      {result.lines.map((line) => (
-                        <tr key={line.material}>
-                          <td>{line.material}</td>
+                      {result.lines.map((line) => {
+                        const disorot = highlightedMaterials.has(line.material);
+                        return (
+                        <tr
+                          key={line.material}
+                          className={disorot ? "is-highlighted" : undefined}
+                        >
+                          <td>
+                            {disorot && <span className="ws-row-flag">Disorot</span>}
+                            {line.material}
+                          </td>
                           <td>{formatAngka(line.volume)}</td>
                           <td>{line.satuan}</td>
                           <td>{formatRupiah(line.harga)}</td>
@@ -375,7 +399,8 @@ export default function Rab() {
                           <td>{line.rumus}</td>
                           <td>{line.asumsi}</td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -385,6 +410,10 @@ export default function Rab() {
               <AssistantPanel
                 insights={insights}
                 heading="Temuan RAB"
+                highlightedInsightId={highlightedInsightId}
+                onHighlightInsight={(insight) =>
+                  setHighlightedInsightId(insight ? insight.id : null)
+                }
                 emptyMessage="Belum ada baris RAB untuk dirangkum."
               />
             }

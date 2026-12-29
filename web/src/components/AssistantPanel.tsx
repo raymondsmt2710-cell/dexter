@@ -12,11 +12,25 @@ interface AssistantPanelProps {
   heading?: string;
   highlightedSuggestionId?: string | null;
   onHighlightSuggestion?: (id: string | null) => void;
+  highlightedNode?: number | null;
   onHighlightNode?: (node: number | null) => void;
+  highlightedInsightId?: string | null;
+  onHighlightInsight?: (insight: Insight | null) => void;
   onApply?: (suggestion: Suggestion) => void;
   onReject?: (suggestion: Suggestion) => void;
   decisions?: Record<string, Decision>;
   onDecisionChange?: (suggestion: Suggestion, decision: Decision | null) => void;
+}
+
+function labelSorot(highlight: NonNullable<Insight["highlight"]>): string {
+  switch (highlight.kind) {
+    case "lahan":
+      return "Sorot lahan di denah";
+    case "peta":
+      return "Sorot lokasi di peta";
+    case "rab":
+      return `Sorot ${highlight.materials.length} baris di tabel RAB`;
+  }
 }
 
 function DaftarTeks({ judul, isi }: { judul: string; isi: string[] }) {
@@ -46,7 +60,10 @@ export default function AssistantPanel({
   heading = "Ringkasan & usulan",
   highlightedSuggestionId,
   onHighlightSuggestion,
+  highlightedNode,
   onHighlightNode,
+  highlightedInsightId,
+  onHighlightInsight,
   onApply,
   onReject,
   decisions,
@@ -54,10 +71,19 @@ export default function AssistantPanel({
 }: AssistantPanelProps) {
   const [internalDecisions, setInternalDecisions] = useState<Record<string, Decision>>({});
   const [localHighlight, setLocalHighlight] = useState<string | null>(null);
+  const [localInsightHighlight, setLocalInsightHighlight] = useState<string | null>(null);
   const decisionMap = decisions ?? internalDecisions;
 
   const highlightedId =
     highlightedSuggestionId !== undefined ? highlightedSuggestionId : localHighlight;
+  const activeInsightId =
+    highlightedInsightId !== undefined ? highlightedInsightId : localInsightHighlight;
+
+  const sorotTemuan = (insight: Insight) => {
+    const next = activeInsightId === insight.id ? null : insight.id;
+    setLocalInsightHighlight(next);
+    onHighlightInsight?.(next ? insight : null);
+  };
 
   const putuskan = (suggestion: Suggestion, decision: Decision) => {
     const current = decisionMap[suggestion.id];
@@ -225,24 +251,51 @@ export default function AssistantPanel({
         <section className="ws-assistant-section" aria-label="Temuan data">
           <h3>Temuan data</h3>
           <ul className="ws-insight-list">
-            {insights.map((insight) => (
-              <li key={insight.id}>
-                <article className="ws-insight" data-tone={insight.tone}>
-                  <h4>{insight.judul}</h4>
-                  <p>{insight.isi}</p>
-                  <span className="ws-insight-sumber">Sumber: {insight.sumber}</span>
-                  {insight.highlightNode != null && onHighlightNode && (
-                    <button
-                      type="button"
-                      className="dexter-button-tertiary"
-                      onClick={() => onHighlightNode(insight.highlightNode ?? null)}
-                    >
-                      Sorot node {insight.highlightNode} di kanvas
-                    </button>
-                  )}
-                </article>
-              </li>
-            ))}
+            {insights.map((insight) => {
+              const highlight = insight.highlight;
+              const insightActive =
+                highlight !== undefined && activeInsightId === insight.id;
+              const nodeActive =
+                insight.highlightNode != null && highlightedNode === insight.highlightNode;
+              const tombolTemuan =
+                highlight !== undefined &&
+                onHighlightInsight !== undefined &&
+                (highlight.kind !== "rab" || highlight.materials.length > 0);
+              return (
+                <li key={insight.id}>
+                  <article
+                    className={`ws-insight${insightActive || nodeActive ? " is-highlighted" : ""}`}
+                    data-tone={insight.tone}
+                  >
+                    <h4>{insight.judul}</h4>
+                    <p>{insight.isi}</p>
+                    <span className="ws-insight-sumber">Sumber: {insight.sumber}</span>
+                    {insight.highlightNode != null && onHighlightNode && (
+                      <button
+                        type="button"
+                        className="dexter-button-tertiary"
+                        aria-pressed={nodeActive}
+                        onClick={() =>
+                          onHighlightNode(nodeActive ? null : (insight.highlightNode ?? null))
+                        }
+                      >
+                        Sorot node {insight.highlightNode} di kanvas
+                      </button>
+                    )}
+                    {tombolTemuan && highlight && (
+                      <button
+                        type="button"
+                        className="dexter-button-tertiary"
+                        aria-pressed={insightActive}
+                        onClick={() => sorotTemuan(insight)}
+                      >
+                        {labelSorot(highlight)}
+                      </button>
+                    )}
+                  </article>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

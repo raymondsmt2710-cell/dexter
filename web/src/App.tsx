@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { getDemo, getHealth, runAnalysis } from "./api";
+import AnalysisProcess from "./components/AnalysisProcess";
 import AssistantPanel from "./components/AssistantPanel";
 import BudgetTimeline from "./components/BudgetTimeline";
 import ControlPanel from "./components/ControlPanel";
@@ -10,7 +11,7 @@ import ResultsPanel from "./components/ResultsPanel";
 import WorkspaceShell from "./components/WorkspaceShell";
 import { LayerList, StageChecklist } from "./components/WorkspacePanels";
 import type { AnalysisOut, AnalyzeRequest, HealthOut } from "./types";
-import { buildAnalysisInsights, buildTimeline } from "./workspace";
+import { buildAnalysisInsights, buildTimeline, type AnalysisPhase } from "./workspace";
 
 const FALLBACK_DISCLAIMER =
   "Alat bantu analisis awal. Tidak menggantikan perhitungan dan pengesahan " +
@@ -52,6 +53,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [showDeformed, setShowDeformed] = useState(true);
   const [highlightNode, setHighlightNode] = useState<number | null>(null);
+  const [phase, setPhase] = useState<AnalysisPhase>("boot");
 
   useEffect(() => {
     let cancelled = false;
@@ -66,6 +68,7 @@ export default function App() {
         setRequest(demo);
 
         if (!healthOut.solver_available) {
+          setPhase("error");
           setError(
             "OpenSeesPy tidak terpasang di server. Pasang dependensi solver, " +
               'lalu jalankan ulang API: pip install -e ".[solver,web]"',
@@ -74,12 +77,15 @@ export default function App() {
         }
 
         setLoading(true);
+        setPhase("running");
         const output = await runAnalysis(demo);
         if (!cancelled) {
           setResult(output);
+          setPhase("done");
         }
       } catch (caught) {
         if (!cancelled) {
+          setPhase("error");
           setError(toMessage(caught));
         }
       } finally {
@@ -109,10 +115,13 @@ export default function App() {
     setLoading(true);
     setError(null);
     setHighlightNode(null);
+    setPhase("running");
     try {
       const output = await runAnalysis(request);
       setResult(output);
+      setPhase("done");
     } catch (caught) {
+      setPhase("error");
       setError(toMessage(caught));
     } finally {
       setLoading(false);
@@ -126,9 +135,12 @@ export default function App() {
     try {
       const demo = await getDemo();
       setRequest(demo);
+      setPhase("running");
       const output = await runAnalysis(demo);
       setResult(output);
+      setPhase("done");
     } catch (caught) {
+      setPhase("error");
       setError(toMessage(caught));
     } finally {
       setLoading(false);
@@ -187,18 +199,23 @@ export default function App() {
     </>
   );
 
-  const canvas = result ? (
-    <FrameViewer
-      model={result.model}
-      displacements={result.displacements}
-      showDeformed={showDeformed}
-      scaleFactor={scaleFactor}
-      highlightNode={highlightNode}
-    />
-  ) : (
-    <div className="viewer-empty">
-      <p>{loading ? "Menghitung model contoh…" : "Belum ada hasil analisis."}</p>
-    </div>
+  const canvas = (
+    <>
+      <AnalysisProcess phase={phase} requestReady={Boolean(request)} result={result} />
+      {result ? (
+        <FrameViewer
+          model={result.model}
+          displacements={result.displacements}
+          showDeformed={showDeformed}
+          scaleFactor={scaleFactor}
+          highlightNode={highlightNode}
+        />
+      ) : (
+        <div className="viewer-empty">
+          <p>{loading ? "Menghitung model contoh…" : "Belum ada hasil analisis."}</p>
+        </div>
+      )}
+    </>
   );
 
   return (
@@ -246,9 +263,8 @@ export default function App() {
           <AssistantPanel
             insights={insights}
             heading="Temuan analisis"
-            onHighlightNode={(node) =>
-              setHighlightNode((prev) => (prev === node ? null : node))
-            }
+            highlightedNode={highlightNode}
+            onHighlightNode={setHighlightNode}
             emptyMessage={
               loading
                 ? "Sedang menghitung model contoh. Temuan akan muncul setelah perhitungan selesai."

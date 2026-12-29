@@ -55,6 +55,7 @@ export default function StudiKasusDetail() {
   const [saving, setSaving] = useState(false);
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [highlightedInsightId, setHighlightedInsightId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -230,6 +231,11 @@ export default function StudiKasusDetail() {
   const panjangValid = panjangParsed.valid && lebarParsed.valid;
   const timeline = buildTimeline("A", { belumTersedia: ["B", "C", "R", "D", "E"] });
   const insights = buildStudiKasusInsights(data);
+  const highlightedKind = insights.find(
+    (insight) => insight.id === highlightedInsightId,
+  )?.highlight?.kind;
+  const highlightLahan = highlightedKind === "lahan";
+  const highlightPeta = highlightedKind === "peta";
 
   return (
     <div className="dexter-page dexter-page-wide">
@@ -294,11 +300,22 @@ export default function StudiKasusDetail() {
         }
         canvas={
           <div className="studi-kanvas">
+            {highlightLahan && panjangValid && (
+              <p className="ws-highlight-note studi-highlight-note" role="status">
+                Disorot dari asisten — dimensi lahan pada denah.
+              </p>
+            )}
+            {highlightPeta && (
+              <p className="ws-highlight-note studi-highlight-note" role="status">
+                Disorot dari asisten — koordinat lokasi pada peta.
+              </p>
+            )}
             {panjangValid && (
               <LahanPreview
                 panjang={panjangParsed.value ?? 0}
                 lebar={lebarParsed.value ?? 0}
                 arahHadap={form.arahHadap}
+                highlighted={highlightLahan}
               />
             )}
             <div className="studi-kasus-map">
@@ -306,6 +323,7 @@ export default function StudiKasusDetail() {
                 penanda={penanda}
                 onPilih={(lat, lon) => pilihKoordinat(lat, lon, "peta")}
                 caption="Peta skematis untuk perkiraan lokasi awal, bukan batas wilayah resmi."
+                highlighted={highlightPeta}
               />
             </div>
           </div>
@@ -314,6 +332,10 @@ export default function StudiKasusDetail() {
           <AssistantPanel
             insights={insights}
             heading="Temuan studi kasus"
+            highlightedInsightId={highlightedInsightId}
+            onHighlightInsight={(insight) =>
+              setHighlightedInsightId(insight ? insight.id : null)
+            }
             emptyMessage="Belum ada data studi kasus untuk dirangkum."
           />
         }

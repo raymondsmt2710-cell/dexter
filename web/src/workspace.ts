@@ -35,6 +35,11 @@ export interface Suggestion {
 
 export type InsightTone = "info" | "ok" | "warn" | "danger";
 
+export type InsightHighlight =
+  | { kind: "lahan" }
+  | { kind: "peta" }
+  | { kind: "rab"; materials: string[] };
+
 export interface Insight {
   id: string;
   judul: string;
@@ -42,6 +47,7 @@ export interface Insight {
   sumber: string;
   tone: InsightTone;
   highlightNode?: number | null;
+  highlight?: InsightHighlight;
 }
 
 export type TimelineStatus = "selesai" | "aktif" | "menunggu" | "belum_tersedia";
@@ -164,6 +170,7 @@ export function buildRabInsights(result: RabOut): Insight[] {
     isi: `${formatRupiah(top.subtotal)} (${formatAngka(persen, 1)}% dari total), volume ${formatAngka(top.volume, 3)} ${top.satuan}.`,
     sumber: `Harga ${top.wilayah} · ${top.sumber} · ${top.tanggal}`,
     tone: "info",
+    highlight: { kind: "rab", materials: [top.material] },
   });
 
   const contoh = result.lines.filter((line) => line.wilayah === "Contoh");
@@ -174,6 +181,7 @@ export function buildRabInsights(result: RabOut): Insight[] {
       isi: `${contoh.length} dari ${result.lines.length} baris memakai wilayah "Contoh". Ganti dengan harga survei sebelum dipakai.`,
       sumber: 'RabOut.lines · wilayah "Contoh"',
       tone: "warn",
+      highlight: { kind: "rab", materials: contoh.map((line) => line.material) },
     });
   }
   return insights;
@@ -182,6 +190,10 @@ export function buildRabInsights(result: RabOut): Insight[] {
 /** Temuan nyata dari studi kasus rumah: lahan, koordinat, ketentuan lokal, tahap lanjutan. */
 export function buildStudiKasusInsights(item: StudiKasusOut): Insight[] {
   const luas = item.panjang_m * item.lebar_m;
+  const koordinat =
+    item.latitude !== null && item.longitude !== null
+      ? { lat: item.latitude, lon: item.longitude }
+      : null;
   const insights: Insight[] = [
     {
       id: "studi-lahan",
@@ -189,16 +201,17 @@ export function buildStudiKasusInsights(item: StudiKasusOut): Insight[] {
       isi: `${formatAngka(item.panjang_m, 2)} m × ${formatAngka(item.lebar_m, 2)} m = ${formatAngka(luas, 2)} m².`,
       sumber: "StudiKasusOut.panjang_m, lebar_m",
       tone: "info",
+      highlight: { kind: "lahan" },
     },
     {
       id: "studi-koordinat",
       judul: "Koordinat lokasi",
-      isi:
-        item.latitude !== null && item.longitude !== null
-          ? `${formatAngka(item.latitude, 6)}, ${formatAngka(item.longitude, 6)}${item.sumber_koordinat ? ` · sumber: ${item.sumber_koordinat}` : ""}.`
-          : "Koordinat belum diisi. Peta dan pemeriksaan lokasi belum dapat diverifikasi.",
+      isi: koordinat
+        ? `${formatAngka(koordinat.lat, 6)}, ${formatAngka(koordinat.lon, 6)}${item.sumber_koordinat ? ` · sumber: ${item.sumber_koordinat}` : ""}.`
+        : "Koordinat belum diisi. Peta dan pemeriksaan lokasi belum dapat diverifikasi.",
       sumber: "StudiKasusOut.latitude, longitude, sumber_koordinat",
-      tone: item.latitude !== null && item.longitude !== null ? "info" : "warn",
+      tone: koordinat ? "info" : "warn",
+      ...(koordinat ? { highlight: { kind: "peta" as const } } : {}),
     },
   ];
 
@@ -250,4 +263,109 @@ export function buildTimeline(
     }
     return { kode, label, status: "menunggu", keterangan: "menunggu" };
   });
+}
+
+export type AnalysisPhase = "boot" | "idle" | "running" | "done" | "error";
+export type ProcessStepStatus = "selesai" | "aktif" | "menunggu" | "gagal";
+
+export interface ProcessStep {
+  kode: string;
+  label: string;
+  status: ProcessStepStatus;
+  detail: string;
+}
+
+export interface AnalysisProcessInput {
+  phase: AnalysisPhase;
+  requestReady: boolean;
+  result: AnalysisOut | null;
+}
+
+/**
+ * Langkah proses analisis dari fase permintaan yang benar-benar terjadi di
+ * klien. Tidak ada timer atau persentase palsu; waktu solver diambil dari
+ * `elapsed_ms` respons API.
+ */
+export function buildAnalysisProcess({
+  phase,
+  requestReady,
+  result,
+}: AnalysisProcessInput): ProcessStep[] {
+  const langkahModel: ProcessStep = requestReady
+    ? {
+        kode: "model",
+        label: "Parameter model siap",
+        status: "selesai",
+        detail: "Geometri, penampang, material, dan beban tersedia di panel kiri.",
+      }
+    : phase === "error"
+      ? {
+          kode: "model",
+          label: "Parameter model belum siap",
+          status: "gagal",
+          detail: "Model contoh gagal dimuat. Periksa pesan peringatan di atas.",
+        }
+      : {
+          kode: "model",
+          label: "Menyiapkan parameter model",
+          status: "aktif",
+          detail: "Memuat model contoh dari server.",
+        };
+
+  let langkahSolver: ProcessStep;
+  if (phase === "running") {
+    langkahSolver = {
+      kode: "solver",
+      label: "Menunggu respons solver",
+      status: "aktif",
+      detail:
+        "Menunggu respons solver. Permintaan analisis elastis linier sedang dihitung server; waktu selesai diambil dari respons.",
+    };
+  } else if (phase === "done" && result) {
+    langkahSolver = {
+      kode: "solver",
+      label: "Respons solver diterima",
+      status: "selesai",
+      detail: `Solver ${result.solver} selesai dalam ${formatAngka(result.elapsed_ms, 1)} ms.`,
+    };
+  } else if (phase === "error" && requestReady) {
+    langkahSolver = {
+      kode: "solver",
+      label: "Permintaan solver gagal",
+      status: "gagal",
+      detail: "Lihat pesan peringatan di atas untuk penyebab dari server.",
+    };
+  } else {
+    langkahSolver = {
+      kode: "solver",
+      label: "Solver elastis linier",
+      status: "menunggu",
+      detail: requestReady
+        ? "Tekan Jalankan analisis untuk mengirim model."
+        : "Menunggu parameter model siap.",
+    };
+  }
+
+  let langkahTemuan: ProcessStep;
+  if (phase === "done" && result) {
+    const s = result.summary;
+    langkahTemuan = {
+      kode: "temuan",
+      label: "Temuan & kanvas diperbarui",
+      status: "selesai",
+      detail: `${s.node_count} node, ${s.element_count} elemen, ${s.story_count} lantai; perpindahan maksimum ${formatAngka(s.max_displacement * 1000, 3)} mm pada node ${s.max_displacement_node}.`,
+    };
+  } else {
+    langkahTemuan = {
+      kode: "temuan",
+      label: "Temuan & kanvas",
+      status: "menunggu",
+      detail:
+        phase === "error"
+          ? "Belum ada hasil baru untuk ditampilkan."
+          : "Temuan baru muncul setelah respons solver diterima.",
+    };
+  }
+
+  return [langkahModel, langkahSolver, langkahTemuan];
 }

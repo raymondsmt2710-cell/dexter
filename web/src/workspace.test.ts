@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildAnalysisInsights,
+  buildAnalysisProcess,
   buildRabInsights,
   buildRecommendationSuggestions,
   buildStudiKasusInsights,
@@ -219,8 +220,10 @@ describe("buildRabInsights", () => {
     expect(temuan[1].isi).toContain("Rp9.000.000");
     expect(temuan[1].isi).toContain("58,1% dari total");
     expect(temuan[1].sumber).toContain("Contoh");
+    expect(temuan[1].highlight).toEqual({ kind: "rab", materials: ["besi"] });
     expect(temuan[2].tone).toBe("warn");
     expect(temuan[2].isi).toContain('1 dari 2 baris memakai wilayah "Contoh"');
+    expect(temuan[2].highlight).toEqual({ kind: "rab", materials: ["besi"] });
   });
 
   it("mengembalikan daftar kosong bila belum ada baris RAB", () => {
@@ -253,8 +256,10 @@ describe("buildStudiKasusInsights", () => {
   it("menampilkan dimensi lahan, peringatan koordinat kosong, ketentuan lokal, dan tahap lanjutan", () => {
     const temuan = buildStudiKasusInsights(studi);
     expect(temuan[0].isi).toBe("12 m × 10 m = 120 m².");
+    expect(temuan[0].highlight).toEqual({ kind: "lahan" });
     expect(temuan[1].tone).toBe("warn");
     expect(temuan[1].isi).toContain("Koordinat belum diisi");
+    expect(temuan[1].highlight).toBeUndefined();
     expect(temuan[2].judul).toBe("Ketentuan lokal");
     expect(temuan[2].isi).toBe("Periksa kembali ketentuan daerah.");
     expect(temuan.at(-1)?.isi).toContain("belum tersambung");
@@ -271,6 +276,7 @@ describe("buildStudiKasusInsights", () => {
     expect(temuan[1].isi).toContain("-6,2");
     expect(temuan[1].isi).toContain("106,816666");
     expect(temuan[1].isi).toContain("GPS lapangan");
+    expect(temuan[1].highlight).toEqual({ kind: "peta" });
   });
 });
 
@@ -303,5 +309,65 @@ describe("buildTimeline", () => {
     for (const item of linimasa.slice(1)) {
       expect(item.status).toBe("belum_tersedia");
     }
+  });
+});
+
+describe("buildAnalysisProcess", () => {
+  const hasil: AnalysisOut = {
+    model: { nodes: [], elements: [] },
+    displacements: [],
+    reactions: [],
+    summary: {
+      max_displacement: 0.00125,
+      max_displacement_node: 7,
+      top_node_tag: 7,
+      top_ux: 0.00125,
+      top_uy: -0.0005,
+      top_uz: 0.0002,
+      total_fx: 1000,
+      total_fy: 12000,
+      total_fz: 500,
+      total_mx: 0,
+      total_my: 0,
+      total_mz: 0,
+      node_count: 8,
+      element_count: 12,
+      story_count: 2,
+      height: 7.2,
+    },
+    notes: ["Model elastis linier 3D."],
+    elapsed_ms: 1.5,
+    solver: "scipy",
+    disclaimer: "Perkiraan awal.",
+  };
+
+  it("mengikuti fase nyata: memuat model lalu menunggu respons solver", () => {
+    const boot = buildAnalysisProcess({ phase: "boot", requestReady: false, result: null });
+    expect(boot.map((step) => step.status)).toEqual(["aktif", "menunggu", "menunggu"]);
+    expect(boot[0].detail).toContain("Memuat model contoh");
+
+    const berjalan = buildAnalysisProcess({ phase: "running", requestReady: true, result: null });
+    expect(berjalan.map((step) => step.status)).toEqual(["selesai", "aktif", "menunggu"]);
+    expect(berjalan[1].detail).toContain("Menunggu respons solver");
+  });
+
+  it("menampilkan waktu dan ringkasan nyata setelah respons diterima", () => {
+    const selesai = buildAnalysisProcess({ phase: "done", requestReady: true, result: hasil });
+    expect(selesai.map((step) => step.status)).toEqual(["selesai", "selesai", "selesai"]);
+    expect(selesai[1].detail).toContain("scipy");
+    expect(selesai[1].detail).toContain("1,5 ms");
+    expect(selesai[2].detail).toContain("8 node");
+    expect(selesai[2].detail).toContain("node 7");
+  });
+
+  it("menandai kegagalan hanya pada langkah yang benar-benar gagal", () => {
+    const gagal = buildAnalysisProcess({ phase: "error", requestReady: true, result: null });
+    expect(gagal.map((step) => step.status)).toEqual(["selesai", "gagal", "menunggu"]);
+
+    const gagalMuat = buildAnalysisProcess({ phase: "error", requestReady: false, result: null });
+    expect(gagalMuat.map((step) => step.status)).toEqual(["gagal", "menunggu", "menunggu"]);
+
+    const menganggur = buildAnalysisProcess({ phase: "idle", requestReady: true, result: null });
+    expect(menganggur.map((step) => step.status)).toEqual(["selesai", "menunggu", "menunggu"]);
   });
 });
