@@ -62,6 +62,7 @@ export const TAHAP_PROYEK: { kode: string; label: string }[] = [
   { kode: "A", label: "Lokasi & Lahan" },
   { kode: "B", label: "Denah" },
   { kode: "C", label: "Analisis" },
+  { kode: "R", label: "Rekomendasi" },
   { kode: "D", label: "RAB" },
   { kode: "E", label: "3D" },
 ];

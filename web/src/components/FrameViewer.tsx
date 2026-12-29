@@ -1,8 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-import type { DisplacementOut, ModelOut } from "../types";
+import type {
+  DisplacementOut,
+  ElementOut,
+  ModelOut,
+  NodeOut,
+} from "../types";
 
 interface FrameViewerProps {
   model: ModelOut | null;
@@ -10,6 +15,29 @@ interface FrameViewerProps {
   showDeformed: boolean;
   scaleFactor: number;
   highlightNode?: number | null;
+}
+
+interface FallbackProps {
+  model: ModelOut;
+  displacements: DisplacementOut[];
+  showDeformed: boolean;
+  scaleFactor: number;
+  highlightNode: number | null;
+  webglTidakTersedia: boolean;
+}
+
+interface ViewerWorld {
+  model: ModelOut;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  renderer: THREE.WebGLRenderer;
+  controls: OrbitControls;
+  nodeByTag: Map<number, NodeOut>;
+  displacementByTag: Map<number, DisplacementOut>;
+  diagonal: number;
+  deformedGroup: THREE.Group;
+  highlightGroup: THREE.Group;
+  render: () => void;
 }
 
 const COLOR_PAPER = 0xf7f8f6;
@@ -20,7 +48,15 @@ const COLOR_POINT = 0x17212b;
 const COLOR_HIGHLIGHT = 0xc23b32;
 
 const KEYBOARD_HELP =
-  "Viewer rangka 3D. Gunakan tombol panah untuk memutar, tombol plus dan minus untuk zoom.";
+  "Gunakan tombol panah untuk memutar, tombol plus dan minus untuk zoom.";
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
 
 function createLines(
   positions: number[],
@@ -53,21 +89,113 @@ function disposeObject(object: THREE.Object3D): void {
   }
 }
 
-interface FallbackProps {
-  model: ModelOut;
-  displacements: DisplacementOut[];
-  showDeformed: boolean;
-  scaleFactor: number;
-  highlightNode: number | null;
+function clearGroup(group: THREE.Group): void {
+  for (const child of [...group.children]) {
+    group.remove(child);
+    child.traverse(disposeObject);
+  }
 }
 
-/** Proyeksi 2D sederhana (bidang X-Y) bila WebGL tidak tersedia. */
+function elementPositions(
+  model: ModelOut,
+  nodeByTag: Map<number, NodeOut>,
+  displacementByTag: Map<number, DisplacementOut> | null,
+  scaleFactor: number,
+): { columns: number[]; beams: number[] } {
+  const columns: number[] = [];
+  const beams: number[] = [];
+  for (const element of model.elements) {
+    const a = nodeByTag.get(element.node_i);
+    const b = nodeByTag.get(element.node_j);
+    if (!a || !b) {
+      continue;
+    }
+    const da = displacementByTag?.get(a.tag);
+    const db = displacementByTag?.get(b.tag);
+    const target = element.element_type === "column" ? columns : beams;
+    target.push(
+      a.x + (da?.ux ?? 0) * scaleFactor,
+      a.y + (da?.uy ?? 0) * scaleFactor,
+      a.z + (da?.uz ?? 0) * scaleFactor,
+      b.x + (db?.ux ?? 0) * scaleFactor,
+      b.y + (db?.uy ?? 0) * scaleFactor,
+      b.z + (db?.uz ?? 0) * scaleFactor,
+    );
+  }
+  return { columns, beams };
+}
+
+function buildDeformedObjects(world: ViewerWorld, scaleFactor: number): void {
+  clearGroup(world.deformedGroup);
+  const { columns, beams } = elementPositions(
+    world.model,
+    world.nodeByTag,
+    world.displacementByTag,
+    scaleFactor,
+  );
+  if (columns.length > 0) {
+    world.deformedGroup.add(createLines(columns, COLOR_DEFORMED, 0.95));
+  }
+  if (beams.length > 0) {
+    world.deformedGroup.add(createLines(beams, COLOR_DEFORMED, 0.95));
+  }
+  const deformedPoints = world.model.nodes.map((node) => {
+    const displacement = world.displacementByTag.get(node.tag);
+    return new THREE.Vector3(
+      node.x + (displacement?.ux ?? 0) * scaleFactor,
+      node.y + (displacement?.uy ?? 0) * scaleFactor,
+      node.z + (displacement?.uz ?? 0) * scaleFactor,
+    );
+  });
+  if (deformedPoints.length > 0) {
+    const geometry = new THREE.BufferGeometry().setFromPoints(deformedPoints);
+    const material = new THREE.PointsMaterial({
+      color: COLOR_DEFORMED,
+      size: Math.max(world.diagonal * 0.011, 0.07),
+      sizeAttenuation: true,
+    });
+    world.deformedGroup.add(new THREE.Points(geometry, material));
+  }
+}
+
+function buildHighlightMarker(
+  world: ViewerWorld,
+  highlightNode: number | null,
+  showDeformed: boolean,
+  scaleFactor: number,
+): void {
+  clearGroup(world.highlightGroup);
+  if (highlightNode === null) {
+    return;
+  }
+  const node = world.nodeByTag.get(highlightNode);
+  if (!node) {
+    return;
+  }
+  const displacement = showDeformed
+    ? world.displacementByTag.get(highlightNode)
+    : undefined;
+  const marker = new THREE.Mesh(
+    new THREE.SphereGeometry(Math.max(world.diagonal * 0.032, 0.12), 20, 16),
+    new THREE.MeshBasicMaterial({ color: COLOR_HIGHLIGHT }),
+  );
+  marker.position.set(
+    node.x + (displacement?.ux ?? 0) * scaleFactor,
+    node.y + (displacement?.uy ?? 0) * scaleFactor,
+    node.z + (displacement?.uz ?? 0) * scaleFactor,
+  );
+  marker.name = `highlight-node-${highlightNode}`;
+  world.highlightGroup.add(marker);
+}
+
+/** Proyeksi 2D sederhana (bidang X-Y) untuk fallback atau mode 2D manual. */
 function FrameFallback2D({
   model,
   displacements,
   showDeformed,
   scaleFactor,
   highlightNode,
+  webglTidakTersedia,
 }: FallbackProps) {
   const nodes = model.nodes;
   const width = 600;
@@ -114,7 +242,7 @@ function FrameFallback2D({
     <div
       className="viewer-fallback"
       role="img"
-      aria-label={`Tampilan 2D rangka dengan ${nodes.length} node. WebGL tidak tersedia.`}
+      aria-label={`Tampilan 2D rangka dengan ${nodes.length} node${webglTidakTersedia ? ". WebGL tidak tersedia." : "."}`}
     >
       <svg
         className="viewer-fallback-svg"
@@ -122,7 +250,7 @@ function FrameFallback2D({
         aria-hidden="true"
       >
         <rect x="0" y="0" width={width} height={height} fill="#f7f8f6" />
-        {model.elements.map((element) => {
+        {model.elements.map((element: ElementOut) => {
           const a = nodeByTag.get(element.node_i);
           const b = nodeByTag.get(element.node_j);
           if (!a || !b) {
@@ -183,10 +311,12 @@ function FrameFallback2D({
           />
         )}
       </svg>
-      <p className="viewer-fallback-note">
-        WebGL tidak tersedia di perangkat ini. Menampilkan proyeksi 2D rangka
-        (bidang X–Y).
-      </p>
+      {webglTidakTersedia && (
+        <p className="viewer-fallback-note">
+          WebGL tidak tersedia di perangkat ini. Menampilkan proyeksi 2D rangka
+          (bidang X–Y).
+        </p>
+      )}
     </div>
   );
 }
@@ -199,9 +329,17 @@ export default function FrameViewer({
   highlightNode = null,
 }: FrameViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const worldRef = useRef<ViewerWorld | null>(null);
+  const hintId = useId();
   const [webglError, setWebglError] = useState(false);
+  const [manual2d, setManual2d] = useState(false);
 
+  // Siapkan WebGL sekali per model; perpindahan, bentuk terdeformasi, dan
+  // sorotan node diperbarui di effect terpisah tanpa membuang konteks/kamera.
   useEffect(() => {
+    if (manual2d) {
+      return;
+    }
     const container = containerRef.current;
     if (!container || !model || model.nodes.length === 0) {
       return;
@@ -232,48 +370,17 @@ export default function FrameViewer({
     const diagonal = Math.max(size.length(), 1.0);
     const baseY = Math.min(...model.nodes.map((node) => node.y));
 
-    const columns: number[] = [];
-    const beams: number[] = [];
-    const deformedColumns: number[] = [];
-    const deformedBeams: number[] = [];
-
-    for (const element of model.elements) {
-      const nodeI = nodeByTag.get(element.node_i);
-      const nodeJ = nodeByTag.get(element.node_j);
-      if (!nodeI || !nodeJ) {
-        continue;
-      }
-
-      const target = element.element_type === "column" ? columns : beams;
-      target.push(nodeI.x, nodeI.y, nodeI.z, nodeJ.x, nodeJ.y, nodeJ.z);
-
-      if (showDeformed) {
-        const displacementI = displacementByTag.get(nodeI.tag);
-        const displacementJ = displacementByTag.get(nodeJ.tag);
-        const deformedTarget =
-          element.element_type === "column" ? deformedColumns : deformedBeams;
-        deformedTarget.push(
-          nodeI.x + (displacementI?.ux ?? 0) * scaleFactor,
-          nodeI.y + (displacementI?.uy ?? 0) * scaleFactor,
-          nodeI.z + (displacementI?.uz ?? 0) * scaleFactor,
-          nodeJ.x + (displacementJ?.ux ?? 0) * scaleFactor,
-          nodeJ.y + (displacementJ?.uy ?? 0) * scaleFactor,
-          nodeJ.z + (displacementJ?.uz ?? 0) * scaleFactor,
-        );
-      }
-    }
-
+    const { columns, beams } = elementPositions(
+      model,
+      nodeByTag,
+      null,
+      scaleFactor,
+    );
     if (columns.length > 0) {
       scene.add(createLines(columns, COLOR_COLUMN, 0.9));
     }
     if (beams.length > 0) {
       scene.add(createLines(beams, COLOR_BEAM, 0.85));
-    }
-    if (showDeformed && deformedColumns.length > 0) {
-      scene.add(createLines(deformedColumns, COLOR_DEFORMED, 0.95));
-    }
-    if (showDeformed && deformedBeams.length > 0) {
-      scene.add(createLines(deformedBeams, COLOR_DEFORMED, 0.95));
     }
 
     const pointGeometry = new THREE.BufferGeometry().setFromPoints(nodePositions);
@@ -284,45 +391,13 @@ export default function FrameViewer({
     });
     scene.add(new THREE.Points(pointGeometry, pointMaterial));
 
-    if (showDeformed) {
-      const deformedPoints = model.nodes.map((node) => {
-        const displacement = displacementByTag.get(node.tag);
-        return new THREE.Vector3(
-          node.x + (displacement?.ux ?? 0) * scaleFactor,
-          node.y + (displacement?.uy ?? 0) * scaleFactor,
-          node.z + (displacement?.uz ?? 0) * scaleFactor,
-        );
-      });
-      const deformedGeometry = new THREE.BufferGeometry().setFromPoints(
-        deformedPoints,
-      );
-      const deformedMaterial = new THREE.PointsMaterial({
-        color: COLOR_DEFORMED,
-        size: Math.max(diagonal * 0.011, 0.07),
-        sizeAttenuation: true,
-      });
-      scene.add(new THREE.Points(deformedGeometry, deformedMaterial));
-    }
+    const deformedGroup = new THREE.Group();
+    deformedGroup.name = "deformed";
+    scene.add(deformedGroup);
 
-    if (highlightNode !== null) {
-      const node = nodeByTag.get(highlightNode);
-      if (node) {
-        const displacement = showDeformed
-          ? displacementByTag.get(highlightNode)
-          : undefined;
-        const marker = new THREE.Mesh(
-          new THREE.SphereGeometry(Math.max(diagonal * 0.032, 0.12), 20, 16),
-          new THREE.MeshBasicMaterial({ color: COLOR_HIGHLIGHT }),
-        );
-        marker.position.set(
-          node.x + (displacement?.ux ?? 0) * scaleFactor,
-          node.y + (displacement?.uy ?? 0) * scaleFactor,
-          node.z + (displacement?.uz ?? 0) * scaleFactor,
-        );
-        marker.name = `highlight-node-${highlightNode}`;
-        scene.add(marker);
-      }
-    }
+    const highlightGroup = new THREE.Group();
+    highlightGroup.name = "highlight";
+    scene.add(highlightGroup);
 
     const gridSize = Math.max(size.x, size.z, 5.0) * 1.7;
     const grid = new THREE.GridHelper(gridSize, 10, 0x9aa79a, 0xd7ddd5);
@@ -351,12 +426,20 @@ export default function FrameViewer({
     renderer.setSize(container.clientWidth || 1, container.clientHeight || 1, false);
     renderer.domElement.className = "viewer-canvas";
     renderer.domElement.tabIndex = 0;
-    renderer.domElement.setAttribute("aria-label", KEYBOARD_HELP);
+    renderer.domElement.setAttribute("role", "img");
+    renderer.domElement.setAttribute(
+      "aria-label",
+      `Model rangka 3D: ${model.nodes.length} node, ${model.elements.length} elemen. ${KEYBOARD_HELP}`,
+    );
+    renderer.domElement.setAttribute("aria-describedby", hintId);
     container.appendChild(renderer.domElement);
 
+    const reducedMotion = prefersReducedMotion();
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
+    controls.enableDamping = !reducedMotion;
+    if (!reducedMotion) {
+      controls.dampingFactor = 0.08;
+    }
     controls.target.copy(center);
     controls.update();
 
@@ -364,6 +447,12 @@ export default function FrameViewer({
       controls.update();
       renderer.render(scene, camera);
     };
+    const handleControlsChange = () => {
+      renderer.render(scene, camera);
+    };
+    if (reducedMotion) {
+      controls.addEventListener("change", handleControlsChange);
+    }
 
     const resize = () => {
       const width = container.clientWidth;
@@ -383,7 +472,6 @@ export default function FrameViewer({
     };
     const observer = new ResizeObserver(resize);
     observer.observe(container);
-    resize();
 
     const rotateCamera = (dTheta: number, dPhi: number) => {
       const offset = camera.position.clone().sub(controls.target);
@@ -468,6 +556,9 @@ export default function FrameViewer({
       }
     };
     const syncPlayback = () => {
+      if (reducedMotion) {
+        return;
+      }
       if (document.hidden || !inView) {
         stop();
       } else {
@@ -487,8 +578,24 @@ export default function FrameViewer({
         : null;
     intersection?.observe(container);
     document.addEventListener("visibilitychange", syncPlayback);
+    resize();
     renderFrame();
     syncPlayback();
+
+    const world: ViewerWorld = {
+      model,
+      scene,
+      camera,
+      renderer,
+      controls,
+      nodeByTag,
+      displacementByTag,
+      diagonal,
+      deformedGroup,
+      highlightGroup,
+      render: renderFrame,
+    };
+    worldRef.current = world;
 
     return () => {
       stop();
@@ -496,13 +603,35 @@ export default function FrameViewer({
       document.removeEventListener("visibilitychange", syncPlayback);
       renderer.domElement.removeEventListener("keydown", handleKeydown);
       renderer.domElement.removeEventListener("pointerdown", focusCanvas);
+      controls.removeEventListener("change", handleControlsChange);
       observer.disconnect();
       controls.dispose();
+      if (worldRef.current === world) {
+        worldRef.current = null;
+      }
       scene.traverse(disposeObject);
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [model, displacements, showDeformed, scaleFactor, highlightNode]);
+  }, [model, manual2d, hintId]);
+
+  // Perbarui objek dinamis (bentuk terdeformasi & sorotan node) tanpa
+  // membangun ulang renderer, kamera, atau kehilangan fokus keyboard.
+  useEffect(() => {
+    const world = worldRef.current;
+    if (!world) {
+      return;
+    }
+    world.displacementByTag = new Map(
+      displacements.map((item) => [item.tag, item]),
+    );
+    clearGroup(world.deformedGroup);
+    if (showDeformed) {
+      buildDeformedObjects(world, scaleFactor);
+    }
+    buildHighlightMarker(world, highlightNode, showDeformed, scaleFactor);
+    world.render();
+  }, [model, displacements, showDeformed, scaleFactor, highlightNode, manual2d]);
 
   if (!model || model.nodes.length === 0) {
     return (
@@ -512,22 +641,39 @@ export default function FrameViewer({
     );
   }
 
+  const showFallback = webglError || manual2d;
+
   return (
     <div className="viewer-shell">
-      {webglError ? (
+      {showFallback ? (
         <FrameFallback2D
           model={model}
           displacements={displacements}
           showDeformed={showDeformed}
           scaleFactor={scaleFactor}
           highlightNode={highlightNode}
+          webglTidakTersedia={webglError}
         />
       ) : (
         <div ref={containerRef} className="viewer-canvas-host" />
       )}
-      <div className="viewer-hint">
-        Seret untuk memutar · scroll zoom · fokus kanvas: panah putar, +/− zoom
-      </div>
+      {!webglError && (
+        <div className="viewer-toolbar">
+          <button
+            type="button"
+            className="dexter-button-tertiary viewer-mode-toggle"
+            aria-pressed={manual2d}
+            onClick={() => setManual2d((current) => !current)}
+          >
+            Tampilan 2D
+          </button>
+        </div>
+      )}
+      <p id={hintId} className="viewer-hint">
+        {showFallback
+          ? "Proyeksi 2D bidang X–Y. Tekan Tampilan 2D untuk kembali ke 3D."
+          : "Seret untuk memutar · scroll zoom · fokus kanvas: panah putar, +/− zoom"}
+      </p>
       {showDeformed && (
         <div className="viewer-legend">
           <span className="legend-swatch legend-deformed" />

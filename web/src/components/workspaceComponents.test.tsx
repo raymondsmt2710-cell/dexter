@@ -118,6 +118,19 @@ describe("AssistantPanel", () => {
     );
     expect(emptyHtml).toContain("Jalankan analisis untuk melihat temuan.");
   });
+
+  it("menyembunyikan bagian kelebihan/risiko yang kosong dan menampilkan keputusan terkendali", () => {
+    const tanpaDetail = renderToStaticMarkup(
+      <AssistantPanel
+        suggestions={[{ ...usulan, kelebihan: [], risiko: [] }]}
+        insights={[]}
+        decisions={{ "A-B": "ditolak" }}
+      />,
+    );
+    expect(tanpaDetail).not.toContain("Kelebihan &amp; risiko");
+    expect(tanpaDetail).toContain("Ditolak");
+    expect(tanpaDetail).toContain('aria-pressed="true"');
+  });
 });
 
 describe("WorkspacePanels", () => {
@@ -168,6 +181,9 @@ describe("BudgetTimeline", () => {
     expect(html).toContain("selesai");
     expect(html).toContain("sedang dikerjakan");
     expect(html).toContain("menunggu");
+    expect(html).toContain("ws-timeline-step is-done");
+    expect(html).toContain("ws-timeline-step is-active");
+    expect(html).toContain("ws-timeline-step is-later");
     expect(html).toContain('href="/rab"');
   });
 

@@ -277,20 +277,28 @@ describe("buildStudiKasusInsights", () => {
 describe("buildTimeline", () => {
   it("menandai tahap aktif, selesai, menunggu, dan belum tersedia", () => {
     const linimasa = buildTimeline("C", { selesai: ["A", "B"], belumTersedia: ["E"] });
-    expect(linimasa.map((item) => item.kode)).toEqual(["A", "B", "C", "D", "E"]);
+    expect(linimasa.map((item) => item.kode)).toEqual(["A", "B", "C", "R", "D", "E"]);
     expect(linimasa.map((item) => item.status)).toEqual([
       "selesai",
       "selesai",
       "aktif",
       "menunggu",
+      "menunggu",
       "belum_tersedia",
     ]);
     expect(linimasa[2].keterangan).toBe("sedang dikerjakan");
-    expect(linimasa[4].keterangan).toBe("belum tersedia");
+    expect(linimasa[5].keterangan).toBe("belum tersedia");
   });
 
-  it("untuk studi kasus hanya tahap A yang aktif dan B-E belum tersedia", () => {
-    const linimasa = buildTimeline("A", { belumTersedia: ["B", "C", "D", "E"] });
+  it("menandai tahap rekomendasi sebagai tahap tersendiri", () => {
+    const linimasa = buildTimeline("R");
+    const aktif = linimasa.filter((item) => item.status === "aktif");
+    expect(aktif).toHaveLength(1);
+    expect(aktif[0]).toMatchObject({ kode: "R", label: "Rekomendasi" });
+  });
+
+  it("untuk studi kasus hanya tahap A yang aktif dan tahap lanjutan belum tersedia", () => {
+    const linimasa = buildTimeline("A", { belumTersedia: ["B", "C", "R", "D", "E"] });
     expect(linimasa[0].status).toBe("aktif");
     for (const item of linimasa.slice(1)) {
       expect(item.status).toBe("belum_tersedia");

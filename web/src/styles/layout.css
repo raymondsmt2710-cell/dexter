@@ -529,8 +529,12 @@
 
 .field-mode button,
 .field-mode .dexter-button,
+.field-mode .dexter-button-tertiary,
 .field-mode button.button-secondary,
-.field-mode .dexter-button-secondary {
+.field-mode .dexter-button-secondary,
+.field-mode .ws-suggestion-actions button,
+.field-mode .ws-mobile-tab,
+.field-mode .ws-sheet-close {
   min-height: 3.5rem;
   padding: 0.8rem 1.15rem;
   font-size: 1.02rem;

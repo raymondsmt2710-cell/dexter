@@ -8,7 +8,7 @@ import {
   postRekomendasi as kirimRekomendasi,
 } from "../api";
 import Alert from "../components/Alert";
-import AssistantPanel from "../components/AssistantPanel";
+import AssistantPanel, { type Decision } from "../components/AssistantPanel";
 import BudgetTimeline from "../components/BudgetTimeline";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/StatusBadge";
@@ -85,6 +85,7 @@ export default function Rekomendasi() {
     null,
   );
   const [highlightedOption, setHighlightedOption] = useState<string | null>(null);
+  const [decisions, setDecisions] = useState<Record<string, Decision>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -221,6 +222,7 @@ export default function Rekomendasi() {
       const data = await kirimRekomendasi(payload);
       setHighlightedSuggestionId(null);
       setHighlightedOption(null);
+      setDecisions({});
       setResult(data);
     } catch (caught) {
       setResult(null);
@@ -231,7 +233,7 @@ export default function Rekomendasi() {
   };
 
   const suggestions = result ? buildRecommendationSuggestions(result) : [];
-  const timeline = buildTimeline("C");
+  const timeline = buildTimeline("R");
 
   const sorotUsulan = (id: string | null) => {
     setHighlightedSuggestionId(id);
@@ -256,6 +258,30 @@ export default function Rekomendasi() {
         block: "nearest",
         behavior: reduceMotion ? "auto" : "smooth",
       });
+    }
+  };
+
+  const batalkanSorotanUsulan = (suggestion: Suggestion) => {
+    setHighlightedSuggestionId((current) =>
+      current === suggestion.id ? null : current,
+    );
+    setHighlightedOption((current) =>
+      current === suggestion.sesudah.kode ? null : current,
+    );
+  };
+
+  const ubahKeputusan = (suggestion: Suggestion, decision: Decision | null) => {
+    setDecisions((current) => {
+      const next = { ...current };
+      if (decision) {
+        next[suggestion.id] = decision;
+      } else {
+        delete next[suggestion.id];
+      }
+      return next;
+    });
+    if (decision === null) {
+      batalkanSorotanUsulan(suggestion);
     }
   };
 
@@ -812,7 +838,9 @@ export default function Rekomendasi() {
                 highlightedSuggestionId={highlightedSuggestionId}
                 onHighlightSuggestion={sorotUsulan}
                 onApply={pilihUsulan}
-                onReject={pilihUsulan}
+                onReject={batalkanSorotanUsulan}
+                decisions={decisions}
+                onDecisionChange={ubahKeputusan}
                 emptyMessage="Hasil rekomendasi belum memuat opsi pembanding untuk dibandingkan."
               />
             }

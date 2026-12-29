@@ -228,7 +228,7 @@ export default function StudiKasusDetail() {
   const panjangParsed = parseNumericInput(form.panjang);
   const lebarParsed = parseNumericInput(form.lebar);
   const panjangValid = panjangParsed.valid && lebarParsed.valid;
-  const timeline = buildTimeline("A", { belumTersedia: ["B", "C", "D", "E"] });
+  const timeline = buildTimeline("A", { belumTersedia: ["B", "C", "R", "D", "E"] });
   const insights = buildStudiKasusInsights(data);
 
   return (

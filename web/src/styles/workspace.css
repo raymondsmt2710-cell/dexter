@@ -71,7 +71,7 @@
 }
 
 .ws-canvas-body .dexter-table {
-  min-width: 1560px;
+  min-width: 960px;
 }
 
 .ws-canvas-body .dexter-table th,
@@ -657,6 +657,7 @@
   display: none;
 }
 
+.ws-sheet,
 .ws-sheet-close,
 .ws-sheet-backdrop {
   display: none;

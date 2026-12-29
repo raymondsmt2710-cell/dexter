@@ -64,18 +64,26 @@ export default function BudgetTimeline({
           <p className="ws-panel-kicker">Linimasa</p>
           <h3>Linimasa tahap</h3>
           <ol className="ws-timeline">
-            {timeline.map((step) => (
-              <li
-                key={step.kode}
-                className={`ws-timeline-step is-${step.status}`}
-                data-status={step.status}
-              >
-                <strong>
-                  {step.kode} · {step.label}
-                </strong>
-                <span>{step.keterangan}</span>
-              </li>
-            ))}
+            {timeline.map((step) => {
+              const statusClass =
+                step.status === "aktif"
+                  ? " is-active"
+                  : step.status === "selesai"
+                    ? " is-done"
+                    : " is-later";
+              return (
+                <li
+                  key={step.kode}
+                  className={`ws-timeline-step${statusClass}`}
+                  data-status={step.status}
+                >
+                  <strong>
+                    {step.kode} · {step.label}
+                  </strong>
+                  <span>{step.keterangan}</span>
+                </li>
+              );
+            })}
           </ol>
         </div>
       </div>

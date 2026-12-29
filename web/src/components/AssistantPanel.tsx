@@ -3,7 +3,7 @@ import { useState } from "react";
 import { formatRupiah } from "../format";
 import type { Insight, Suggestion } from "../workspace";
 
-type Decision = "diterapkan" | "ditolak";
+export type Decision = "diterapkan" | "ditolak";
 
 interface AssistantPanelProps {
   suggestions?: Suggestion[];
@@ -15,6 +15,8 @@ interface AssistantPanelProps {
   onHighlightNode?: (node: number | null) => void;
   onApply?: (suggestion: Suggestion) => void;
   onReject?: (suggestion: Suggestion) => void;
+  decisions?: Record<string, Decision>;
+  onDecisionChange?: (suggestion: Suggestion, decision: Decision | null) => void;
 }
 
 function DaftarTeks({ judul, isi }: { judul: string; isi: string[] }) {
@@ -25,8 +27,8 @@ function DaftarTeks({ judul, isi }: { judul: string; isi: string[] }) {
     <div className="ws-suggestion-list-block">
       <p className="ws-suggestion-list-label">{judul}</p>
       <ul className="ws-suggestion-bullets">
-        {isi.map((item) => (
-          <li key={item}>{item}</li>
+        {isi.map((item, index) => (
+          <li key={`${index}-${item}`}>{item}</li>
         ))}
       </ul>
     </div>
@@ -47,18 +49,34 @@ export default function AssistantPanel({
   onHighlightNode,
   onApply,
   onReject,
+  decisions,
+  onDecisionChange,
 }: AssistantPanelProps) {
-  const [decisions, setDecisions] = useState<Record<string, Decision>>({});
+  const [internalDecisions, setInternalDecisions] = useState<Record<string, Decision>>({});
   const [localHighlight, setLocalHighlight] = useState<string | null>(null);
+  const decisionMap = decisions ?? internalDecisions;
 
   const highlightedId =
     highlightedSuggestionId !== undefined ? highlightedSuggestionId : localHighlight;
 
   const putuskan = (suggestion: Suggestion, decision: Decision) => {
-    setDecisions((prev) => ({ ...prev, [suggestion.id]: decision }));
-    if (decision === "diterapkan") {
+    const current = decisionMap[suggestion.id];
+    const next = current === decision ? null : decision;
+    if (decisions === undefined) {
+      setInternalDecisions((prev) => {
+        const salinan = { ...prev };
+        if (next) {
+          salinan[suggestion.id] = next;
+        } else {
+          delete salinan[suggestion.id];
+        }
+        return salinan;
+      });
+    }
+    onDecisionChange?.(suggestion, next);
+    if (next === "diterapkan") {
       onApply?.(suggestion);
-    } else {
+    } else if (next === "ditolak") {
       onReject?.(suggestion);
     }
   };
@@ -87,7 +105,7 @@ export default function AssistantPanel({
           <h3>Usulan sebelum &amp; sesudah</h3>
           <ol className="ws-suggestion-list">
             {suggestions.map((suggestion) => {
-              const decision = decisions[suggestion.id];
+              const decision = decisionMap[suggestion.id];
               const isHighlighted = highlightedId === suggestion.id;
               const tandaNaik = suggestion.selisihBiaya > 0 ? "+" : "";
               const labelArah =
@@ -153,11 +171,14 @@ export default function AssistantPanel({
                       <dd>{suggestion.sumber.join(" · ")}</dd>
                     </dl>
 
-                    <details className="ws-suggestion-more">
-                      <summary>Kelebihan &amp; risiko</summary>
-                      <DaftarTeks judul="Kelebihan" isi={suggestion.kelebihan} />
-                      <DaftarTeks judul="Risiko" isi={suggestion.risiko} />
-                    </details>
+                    {(suggestion.kelebihan.length > 0 ||
+                      suggestion.risiko.length > 0) && (
+                      <details className="ws-suggestion-more">
+                        <summary>Kelebihan &amp; risiko</summary>
+                        <DaftarTeks judul="Kelebihan" isi={suggestion.kelebihan} />
+                        <DaftarTeks judul="Risiko" isi={suggestion.risiko} />
+                      </details>
+                    )}
 
                     <div className="ws-suggestion-actions">
                       <button
