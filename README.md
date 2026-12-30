@@ -40,6 +40,7 @@ mode kegagalan sebuah desain pada fase perancangan, **sebelum dibangun**.
 | **Dexter UI/UX** | **Token visual, navigasi berkelompok, beranda alur 6 langkah, migrasi seluruh halaman** | **SELESAI** |
 | **Dexter Studi Kasus** | **Tahap A: studi kasus rumah saya (lokasi, peta/GPS, lahan, hapus data pribadi)** | **SELESAI** |
 | **Dexter Ruang Kerja** | **Tahap 1 (UI-only): ruang kerja konstruksi, asisten data nyata, lembar geser ponsel, mode lapangan** | **SELESAI** |
+| **Dexter Backlog Lengkap** | **Persistensi Tahap 2, integritas teknik sipil, kanvas, aksesibilitas, keandalan, asisten jujur** | **SELESAI (lihat batasan)** |
 
 Rencana waktu lengkap: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
@@ -384,6 +385,61 @@ serta anggaran dan linimasa di bawah.
 Catatan lengkap dan bukti tangkapan layar:
 [`docs/superpowers/notes/2026-12-28-dexter-ruang-kerja-konstruksi-notes.md`](docs/superpowers/notes/2026-12-28-dexter-ruang-kerja-konstruksi-notes.md),
 [`docs/superpowers/screenshots/2026-12-28-ruang-kerja/`](docs/superpowers/screenshots/2026-12-28-ruang-kerja/).
+
+### Dexter Backlog Lengkap
+
+Perluasan setelah ruang kerja Tahap 1, tetap berlabel **perkiraan awal** dan
+tidak menggantikan pengesahan insinyur sipil:
+
+- **Ruang kerja Tahap 2 tersimpan di server** (wajib masuk): keputusan
+  Terapkan/Tolak, checklist linimasa dengan catatan, parameter JSON, riwayat
+  revisi yang dapat dipulihkan, tautan berbagi baca-saja yang dapat dicabut,
+  ringkasan JSON/Markdown, lembar diskusi insinyur, serta ekspor/impor proyek
+  JSON. Data pengguna demo tidak ikut diekspor dan terpisah dari akun.
+- **Integritas teknik sipil**: cek awal kelengkapan SNI (bukan pernyataan
+  kepatuhan; edisi/pasal ditandai *perlu dikonfirmasi*), rentang RAB dari
+  asumsi variasi harga pengguna (bawaan +/-10%, bukan interval statistik),
+  eskalasi majemuk `(1+r)^(hari/365,25)`, peringatan konsistensi harga,
+  perbandingan skenario dan matriks sensitivitas, impor harga CSV/XLSX dengan
+  validasi wilayah/sumber/tanggal dan riwayat tersimpan, serta impor data
+  tanah CSV/XLSX dengan kurva kedalaman (tetap tanpa kesimpulan pondasi).
+- **Kanvas**: label node, mode beban/reaksi dari input dan hasil nyata,
+  zoom/geser 2D, ekspor PNG/SVG, kontrol pemutaran deformasi (menghormati
+  preferensi kurangi gerak). Diagram gaya internal elemen ditandai **belum
+  tersedia** karena solver saat ini tidak mengeluarkan gaya elemen.
+- **Aksesibilitas & UX**: halaman `/alur`, `/glosarium`, `/preferensi`, panel
+  data hilang, mode belajar, preferensi lokal (ukuran teks, kontras tinggi,
+  kurangi gerak), command palette `Ctrl/Cmd+K`, error boundary, dan mode
+  lapangan lanjutan. Pemeriksaan statis dijalankan lewat `cd web; npm run a11y`
+  di CI; audit peramban opsional memakai
+  `node web/scripts/cdp-audit.mjs` (butuh Chrome/Edge, dijelaskan di kepala
+  skrip).
+- **Keandalan & asisten**: antrean pekerjaan analisis dengan status
+  nyata (queued/running/done/error), impor/ekspor proyek, header keamanan dan
+  validasi galat yang aman, pembatas laju in-memory, asisten tanya berbasis
+  aturan bersitasi, serta guardrail teks draf LLM. Asisten tidak memanggil
+  LLM eksternal.
+
+**Batasan yang diakui (jujur):**
+
+- Antrean pekerjaan dan pembatas laju bersifat **in-memory per proses**:
+  hilang setelah restart dan tidak berbagi antar-proses. Deployment
+  multi-worker/Redis belum tersedia.
+- Diagram gaya internal elemen belum tersedia sampai solver mengeluarkan gaya
+  elemen; mode beban/reaksi hanya menggambar data yang benar-benar ada.
+- Guardrail LLM hanya memvalidasi draf teks yang diberikan; tidak ada
+  integrasi penyedia LLM eksternal.
+- Rentang RAB adalah skenario asumsi pengguna, bukan probabilitas/interval
+  kepercayaan; harga tetap wajib membawa wilayah, sumber, dan tanggal.
+- Cek awal SNI hanya daftar kelengkapan dan rujukan kode; edisi/pasal wajib
+  dikonfirmasi dan tidak menyatakan kepatuhan.
+- Tanpa data uji tanah, Dexter tidak menentukan jenis, dimensi, atau tulangan
+  pondasi. Impor tanah hanya memvalidasi dan memvisualisasikan bacaan.
+- Tangkapan layar audit visual CDP bersifat lokal, bukan layanan SaaS.
+
+Spec dan rencana:
+[`docs/superpowers/specs/2026-12-30-dexter-backlog-lengkap-design.md`](docs/superpowers/specs/2026-12-30-dexter-backlog-lengkap-design.md),
+[`docs/superpowers/plans/2026-12-30-dexter-backlog-lengkap.md`](docs/superpowers/plans/2026-12-30-dexter-backlog-lengkap.md).
 
 ## Struktur proyek
 

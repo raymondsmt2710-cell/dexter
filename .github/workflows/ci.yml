@@ -125,6 +125,9 @@ jobs:
       - name: Unit test
         run: npm test
 
+      - name: Pemeriksaan aksesibilitas statis
+        run: npm run a11y
+
       - name: Build produksi
         run: npm run build
 
