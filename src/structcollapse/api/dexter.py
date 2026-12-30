@@ -7,6 +7,7 @@ request/response.
 
 from __future__ import annotations
 
+import math
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -20,8 +21,15 @@ from structcollapse.assessment.project import (
     validate_project,
 )
 from structcollapse.estimate.estimate import PERKIRAAN_AWAL, EstimateLine, estimate_material
-from structcollapse.estimate.prices import DEFAULT_PRICES, validate_price
+from structcollapse.estimate.prices import DEFAULT_PRICES, PriceItem, validate_price
 from structcollapse.estimate.rab import RabLine, susun_rab
+from structcollapse.estimate.uncertainty import (
+    HasilRabLengkap,
+    RentangRab,
+    RingkasanEskalasi,
+    hitung_rentang_rab,
+    susun_rab_skenario,
+)
 from structcollapse.guide.content import get_article, list_articles
 from structcollapse.material.calculator import (
     hitung_berat_besi,
@@ -300,11 +308,14 @@ class PriceIn(_StrictModel):
 
 
 class RabIn(_StrictModel):
-    """Permintaan RAB: luas, jumlah lantai, dan harga satuan opsional."""
+    """Permintaan RAB: luas, lantai, harga, dan asumsi rentang/eskalasi opsional."""
 
     luas_m2: float = Field(gt=0.0)
     jumlah_lantai: int = Field(ge=1)
     prices: list[PriceIn] | None = None
+    variasi_persen: float = Field(default=10.0, ge=0.0, le=50.0)
+    tanggal_rencana: str | None = None
+    eskalasi_tahunan_persen: float = Field(default=0.0, ge=0.0, le=100.0)
 
 
 class RabLineOut(_StrictModel):
@@ -320,13 +331,123 @@ class RabLineOut(_StrictModel):
     tanggal: str
     rumus: str
     asumsi: str
+    harga_dasar: float | None = None
+    faktor_eskalasi: float = 1.0
+    durasi_eskalasi_hari: int = 0
+
+
+class RentangBarisOut(_StrictModel):
+    """Rentang subtotal satu baris RAB berdasarkan asumsi variasi harga."""
+
+    material: str
+    subtotal_min: float
+    subtotal: float
+    subtotal_maks: float
+
+
+class RentangRabOut(_StrictModel):
+    """Rentang total RAB; asumsi pengguna, bukan interval kepercayaan."""
+
+    total_min: float
+    total: float
+    total_maks: float
+    variasi_persen: float
+    baris: list[RentangBarisOut]
+    asumsi: str
+
+
+class EskalasiRabOut(_StrictModel):
+    """Ringkasan penerapan eskalasi harga majemuk."""
+
+    tanggal_rencana: str | None
+    eskalasi_tahunan_persen: float
+    diterapkan: bool
+    faktor_min: float
+    faktor_maks: float
+    durasi_hari_maks: int
+    asumsi: str
 
 
 class RabOut(_StrictModel):
-    """Respons RAB: baris, total, dan label perkiraan awal."""
+    """Respons RAB: baris, total, rentang, eskalasi, peringatan, dan label."""
 
     lines: list[RabLineOut]
     total: float
+    disclaimer: str
+    perkiraan_awal: bool = True
+    label: str = PERKIRAAN_AWAL
+    rentang: RentangRabOut | None = None
+    eskalasi: EskalasiRabOut | None = None
+    peringatan: list[str] = Field(default_factory=list)
+
+
+class SkenarioRabIn(_StrictModel):
+    """Satu skenario perbandingan RAB."""
+
+    nama: str = Field(min_length=1, max_length=80)
+    variasi_persen: float | None = Field(default=None, ge=0.0, le=50.0)
+    tanggal_rencana: str | None = None
+    eskalasi_tahunan_persen: float | None = Field(default=None, ge=0.0, le=100.0)
+
+
+class RabSkenarioIn(RabIn):
+    """Permintaan perbandingan beberapa skenario RAB."""
+
+    skenario: list[SkenarioRabIn] = Field(default_factory=list, max_length=10)
+
+
+class SkenarioRabHasilOut(_StrictModel):
+    """Ringkasan satu skenario RAB untuk dibandingkan."""
+
+    nama: str
+    total: float
+    rentang: RentangRabOut
+    eskalasi: EskalasiRabOut
+    peringatan: list[str]
+    jumlah_baris: int
+
+
+class RabSkenarioOut(_StrictModel):
+    """Respons perbandingan skenario RAB."""
+
+    skenario: list[SkenarioRabHasilOut]
+    dasar: SkenarioRabHasilOut
+    catatan: str
+    disclaimer: str
+    perkiraan_awal: bool = True
+    label: str = PERKIRAAN_AWAL
+
+
+class RabSensitivitasIn(RabIn):
+    """Permintaan matriks sensitivitas variasi harga x eskalasi tahunan."""
+
+    variasi_persen_list: list[float] = Field(
+        default_factory=lambda: [0.0, 5.0, 10.0, 20.0],
+        max_length=10,
+    )
+    eskalasi_tahunan_persen_list: list[float] = Field(
+        default_factory=lambda: [0.0, 5.0, 10.0],
+        max_length=10,
+    )
+
+
+class SelSensitivitasOut(_StrictModel):
+    """Satu sel matriks sensitivitas."""
+
+    total: float
+    total_min: float
+    total_maks: float
+
+
+class RabSensitivitasOut(_StrictModel):
+    """Matriks total RAB untuk kombinasi asumsi variasi dan eskalasi."""
+
+    tanggal_rencana: str | None
+    variasi_persen: list[float]
+    eskalasi_tahunan_persen: list[float]
+    sel: list[list[SelSensitivitasOut]]
+    eskalasi_berlaku: bool
+    asumsi: str
     disclaimer: str
     perkiraan_awal: bool = True
     label: str = PERKIRAAN_AWAL
@@ -568,36 +689,260 @@ def post_kalkulator(payload: KalkulatorIn) -> EstimateOut:
     )
 
 
+def _harga_dari_payload(prices: list[PriceIn] | None) -> list[PriceItem]:
+    """Validasi daftar harga payload; ``None`` berarti harga contoh bawaan."""
+    if prices is None:
+        return list(DEFAULT_PRICES)
+    return [validate_price(p.model_dump()) for p in prices]
+
+
+def _rab_line_out(line: RabLine) -> RabLineOut:
+    return RabLineOut(
+        material=line.material,
+        volume=line.volume,
+        satuan=line.satuan,
+        harga=line.harga,
+        subtotal=line.subtotal,
+        sumber=line.sumber,
+        wilayah=line.wilayah,
+        tanggal=line.tanggal,
+        rumus=line.rumus,
+        asumsi=line.asumsi,
+        harga_dasar=line.harga_dasar,
+        faktor_eskalasi=line.faktor_eskalasi,
+        durasi_eskalasi_hari=line.durasi_eskalasi_hari,
+    )
+
+
+def _rentang_out(rentang: RentangRab) -> RentangRabOut:
+    return RentangRabOut(
+        total_min=rentang.total_min,
+        total=rentang.total,
+        total_maks=rentang.total_maks,
+        variasi_persen=rentang.variasi_persen,
+        baris=[
+            RentangBarisOut(
+                material=baris.material,
+                subtotal_min=baris.subtotal_min,
+                subtotal=baris.subtotal,
+                subtotal_maks=baris.subtotal_maks,
+            )
+            for baris in rentang.baris
+        ],
+        asumsi=rentang.asumsi,
+    )
+
+
+def _eskalasi_out(eskalasi: RingkasanEskalasi) -> EskalasiRabOut:
+    return EskalasiRabOut(
+        tanggal_rencana=eskalasi.tanggal_rencana,
+        eskalasi_tahunan_persen=eskalasi.eskalasi_tahunan_persen,
+        diterapkan=eskalasi.diterapkan,
+        faktor_min=eskalasi.faktor_min,
+        faktor_maks=eskalasi.faktor_maks,
+        durasi_hari_maks=eskalasi.durasi_hari_maks,
+        asumsi=eskalasi.asumsi,
+    )
+
+
+def _hasil_rab_out(hasil: HasilRabLengkap) -> RabOut:
+    return RabOut(
+        lines=[_rab_line_out(line) for line in hasil.lines],
+        total=hasil.total,
+        disclaimer=DISCLAIMER_ID,
+        perkiraan_awal=True,
+        label=PERKIRAAN_AWAL,
+        rentang=_rentang_out(hasil.rentang),
+        eskalasi=_eskalasi_out(hasil.eskalasi),
+        peringatan=list(hasil.peringatan),
+    )
+
+
+def _skenario_hasil_out(nama: str, hasil: HasilRabLengkap) -> SkenarioRabHasilOut:
+    return SkenarioRabHasilOut(
+        nama=nama,
+        total=hasil.total,
+        rentang=_rentang_out(hasil.rentang),
+        eskalasi=_eskalasi_out(hasil.eskalasi),
+        peringatan=list(hasil.peringatan),
+        jumlah_baris=len(hasil.lines),
+    )
+
+
 @router.post("/rab", response_model=RabOut)
 def post_rab(payload: RabIn) -> RabOut:
-    """Susun RAB perkiraan awal dari estimasi material dan harga berjejak."""
+    """Susun RAB perkiraan awal beserta rentang asumsi dan eskalasi opsional."""
     try:
         lines = estimate_material(payload.luas_m2, payload.jumlah_lantai)
-        if payload.prices is None:
-            prices = list(DEFAULT_PRICES)
-        else:
-            prices = [validate_price(p.model_dump()) for p in payload.prices]
-        rab, total = susun_rab(lines, prices)
+        prices = _harga_dari_payload(payload.prices)
+        hasil = susun_rab_skenario(
+            lines,
+            prices,
+            variasi_persen=payload.variasi_persen,
+            tanggal_rencana=payload.tanggal_rencana,
+            eskalasi_tahunan_persen=payload.eskalasi_tahunan_persen,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _hasil_rab_out(hasil)
+
+
+@router.post("/rab/skenario", response_model=RabSkenarioOut)
+def post_rab_skenario(payload: RabSkenarioIn) -> RabSkenarioOut:
+    """Bandingkan beberapa skenario asumsi variasi harga dan eskalasi."""
+    try:
+        lines = estimate_material(payload.luas_m2, payload.jumlah_lantai)
+        prices = _harga_dari_payload(payload.prices)
+        dasar = susun_rab_skenario(
+            lines,
+            prices,
+            variasi_persen=payload.variasi_persen,
+            tanggal_rencana=payload.tanggal_rencana,
+            eskalasi_tahunan_persen=payload.eskalasi_tahunan_persen,
+        )
+        daftar = payload.skenario or [
+            SkenarioRabIn(
+                nama="Sesuai input",
+                variasi_persen=payload.variasi_persen,
+                tanggal_rencana=payload.tanggal_rencana,
+                eskalasi_tahunan_persen=payload.eskalasi_tahunan_persen,
+            )
+        ]
+        nama_terpakai: set[str] = set()
+        hasil_skenario: list[SkenarioRabHasilOut] = []
+        for skenario in daftar:
+            nama = skenario.nama.strip()
+            if not nama:
+                raise ValueError("Nama skenario wajib diisi.")
+            if nama in nama_terpakai:
+                raise ValueError(f"Nama skenario '{nama}' dipakai lebih dari sekali.")
+            nama_terpakai.add(nama)
+            variasi = (
+                payload.variasi_persen
+                if skenario.variasi_persen is None
+                else skenario.variasi_persen
+            )
+            tanggal = (
+                payload.tanggal_rencana
+                if skenario.tanggal_rencana is None
+                else skenario.tanggal_rencana
+            )
+            laju = (
+                payload.eskalasi_tahunan_persen
+                if skenario.eskalasi_tahunan_persen is None
+                else skenario.eskalasi_tahunan_persen
+            )
+            hasil = susun_rab_skenario(
+                lines,
+                prices,
+                variasi_persen=variasi,
+                tanggal_rencana=tanggal,
+                eskalasi_tahunan_persen=laju,
+            )
+            hasil_skenario.append(_skenario_hasil_out(nama, hasil))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    return RabOut(
-        lines=[
-            RabLineOut(
-                material=r.material,
-                volume=r.volume,
-                satuan=r.satuan,
-                harga=r.harga,
-                subtotal=r.subtotal,
-                sumber=r.sumber,
-                wilayah=r.wilayah,
-                tanggal=r.tanggal,
-                rumus=r.rumus,
-                asumsi=r.asumsi,
+    return RabSkenarioOut(
+        skenario=hasil_skenario,
+        dasar=_skenario_hasil_out("Dasar (input)", dasar),
+        catatan=(
+            "Setiap skenario memakai asumsi yang Anda isi sendiri. Perbandingan "
+            "ini bukan ramalan harga dan bukan jaminan biaya."
+        ),
+        disclaimer=DISCLAIMER_ID,
+        perkiraan_awal=True,
+        label=PERKIRAAN_AWAL,
+    )
+
+
+def _validasi_daftar_asumsi(
+    nilai: list[float],
+    nama: str,
+    batas: float,
+) -> list[float]:
+    if not nilai:
+        raise ValueError(f"{nama} minimal berisi satu nilai.")
+    if len(nilai) > 10:
+        raise ValueError(f"{nama} maksimal 10 nilai.")
+    hasil: list[float] = []
+    for item in nilai:
+        if (
+            isinstance(item, bool)
+            or not isinstance(item, (int, float))
+            or not math.isfinite(item)
+            or item < 0.0
+            or item > batas
+        ):
+            raise ValueError(f"{nama} harus angka 0 s.d. {batas:g}.")
+        hasil.append(float(item))
+    return hasil
+
+
+@router.post("/rab/sensitivitas", response_model=RabSensitivitasOut)
+def post_rab_sensitivitas(payload: RabSensitivitasIn) -> RabSensitivitasOut:
+    """Hitung matriks total RAB untuk kombinasi variasi harga dan eskalasi."""
+    try:
+        variasi_list = _validasi_daftar_asumsi(
+            payload.variasi_persen_list, "variasi_persen_list", 50.0
+        )
+        eskalasi_list = _validasi_daftar_asumsi(
+            payload.eskalasi_tahunan_persen_list,
+            "eskalasi_tahunan_persen_list",
+            100.0,
+        )
+        lines = estimate_material(payload.luas_m2, payload.jumlah_lantai)
+        prices = _harga_dari_payload(payload.prices)
+        kolom: list[HasilRabLengkap] = []
+        for laju in eskalasi_list:
+            kolom.append(
+                susun_rab_skenario(
+                    lines,
+                    prices,
+                    variasi_persen=0.0,
+                    tanggal_rencana=payload.tanggal_rencana,
+                    eskalasi_tahunan_persen=laju,
+                )
             )
-            for r in rab
-        ],
-        total=total,
+        sel: list[list[SelSensitivitasOut]] = []
+        for variasi in variasi_list:
+            baris: list[SelSensitivitasOut] = []
+            for hasil_kolom in kolom:
+                rentang = hitung_rentang_rab(hasil_kolom.lines, variasi)
+                baris.append(
+                    SelSensitivitasOut(
+                        total=rentang.total,
+                        total_min=rentang.total_min,
+                        total_maks=rentang.total_maks,
+                    )
+                )
+            sel.append(baris)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    eskalasi_berlaku = any(item.eskalasi.diterapkan for item in kolom)
+    if payload.tanggal_rencana is None:
+        catatan_eskalasi = "Tanggal rencana belum diisi sehingga kolom eskalasi belum diterapkan."
+    elif not eskalasi_berlaku:
+        catatan_eskalasi = (
+            "Eskalasi 0% atau tanggal rencana tidak setelah tanggal harga; faktor eskalasi 1,00."
+        )
+    else:
+        catatan_eskalasi = (
+            "Eskalasi memakai faktor majemuk (1 + laju)^(hari/365,25) dari tanggal "
+            "tiap harga ke tanggal rencana."
+        )
+    return RabSensitivitasOut(
+        tanggal_rencana=payload.tanggal_rencana,
+        variasi_persen=variasi_list,
+        eskalasi_tahunan_persen=eskalasi_list,
+        sel=sel,
+        eskalasi_berlaku=eskalasi_berlaku,
+        asumsi=(
+            "Baris = asumsi variasi harga satuan +/-%; kolom = asumsi eskalasi tahunan. "
+            f"{catatan_eskalasi} Nilai bukan interval kepercayaan statistik dan bukan "
+            "jaminan harga pasar."
+        ),
         disclaimer=DISCLAIMER_ID,
         perkiraan_awal=True,
         label=PERKIRAAN_AWAL,

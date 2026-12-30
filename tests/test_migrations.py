@@ -26,9 +26,18 @@ def test_upgrade_head_membuat_tabel_dan_downgrade_menghapus(tmp_path: Path) -> N
     engine = create_engine(url)
     inspector = inspect(engine)
     tabel = set(inspector.get_table_names())
-    assert {"users", "projects", "alembic_version"} <= tabel
+    assert {
+        "users",
+        "projects",
+        "alembic_version",
+        "workspace_states",
+        "workspace_revisions",
+        "share_links",
+        "price_import_batches",
+        "price_entries",
+    } <= tabel
     kolom_proyek = {c["name"] for c in inspector.get_columns("projects")}
-    assert {"id", "nama", "user_id"} <= kolom_proyek
+    assert {"id", "nama", "user_id", "is_demo"} <= kolom_proyek
     kolom_user = {c["name"] for c in inspector.get_columns("users")}
     assert {"id", "email", "password_hash"} <= kolom_user
     engine.dispose()
@@ -37,6 +46,32 @@ def test_upgrade_head_membuat_tabel_dan_downgrade_menghapus(tmp_path: Path) -> N
     engine2 = create_engine(url)
     tabel2 = set(inspect(engine2).get_table_names())
     assert "users" not in tabel2 and "projects" not in tabel2
+    assert "workspace_states" not in tabel2 and "share_links" not in tabel2
+    engine2.dispose()
+
+
+def test_downgrade_0003_menghapus_tabel_dan_kolom_is_demo(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'migrasi_0003.db'}"
+    cfg = _config(url)
+    command.upgrade(cfg, "head")
+    engine = create_engine(url)
+    inspector = inspect(engine)
+    assert {"workspace_states", "share_links", "price_import_batches"} <= set(
+        inspector.get_table_names()
+    )
+    assert "is_demo" in {c["name"] for c in inspector.get_columns("projects")}
+    engine.dispose()
+
+    command.downgrade(cfg, "0002_studi_kasus")
+    engine2 = create_engine(url)
+    inspector2 = inspect(engine2)
+    tabel = set(inspector2.get_table_names())
+    assert "workspace_states" not in tabel and "share_links" not in tabel
+    assert "price_entries" not in tabel and "price_import_batches" not in tabel
+    assert "is_demo" not in {c["name"] for c in inspector2.get_columns("projects")}
+    with engine2.connect() as conn:
+        versi = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+    assert versi == "0002_studi_kasus"
     engine2.dispose()
 
 
@@ -52,7 +87,17 @@ def test_upgrade_head_setelah_init_db_tidak_gagal(tmp_path: Path) -> None:
     engine2 = create_engine(url)
     with engine2.connect() as conn:
         versi = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert versi == "0002_studi_kasus"
+    assert versi == "0003_backlog_lengkap"
+    inspector = inspect(engine2)
+    tabel = set(inspector.get_table_names())
+    assert {
+        "workspace_states",
+        "workspace_revisions",
+        "share_links",
+        "price_import_batches",
+        "price_entries",
+    } <= tabel
+    assert "is_demo" in {c["name"] for c in inspector.get_columns("projects")}
     engine2.dispose()
 
 

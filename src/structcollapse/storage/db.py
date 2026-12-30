@@ -2,19 +2,34 @@
 
 from __future__ import annotations
 
+import json
+import secrets
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import cast
+from typing import Any, cast
 
-from sqlalchemy import Engine, create_engine, inspect, select, text
+from sqlalchemy import Engine, create_engine, func, inspect, select, text
 from sqlalchemy.orm import Session
 
 from structcollapse.assessment.project import FungsiBangunan, ProjectInput
-from structcollapse.storage.models import Base, ProjectRow, StudiKasusRow, UserRow
+from structcollapse.estimate.prices import PriceItem
+from structcollapse.storage.models import (
+    Base,
+    PriceEntryRow,
+    PriceImportBatchRow,
+    ProjectRow,
+    ShareLinkRow,
+    StudiKasusRow,
+    UserRow,
+    WorkspaceRevisionRow,
+    WorkspaceStateRow,
+)
 from structcollapse.studikasus.model import StudiKasusData
 
 DEFAULT_URL = "sqlite:///./dexter.db"
-_ALEMBIC_HEAD = "0002_studi_kasus"
+_ALEMBIC_HEAD = "0003_backlog_lengkap"
+_REVISI_APP_LAMA = {"0001_dexter_awal", "0002_studi_kasus"}
 
 
 def _now() -> datetime:
@@ -66,13 +81,26 @@ def _tambahkan_user_id_bila_perlu(engine: Engine) -> None:
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_projects_user_id ON projects (user_id)"))
 
 
+def _tambahkan_is_demo_bila_perlu(engine: Engine) -> None:
+    """Upgrade ringan DB lama: tambah kolom ``projects.is_demo`` bila belum ada."""
+    inspector = inspect(engine)
+    if "projects" not in inspector.get_table_names():
+        return
+    kolom = {c["name"] for c in inspector.get_columns("projects")}
+    if "is_demo" in kolom:
+        return
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE projects ADD COLUMN is_demo BOOLEAN NOT NULL DEFAULT 0"))
+
+
 def _cap_baseline_alembic(engine: Engine) -> None:
     """Tandai skema buatan aplikasi sebagai revisi head Alembic.
 
     ``init_db`` membuat tabel langsung lewat ORM (tanpa riwayat migrasi).
     Tanpa penanda ini, ``alembic upgrade head`` pada database yang sama akan
-    gagal karena tabel ``users``/``projects``/``studi_kasus`` sudah ada. Bila
-    tabel ``alembic_version`` sudah punya revisi, jangan diubah.
+    gagal karena tabel sudah ada. Bila ``alembic_version`` berisi revisi
+    aplikasi lama (0001/0002), naikkan ke head karena ``create_all`` sudah
+    membuat semua tabel baru. Revisi lain (buatan migrasi) tidak diubah.
     """
     inspector = inspect(engine)
     tabel = set(inspector.get_table_names())
@@ -97,12 +125,20 @@ def _cap_baseline_alembic(engine: Engine) -> None:
                 text("INSERT INTO alembic_version (version_num) VALUES (:rev)"),
                 {"rev": _ALEMBIC_HEAD},
             )
+            return
+        versi = conn.execute(text("SELECT version_num FROM alembic_version")).scalars().all()
+        if len(versi) == 1 and versi[0] in _REVISI_APP_LAMA:
+            conn.execute(
+                text("UPDATE alembic_version SET version_num = :rev"),
+                {"rev": _ALEMBIC_HEAD},
+            )
 
 
 def init_db(engine: Engine) -> None:
     """Buat semua tabel yang belum ada, upgrade kolom lama, dan cap baseline."""
     Base.metadata.create_all(engine)
     _tambahkan_user_id_bila_perlu(engine)
+    _tambahkan_is_demo_bila_perlu(engine)
     _cap_baseline_alembic(engine)
 
 
@@ -172,6 +208,8 @@ def save_project(
     engine: Engine,
     project: ProjectInput,
     user_id: int | None = None,
+    *,
+    is_demo: bool = False,
 ) -> int:
     """Simpan satu proyek dan kembalikan id-nya.
 
@@ -179,6 +217,8 @@ def save_project(
         engine: Engine SQLAlchemy.
         project: Data proyek tervalidasi.
         user_id: Pemilik proyek; ``None`` untuk proyek anonim (Fase 1).
+        is_demo: Tandai proyek sebagai data contoh; tidak muncul di daftar
+            proyek pengguna bawaan dan tidak dapat diekspor sebagai proyek asli.
     """
     with Session(engine) as session:
         row = ProjectRow(
@@ -192,6 +232,7 @@ def save_project(
             sistem_struktur=project.sistem_struktur,
             catatan=project.catatan,
             user_id=user_id,
+            is_demo=is_demo,
         )
         session.add(row)
         session.commit()
@@ -224,12 +265,28 @@ def list_projects(engine: Engine) -> list[tuple[int, ProjectInput]]:
         return [(row.id, _row_to_project(row)) for row in rows]
 
 
-def list_projects_by_user(engine: Engine, user_id: int) -> list[tuple[int, ProjectInput]]:
-    """Kembalikan proyek milik satu pengguna sebagai ``(id, ProjectInput)``, urut id."""
+def is_project_demo(engine: Engine, project_id: int) -> bool:
+    """``True`` bila proyek bertanda data contoh."""
     with Session(engine) as session:
-        rows = session.scalars(
-            select(ProjectRow).where(ProjectRow.user_id == user_id).order_by(ProjectRow.id)
-        ).all()
+        row = session.get(ProjectRow, project_id)
+        return bool(row is not None and row.is_demo)
+
+
+def list_projects_by_user(
+    engine: Engine,
+    user_id: int,
+    *,
+    termasuk_demo: bool = False,
+) -> list[tuple[int, ProjectInput]]:
+    """Kembalikan proyek milik satu pengguna sebagai ``(id, ProjectInput)``, urut id.
+
+    Proyek bertanda ``is_demo`` tidak disertakan kecuali ``termasuk_demo``.
+    """
+    with Session(engine) as session:
+        query = select(ProjectRow).where(ProjectRow.user_id == user_id)
+        if not termasuk_demo:
+            query = query.where(ProjectRow.is_demo.is_(False))
+        rows = session.scalars(query.order_by(ProjectRow.id)).all()
         return [(row.id, _row_to_project(row)) for row in rows]
 
 
@@ -351,10 +408,441 @@ def delete_studi_kasus(engine: Engine, studi_id: int) -> bool:
         return True
 
 
+@dataclass(frozen=True)
+class WorkspaceStateRecord:
+    """Keadaan ruang kerja proyek yang tersimpan."""
+
+    project_id: int
+    user_id: int
+    decisions: list[dict[str, Any]]
+    timeline: list[dict[str, Any]]
+    parameters: dict[str, Any]
+    updated_at: datetime
+    nomor_revisi: int
+
+
+@dataclass(frozen=True)
+class WorkspaceRevisionRecord:
+    """Satu snapshot revisi ruang kerja."""
+
+    id: int
+    nomor: int
+    catatan: str
+    decisions: list[dict[str, Any]]
+    timeline: list[dict[str, Any]]
+    parameters: dict[str, Any]
+    dibuat_pada: datetime
+
+
+@dataclass(frozen=True)
+class ShareLinkRecord:
+    """Tautan berbagi baca-saja sebuah proyek."""
+
+    id: int
+    token: str
+    project_id: int
+    user_id: int
+    dibuat_pada: datetime
+    dicabut_pada: datetime | None
+
+
+@dataclass(frozen=True)
+class PriceImportBatchRecord:
+    """Metadata satu batch impor harga."""
+
+    id: int
+    nama_berkas: str
+    format: str
+    jumlah_baris: int
+    jumlah_ditolak: int
+    dibuat_pada: datetime
+
+
+def _json_list(teks: str) -> list[dict[str, Any]]:
+    """Decode JSON list-of-object dengan aman; data rusak menjadi list kosong."""
+    try:
+        data: Any = json.loads(teks)
+    except (TypeError, ValueError):
+        return []
+    if not isinstance(data, list):
+        return []
+    return [dict(item) for item in data if isinstance(item, Mapping)]
+
+
+def _json_dict(teks: str) -> dict[str, Any]:
+    """Decode JSON object dengan aman; data rusak menjadi dict kosong."""
+    try:
+        data: Any = json.loads(teks)
+    except (TypeError, ValueError):
+        return {}
+    if not isinstance(data, Mapping):
+        return {}
+    return {str(key): value for key, value in data.items()}
+
+
+def _dump_json(value: object) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+
+
+def _nomor_revisi_terakhir(session: Session, project_id: int) -> int:
+    nomor = session.scalar(
+        select(func.max(WorkspaceRevisionRow.nomor)).where(
+            WorkspaceRevisionRow.project_id == project_id
+        )
+    )
+    return int(nomor or 0)
+
+
+def _row_to_workspace(row: WorkspaceStateRow, nomor_revisi: int) -> WorkspaceStateRecord:
+    return WorkspaceStateRecord(
+        project_id=row.project_id,
+        user_id=row.user_id,
+        decisions=_json_list(row.decisions_json),
+        timeline=_json_list(row.timeline_json),
+        parameters=_json_dict(row.parameters_json),
+        updated_at=row.diperbarui_pada,
+        nomor_revisi=nomor_revisi,
+    )
+
+
+def baca_ruang_kerja(engine: Engine, project_id: int) -> WorkspaceStateRecord | None:
+    """Ambil keadaan ruang kerja suatu proyek; ``None`` bila belum ada."""
+    with Session(engine) as session:
+        row = session.get(WorkspaceStateRow, project_id)
+        if row is None:
+            return None
+        return _row_to_workspace(row, _nomor_revisi_terakhir(session, project_id))
+
+
+def simpan_ruang_kerja(
+    engine: Engine,
+    project_id: int,
+    user_id: int,
+    *,
+    decisions: Sequence[Mapping[str, Any]],
+    timeline: Sequence[Mapping[str, Any]],
+    parameters: Mapping[str, Any],
+    catatan: str = "",
+    paksa_revisi: bool = False,
+) -> tuple[WorkspaceStateRecord, int | None]:
+    """Simpan keadaan ruang kerja dan buat revisi bila isinya berubah.
+
+    Returns:
+        ``(state, nomor_revisi_baru)``; ``nomor_revisi_baru`` bernilai ``None``
+        bila keadaan sama persis dan tidak ada revisi baru.
+    """
+    decisions_json = _dump_json([dict(item) for item in decisions])
+    timeline_json = _dump_json([dict(item) for item in timeline])
+    parameters_json = _dump_json(dict(parameters))
+    catatan_bersih = " ".join(catatan.split())[:500]
+    with Session(engine) as session:
+        row = session.get(WorkspaceStateRow, project_id)
+        if row is not None and row.user_id != user_id:
+            raise PermissionError("Ruang kerja proyek ini milik pengguna lain.")
+        if row is None:
+            row = WorkspaceStateRow(
+                project_id=project_id,
+                user_id=user_id,
+                decisions_json=decisions_json,
+                timeline_json=timeline_json,
+                parameters_json=parameters_json,
+                dibuat_pada=_now(),
+                diperbarui_pada=_now(),
+            )
+            session.add(row)
+            nomor_baru = 1
+            session.add(
+                WorkspaceRevisionRow(
+                    project_id=project_id,
+                    user_id=user_id,
+                    nomor=nomor_baru,
+                    catatan=catatan_bersih or "Revisi awal",
+                    decisions_json=decisions_json,
+                    timeline_json=timeline_json,
+                    parameters_json=parameters_json,
+                )
+            )
+            session.commit()
+            session.refresh(row)
+            return _row_to_workspace(row, nomor_baru), nomor_baru
+
+        berubah = (
+            row.decisions_json != decisions_json
+            or row.timeline_json != timeline_json
+            or row.parameters_json != parameters_json
+        )
+        if not berubah and not paksa_revisi:
+            return (
+                _row_to_workspace(row, _nomor_revisi_terakhir(session, project_id)),
+                None,
+            )
+        row.decisions_json = decisions_json
+        row.timeline_json = timeline_json
+        row.parameters_json = parameters_json
+        row.diperbarui_pada = _now()
+        nomor_baru = _nomor_revisi_terakhir(session, project_id) + 1
+        session.add(
+            WorkspaceRevisionRow(
+                project_id=project_id,
+                user_id=user_id,
+                nomor=nomor_baru,
+                catatan=catatan_bersih or "Pembaruan ruang kerja",
+                decisions_json=decisions_json,
+                timeline_json=timeline_json,
+                parameters_json=parameters_json,
+            )
+        )
+        session.commit()
+        session.refresh(row)
+        return _row_to_workspace(row, nomor_baru), nomor_baru
+
+
+def _row_to_revisi(row: WorkspaceRevisionRow) -> WorkspaceRevisionRecord:
+    return WorkspaceRevisionRecord(
+        id=row.id,
+        nomor=row.nomor,
+        catatan=row.catatan,
+        decisions=_json_list(row.decisions_json),
+        timeline=_json_list(row.timeline_json),
+        parameters=_json_dict(row.parameters_json),
+        dibuat_pada=row.dibuat_pada,
+    )
+
+
+def daftar_revisi_ruang_kerja(engine: Engine, project_id: int) -> list[WorkspaceRevisionRecord]:
+    """Daftar revisi ruang kerja, terbaru lebih dulu."""
+    with Session(engine) as session:
+        rows = session.scalars(
+            select(WorkspaceRevisionRow)
+            .where(WorkspaceRevisionRow.project_id == project_id)
+            .order_by(WorkspaceRevisionRow.nomor.desc())
+        ).all()
+        return [_row_to_revisi(row) for row in rows]
+
+
+def ambil_revisi_ruang_kerja(
+    engine: Engine,
+    project_id: int,
+    nomor: int,
+) -> WorkspaceRevisionRecord | None:
+    """Ambil satu revisi berdasarkan nomornya; ``None`` bila tidak ada."""
+    with Session(engine) as session:
+        row = session.scalar(
+            select(WorkspaceRevisionRow).where(
+                WorkspaceRevisionRow.project_id == project_id,
+                WorkspaceRevisionRow.nomor == nomor,
+            )
+        )
+        return None if row is None else _row_to_revisi(row)
+
+
+def pulihkan_revisi_ruang_kerja(
+    engine: Engine,
+    project_id: int,
+    user_id: int,
+    nomor: int,
+) -> tuple[WorkspaceStateRecord, int] | None:
+    """Pulihkan revisi menjadi keadaan baru dan catat sebagai revisi baru."""
+    revisi = ambil_revisi_ruang_kerja(engine, project_id, nomor)
+    if revisi is None:
+        return None
+    state, nomor_baru = simpan_ruang_kerja(
+        engine,
+        project_id,
+        user_id,
+        decisions=revisi.decisions,
+        timeline=revisi.timeline,
+        parameters=revisi.parameters,
+        catatan=f"Pulihkan revisi #{nomor}",
+        paksa_revisi=True,
+    )
+    assert nomor_baru is not None
+    return state, nomor_baru
+
+
+def _row_to_share(row: ShareLinkRow) -> ShareLinkRecord:
+    return ShareLinkRecord(
+        id=row.id,
+        token=row.token,
+        project_id=row.project_id,
+        user_id=row.user_id,
+        dibuat_pada=row.dibuat_pada,
+        dicabut_pada=row.dicabut_pada,
+    )
+
+
+def buat_tautan_bagikan(
+    engine: Engine,
+    project_id: int,
+    user_id: int,
+) -> ShareLinkRecord:
+    """Buat token baca-saja acak baru untuk proyek milik pengguna."""
+    with Session(engine) as session:
+        row = ShareLinkRow(
+            token=secrets.token_urlsafe(24),
+            project_id=project_id,
+            user_id=user_id,
+        )
+        session.add(row)
+        session.commit()
+        session.refresh(row)
+        return _row_to_share(row)
+
+
+def daftar_tautan_bagikan(
+    engine: Engine,
+    project_id: int,
+    user_id: int | None = None,
+) -> list[ShareLinkRecord]:
+    """Daftar tautan berbagi suatu proyek, terbaru dulu."""
+    with Session(engine) as session:
+        query = select(ShareLinkRow).where(ShareLinkRow.project_id == project_id)
+        if user_id is not None:
+            query = query.where(ShareLinkRow.user_id == user_id)
+        rows = session.scalars(query.order_by(ShareLinkRow.id.desc())).all()
+        return [_row_to_share(row) for row in rows]
+
+
+def cabut_tautan_bagikan(
+    engine: Engine,
+    project_id: int,
+    share_id: int,
+    user_id: int,
+) -> bool:
+    """Cabut tautan milik pengguna; ``True`` bila tautan ditemukan dan dicabut."""
+    with Session(engine) as session:
+        row = session.get(ShareLinkRow, share_id)
+        if row is None or row.project_id != project_id or row.user_id != user_id:
+            return False
+        if row.dicabut_pada is None:
+            row.dicabut_pada = _now()
+            session.commit()
+        return True
+
+
+def ambil_tautan_bagikan(engine: Engine, token: str) -> ShareLinkRecord | None:
+    """Ambil tautan berbagi yang masih aktif; ``None`` bila tidak ada/dicabut."""
+    with Session(engine) as session:
+        row = session.scalar(
+            select(ShareLinkRow).where(
+                ShareLinkRow.token == token,
+                ShareLinkRow.dicabut_pada.is_(None),
+            )
+        )
+        return None if row is None else _row_to_share(row)
+
+
+def simpan_impor_harga(
+    engine: Engine,
+    *,
+    user_id: int,
+    nama_berkas: str,
+    format: str,
+    prices: Sequence[PriceItem],
+    jumlah_ditolak: int,
+) -> int:
+    """Simpan batch dan entri harga tervalidasi milik pengguna."""
+    nama = nama_berkas.strip()[:200]
+    with Session(engine) as session:
+        batch = PriceImportBatchRow(
+            user_id=user_id,
+            nama_berkas=nama,
+            format=format.strip().lower()[:10],
+            jumlah_baris=len(prices),
+            jumlah_ditolak=jumlah_ditolak,
+        )
+        session.add(batch)
+        session.flush()
+        for price in prices:
+            session.add(
+                PriceEntryRow(
+                    batch_id=batch.id,
+                    user_id=user_id,
+                    material=price.material,
+                    satuan=price.satuan,
+                    wilayah=price.wilayah,
+                    harga=price.harga,
+                    sumber=price.sumber,
+                    tanggal=price.tanggal,
+                )
+            )
+        session.commit()
+        return batch.id
+
+
+def _row_to_batch(row: PriceImportBatchRow) -> PriceImportBatchRecord:
+    return PriceImportBatchRecord(
+        id=row.id,
+        nama_berkas=row.nama_berkas,
+        format=row.format,
+        jumlah_baris=row.jumlah_baris,
+        jumlah_ditolak=row.jumlah_ditolak,
+        dibuat_pada=row.dibuat_pada,
+    )
+
+
+def daftar_batch_harga(engine: Engine, user_id: int) -> list[PriceImportBatchRecord]:
+    """Riwayat batch impor harga milik pengguna, terbaru dulu."""
+    with Session(engine) as session:
+        rows = session.scalars(
+            select(PriceImportBatchRow)
+            .where(PriceImportBatchRow.user_id == user_id)
+            .order_by(PriceImportBatchRow.id.desc())
+        ).all()
+        return [_row_to_batch(row) for row in rows]
+
+
+def ambil_batch_harga(
+    engine: Engine,
+    batch_id: int,
+    user_id: int,
+) -> tuple[PriceImportBatchRecord, list[PriceItem]] | None:
+    """Ambil satu batch beserta harganya milik pengguna; ``None`` bila tidak ada."""
+    with Session(engine) as session:
+        batch = session.scalar(
+            select(PriceImportBatchRow).where(
+                PriceImportBatchRow.id == batch_id,
+                PriceImportBatchRow.user_id == user_id,
+            )
+        )
+        if batch is None:
+            return None
+        entries = session.scalars(
+            select(PriceEntryRow)
+            .where(PriceEntryRow.batch_id == batch_id)
+            .order_by(PriceEntryRow.id)
+        ).all()
+        prices = [
+            PriceItem(
+                material=entry.material,
+                satuan=entry.satuan,
+                wilayah=entry.wilayah,
+                harga=entry.harga,
+                sumber=entry.sumber,
+                tanggal=entry.tanggal,
+            )
+            for entry in entries
+        ]
+        return _row_to_batch(batch), prices
+
+
 __all__ = [
     "DEFAULT_URL",
+    "PriceImportBatchRecord",
+    "ShareLinkRecord",
     "UserRecord",
+    "WorkspaceRevisionRecord",
+    "WorkspaceStateRecord",
+    "ambil_batch_harga",
+    "ambil_revisi_ruang_kerja",
+    "ambil_tautan_bagikan",
+    "baca_ruang_kerja",
+    "buat_tautan_bagikan",
+    "cabut_tautan_bagikan",
     "create_user",
+    "daftar_batch_harga",
+    "daftar_revisi_ruang_kerja",
+    "daftar_tautan_bagikan",
     "delete_studi_kasus",
     "get_project",
     "get_project_with_owner",
@@ -363,11 +851,15 @@ __all__ = [
     "get_user_by_email",
     "get_user_by_id",
     "init_db",
+    "is_project_demo",
     "list_projects",
     "list_projects_by_user",
     "list_studi_kasus_by_user",
     "make_engine",
+    "pulihkan_revisi_ruang_kerja",
     "save_project",
     "save_studi_kasus",
+    "simpan_impor_harga",
+    "simpan_ruang_kerja",
     "update_studi_kasus",
 ]

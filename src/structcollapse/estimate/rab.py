@@ -40,6 +40,9 @@ class RabLine:
     tanggal: str
     rumus: str
     asumsi: str
+    harga_dasar: float | None = None
+    faktor_eskalasi: float = 1.0
+    durasi_eskalasi_hari: int = 0
 
 
 def susun_rab(

@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.exc import IntegrityError
 
+from structcollapse.api.ratelimit import periksa_batas
 from structcollapse.auth.security import (
     hash_password,
     normalisasi_email,
@@ -91,6 +92,7 @@ def _user_out(user: UserRecord) -> UserOut:
 @router.post("/daftar", response_model=UserOut, status_code=201)
 def daftar(payload: RegisterIn, request: Request) -> UserOut:
     """Daftarkan akun baru dan langsung membuat sesi masuk."""
+    periksa_batas(request, "daftar", 20, 300.0)
     try:
         email = normalisasi_email(payload.email)
         nama = validasi_nama(payload.nama)
@@ -122,6 +124,7 @@ def daftar(payload: RegisterIn, request: Request) -> UserOut:
 @router.post("/masuk", response_model=UserOut)
 def masuk(payload: LoginIn, request: Request) -> UserOut:
     """Masuk dengan email dan kata sandi; 401 bila salah."""
+    periksa_batas(request, "masuk", 30, 300.0)
     try:
         email = normalisasi_email(payload.email)
     except ValueError as exc:
