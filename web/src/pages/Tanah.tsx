@@ -1,11 +1,18 @@
 ﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { describeApiError, getSumberGeologi, postSkriningGeologi } from "../api";
+import {
+  describeApiError,
+  getSumberGeologi,
+  postImportTanah,
+  postSkriningGeologi,
+} from "../api";
 import Alert from "../components/Alert";
 import PageHeader from "../components/PageHeader";
 import PetaIndonesia from "../components/PetaIndonesia";
+import SoilDepthChart from "../components/SoilDepthChart";
 import StatusBadge from "../components/StatusBadge";
+import { readImportFile } from "../fileImport";
 import { toneStatusBahaya } from "../status";
 import { parseNumericInput } from "../numeric";
 import {
@@ -18,6 +25,7 @@ import {
 import type {
   GeotechScreeningOut,
   HazardKind,
+  ImporTanahOut,
   SourceOut,
   StatusBahaya,
 } from "../types";
@@ -70,6 +78,24 @@ export default function Tanah() {
   const [result, setResult] = useState<GeotechScreeningOut | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [importResult, setImportResult] = useState<ImporTanahOut | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+
+  const handleImportTanah = async (file: File) => {
+    setImportError(null);
+    setImporting(true);
+    try {
+      const payload = await readImportFile(file);
+      const data = await postImportTanah(payload);
+      setImportResult(data);
+    } catch (caught) {
+      setImportResult(null);
+      setImportError(describeApiError(caught));
+    } finally {
+      setImporting(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -164,6 +190,70 @@ export default function Tanah() {
       />
 
       {error && <Alert>{error}</Alert>}
+
+      <section className="panel" aria-label="Impor data uji tanah">
+        <h2>Impor data uji tanah (CSV / Excel)</h2>
+        <p className="dexter-fieldset-note">
+          Unggah berkas bacaan sondir/CPT atau boring/SPT dengan kolom titik,
+          jenis, kedalaman, nilai, dan satuan. Dexter hanya memvalidasi dan
+          menggambar kurva kedalaman; tidak menyimpulkan jenis, dimensi, atau
+          tulangan pondasi.
+        </p>
+        <div className="file-import-box">
+          <label>
+            <span>Berkas data tanah (.csv atau .xlsx, maks. 2 MB)</span>
+            <input
+              type="file"
+              accept=".csv,.xlsx"
+              disabled={importing}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) {
+                  void handleImportTanah(file);
+                }
+                event.target.value = "";
+              }}
+            />
+          </label>
+          {importing && <p role="status">Memvalidasi berkas data tanah…</p>}
+          {importError && <Alert title="Impor data tanah gagal">{importError}</Alert>}
+        </div>
+        {importResult && (
+          <div style={{ marginTop: "0.85rem" }}>
+            <p className="dexter-disclaimer">
+              <strong>{importResult.label}.</strong> {importResult.catatan}
+            </p>
+            <p className="dexter-fieldset-note" role="status">
+              {importResult.jumlah_bacaan} bacaan dalam {importResult.seri.length}{" "}
+              seri. {importResult.semua_valid
+                ? "Semua baris valid."
+                : `${importResult.ditolak.length} baris ditolak.`}
+            </p>
+            {importResult.ditolak.length > 0 && (
+              <div className="dexter-table-wrap">
+                <table className="dexter-table">
+                  <caption>Baris data tanah yang ditolak</caption>
+                  <thead>
+                    <tr>
+                      <th>Baris</th>
+                      <th>Alasan</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {importResult.ditolak.map((item) => (
+                      <tr key={`${item.baris}-${item.alasan}`}>
+                        <td>{item.baris}</td>
+                        <td>{item.alasan}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <SoilDepthChart seri={importResult.seri} />
+          </div>
+        )}
+      </section>
 
       <section className="panel tanah-layout tanah-panel">
         <div className="tanah-form-column">

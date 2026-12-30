@@ -298,11 +298,105 @@ export interface RabLineOut {
   tanggal: string;
   rumus: string;
   asumsi: string;
+  harga_dasar?: number | null;
+  faktor_eskalasi?: number;
+  durasi_eskalasi_hari?: number;
+}
+
+export interface RentangBarisOut {
+  material: string;
+  subtotal_min: number;
+  subtotal: number;
+  subtotal_maks: number;
+}
+
+export interface RentangRabOut {
+  total_min: number;
+  total: number;
+  total_maks: number;
+  variasi_persen: number;
+  baris: RentangBarisOut[];
+  asumsi: string;
+}
+
+export interface EskalasiRabOut {
+  tanggal_rencana: string | null;
+  eskalasi_tahunan_persen: number;
+  diterapkan: boolean;
+  faktor_min: number;
+  faktor_maks: number;
+  durasi_hari_maks: number;
+  asumsi: string;
 }
 
 export interface RabOut {
   lines: RabLineOut[];
   total: number;
+  disclaimer: string;
+  perkiraan_awal: boolean;
+  label: string;
+  rentang?: RentangRabOut | null;
+  eskalasi?: EskalasiRabOut | null;
+  peringatan?: string[];
+}
+
+/** Permintaan RAB dengan asumsi rentang dan eskalasi opsional. */
+export interface RabRequest {
+  luas_m2: number;
+  jumlah_lantai: number;
+  prices?: PriceIn[];
+  variasi_persen?: number;
+  tanggal_rencana?: string | null;
+  eskalasi_tahunan_persen?: number;
+}
+
+export interface SkenarioRabIn {
+  nama: string;
+  variasi_persen?: number | null;
+  tanggal_rencana?: string | null;
+  eskalasi_tahunan_persen?: number | null;
+}
+
+export interface RabSkenarioIn extends RabRequest {
+  skenario: SkenarioRabIn[];
+}
+
+export interface SkenarioRabHasilOut {
+  nama: string;
+  total: number;
+  rentang: RentangRabOut;
+  eskalasi: EskalasiRabOut;
+  peringatan: string[];
+  jumlah_baris: number;
+}
+
+export interface RabSkenarioOut {
+  skenario: SkenarioRabHasilOut[];
+  dasar: SkenarioRabHasilOut;
+  catatan: string;
+  disclaimer: string;
+  perkiraan_awal: boolean;
+  label: string;
+}
+
+export interface RabSensitivitasIn extends RabRequest {
+  variasi_persen_list?: number[];
+  eskalasi_tahunan_persen_list?: number[];
+}
+
+export interface SelSensitivitasOut {
+  total: number;
+  total_min: number;
+  total_maks: number;
+}
+
+export interface RabSensitivitasOut {
+  tanggal_rencana: string | null;
+  variasi_persen: number[];
+  eskalasi_tahunan_persen: number[];
+  sel: SelSensitivitasOut[][];
+  eskalasi_berlaku: boolean;
+  asumsi: string;
   disclaimer: string;
   perkiraan_awal: boolean;
   label: string;
@@ -515,4 +609,290 @@ export interface StudiKasusPatchIn {
   kemiringan?: string;
   riwayat_banjir?: string;
   catatan?: string;
+}
+
+/* -------------------------------------------------------------------------
+   Ruang kerja proyek, revisi, berbagi, ekspor/impor
+   ------------------------------------------------------------------------- */
+
+export type StatusKeputusan = "diterapkan" | "ditolak" | "catatan";
+
+export interface KeputusanIn {
+  id: string;
+  judul: string;
+  keputusan: string;
+  alasan: string;
+  status: StatusKeputusan;
+}
+
+export interface TahapIn {
+  kode: string;
+  label: string;
+  selesai: boolean;
+  catatan: string;
+}
+
+export interface RuangKerjaData {
+  decisions: KeputusanIn[];
+  timeline: TahapIn[];
+  parameters: Record<string, unknown>;
+}
+
+export interface RuangKerjaIn extends RuangKerjaData {
+  catatan: string;
+}
+
+export interface RuangKerjaOut {
+  project_id: number;
+  decisions: KeputusanIn[];
+  timeline: TahapIn[];
+  parameters: Record<string, unknown>;
+  updated_at: string | null;
+  nomor_revisi: number;
+  tersimpan: boolean;
+  label: string;
+}
+
+export interface RevisiRuangKerjaOut {
+  nomor: number;
+  catatan: string;
+  dibuat_pada: string;
+  decisions: KeputusanIn[];
+  timeline: TahapIn[];
+  parameters: Record<string, unknown>;
+}
+
+export interface TautanBagikanOut {
+  id: number;
+  token: string;
+  tautan: string;
+  aktif: boolean;
+  dibuat_pada: string;
+  dicabut_pada: string | null;
+}
+
+export interface ProyekPublikOut {
+  id: number;
+  nama: string;
+  fungsi: string;
+  provinsi: string;
+  kabupaten: string;
+  luas_m2: number;
+  jumlah_lantai: number;
+  tinggi_lantai_m: number;
+  sistem_struktur: string;
+  catatan: string;
+}
+
+export interface BagikanPublikOut {
+  proyek: ProyekPublikOut;
+  ruang_kerja: RuangKerjaOut;
+  ringkasan_markdown: string;
+  diskusi_markdown: string;
+  dibuat_pada: string;
+  label: string;
+  disclaimer: string;
+}
+
+export interface ProyekEksporOut {
+  format: "dexter-proyek";
+  versi: 1;
+  diekspor_pada: string;
+  proyek: ProjectIn;
+  ruang_kerja: RuangKerjaData;
+}
+
+export interface ProyekImporIn {
+  format: "dexter-proyek";
+  versi: 1;
+  diekspor_pada?: string | null;
+  proyek: ProjectIn;
+  ruang_kerja?: RuangKerjaData | null;
+}
+
+export interface RingkasanOut {
+  project_id: number;
+  nama: string;
+  decisions: KeputusanIn[];
+  timeline: TahapIn[];
+  parameters: Record<string, unknown>;
+  jumlah_revisi: number;
+  updated_at: string | null;
+  peringatan: string[];
+  data_hilang: string[];
+  label: string;
+  disclaimer: string;
+}
+
+/* -------------------------------------------------------------------------
+   Impor harga satuan daerah
+   ------------------------------------------------------------------------- */
+
+export interface ImporHargaIn {
+  format: "csv" | "xlsx";
+  teks?: string | null;
+  xlsx_base64?: string | null;
+  nama_berkas?: string;
+}
+
+export interface BarisHargaOut {
+  material: string;
+  satuan: string;
+  wilayah: string;
+  harga: number;
+  sumber: string;
+  tanggal: string;
+}
+
+export interface BarisHargaDitolakOut {
+  baris: number;
+  alasan: string;
+}
+
+export interface ImporHargaOut {
+  harga: BarisHargaOut[];
+  ditolak: BarisHargaDitolakOut[];
+  jumlah_baris: number;
+  jumlah_valid: number;
+  semua_valid: boolean;
+  tersimpan: boolean;
+  batch_id: number | null;
+  catatan: string;
+  peringatan: string[];
+}
+
+export interface BatchHargaOut {
+  id: number;
+  nama_berkas: string;
+  format: string;
+  jumlah_baris: number;
+  jumlah_ditolak: number;
+  dibuat_pada: string;
+}
+
+export interface BatchHargaDetailOut extends BatchHargaOut {
+  harga: BarisHargaOut[];
+}
+
+/* -------------------------------------------------------------------------
+   Cek awal SNI dan impor data tanah
+   ------------------------------------------------------------------------- */
+
+export interface PrecheckIn {
+  n_bays_x: number;
+  n_bays_z: number;
+  n_stories: number;
+  bay_width_x: number;
+  bay_width_z: number;
+  story_height: number;
+  gravity_per_floor_node: number;
+  lateral_top: number;
+  lateral_direction: LateralDirection;
+  support_type: SupportType;
+}
+
+export type StatusPrecheck = "lulus" | "perlu_diperiksa" | "belum_cukup_data";
+
+export interface PrecheckItemOut {
+  kode: string;
+  judul: string;
+  status: StatusPrecheck;
+  pesan: string;
+  rujukan: string;
+  status_rujukan: string;
+}
+
+export interface PrecheckOut {
+  items: PrecheckItemOut[];
+  ringkasan: string;
+  catatan: string;
+  perkiraan_awal: boolean;
+  label: string;
+}
+
+export interface ImporTanahIn {
+  format: "csv" | "xlsx";
+  teks?: string | null;
+  xlsx_base64?: string | null;
+  nama_berkas?: string;
+}
+
+export interface BacaanTanahOut {
+  kedalaman_m: number;
+  nilai: number;
+}
+
+export interface SeriTanahOut {
+  titik: string;
+  jenis: string;
+  satuan: string;
+  bacaan: BacaanTanahOut[];
+}
+
+export interface BarisTanahDitolakOut {
+  baris: number;
+  alasan: string;
+}
+
+export interface ImporTanahOut {
+  seri: SeriTanahOut[];
+  ditolak: BarisTanahDitolakOut[];
+  jumlah_bacaan: number;
+  semua_valid: boolean;
+  catatan: string;
+  perkiraan_awal: boolean;
+  label: string;
+}
+
+/* -------------------------------------------------------------------------
+   Asisten aturan dan antrean pekerjaan
+   ------------------------------------------------------------------------- */
+
+export interface TanyaIn {
+  pertanyaan: string;
+}
+
+export interface SitasiOut {
+  id: string;
+  jenis: string;
+  judul: string;
+  catatan: string;
+}
+
+export interface TanyaOut {
+  topik: string;
+  jawaban: string;
+  sitasi: SitasiOut[];
+  batasan: string;
+  perkiraan_awal: boolean;
+  label: string;
+}
+
+export interface GuardrailIn {
+  teks: string;
+  konteks?: Record<string, unknown> | null;
+}
+
+export interface TemuanGuardrailOut {
+  kode: string;
+  pesan: string;
+}
+
+export interface GuardrailOut {
+  aman: boolean;
+  temuan: TemuanGuardrailOut[];
+  catatan: string;
+}
+
+export type StatusPekerjaan = "queued" | "running" | "done" | "error";
+
+export interface JobOut {
+  id: string;
+  status: StatusPekerjaan;
+  fase: string;
+  hasil: AnalysisOut | null;
+  error: string | null;
+  dibuat_pada: string;
+  selesai_pada: string | null;
+  catatan: string;
 }

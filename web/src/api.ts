@@ -4,28 +4,53 @@ import type {
   AnalysisOut,
   AnalyzeRequest,
   ArchitectureStyleOut,
+  BagikanPublikOut,
+  BatchHargaDetailOut,
+  BatchHargaOut,
   EstimateOut,
   GeotechScreeningIn,
   GeotechScreeningOut,
+  GuardrailIn,
+  GuardrailOut,
   GuideOut,
   GuideSummaryOut,
   HealthOut,
+  ImporHargaIn,
+  ImporHargaOut,
+  ImporTanahIn,
+  ImporTanahOut,
+  JobOut,
   KalkulatorIn,
   MaterialOut,
   MeOut,
+  PrecheckIn,
+  PrecheckOut,
   PriceIn,
   ProjectIn,
   ProjectOut,
   ProjectSummaryOut,
+  ProyekEksporOut,
+  ProyekImporIn,
   RabOut,
+  RabSensitivitasIn,
+  RabSensitivitasOut,
+  RabSkenarioIn,
+  RabSkenarioOut,
   RecommendationIn,
   RecommendationOut,
+  RevisiRuangKerjaOut,
+  RingkasanOut,
+  RuangKerjaIn,
+  RuangKerjaOut,
   SourceOut,
   StandardOut,
   StudiKasusIn,
   StudiKasusOut,
   StudiKasusPatchIn,
   StudiKasusSummaryOut,
+  TanyaIn,
+  TanyaOut,
+  TautanBagikanOut,
   UserOut,
 } from "./types";
 
@@ -190,8 +215,27 @@ export function postRab(payload: {
   luas_m2: number;
   jumlah_lantai: number;
   prices?: PriceIn[];
+  variasi_persen?: number;
+  tanggal_rencana?: string | null;
+  eskalasi_tahunan_persen?: number;
 }): Promise<RabOut> {
   return requestJson<RabOut>("/api/rab", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function postRabSkenario(payload: RabSkenarioIn): Promise<RabSkenarioOut> {
+  return requestJson<RabSkenarioOut>("/api/rab/skenario", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function postRabSensitivitas(
+  payload: RabSensitivitasIn,
+): Promise<RabSensitivitasOut> {
+  return requestJson<RabSensitivitasOut>("/api/rab/sensitivitas", {
     method: "POST",
     body: JSON.stringify(payload),
   });
@@ -260,4 +304,149 @@ export function patchStudiKasus(
 
 export function deleteStudiKasus(id: number | string): Promise<void> {
   return requestVoid(`/api/studikasus/${id}`, { method: "DELETE" });
+}
+
+/* -------------------------------------------------------------------------
+   Ruang kerja proyek, revisi, berbagi, ekspor/impor
+   ------------------------------------------------------------------------- */
+
+export function getProjectWorkspace(projectId: number | string): Promise<RuangKerjaOut> {
+  return requestJson<RuangKerjaOut>(
+    `/api/proyek/${encodeURIComponent(String(projectId))}/ruang-kerja`,
+  );
+}
+
+export function putProjectWorkspace(
+  projectId: number | string,
+  payload: RuangKerjaIn,
+): Promise<RuangKerjaOut> {
+  return requestJson<RuangKerjaOut>(
+    `/api/proyek/${encodeURIComponent(String(projectId))}/ruang-kerja`,
+    {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function getWorkspaceRevisions(
+  projectId: number | string,
+): Promise<RevisiRuangKerjaOut[]> {
+  return requestJson<RevisiRuangKerjaOut[]>(
+    `/api/proyek/${encodeURIComponent(String(projectId))}/ruang-kerja/revisi`,
+  );
+}
+
+export function restoreWorkspaceRevision(
+  projectId: number | string,
+  nomor: number,
+): Promise<RuangKerjaOut> {
+  return requestJson<RuangKerjaOut>(
+    `/api/proyek/${encodeURIComponent(String(projectId))}/ruang-kerja/revisi/${nomor}/pulihkan`,
+    { method: "POST" },
+  );
+}
+
+export function createShareLink(projectId: number | string): Promise<TautanBagikanOut> {
+  return requestJson<TautanBagikanOut>(
+    `/api/proyek/${encodeURIComponent(String(projectId))}/bagikan`,
+    { method: "POST" },
+  );
+}
+
+export function getShareLinks(projectId: number | string): Promise<TautanBagikanOut[]> {
+  return requestJson<TautanBagikanOut[]>(
+    `/api/proyek/${encodeURIComponent(String(projectId))}/bagikan`,
+  );
+}
+
+export function deleteShareLink(
+  projectId: number | string,
+  shareId: number,
+): Promise<void> {
+  return requestVoid(
+    `/api/proyek/${encodeURIComponent(String(projectId))}/bagikan/${shareId}`,
+    { method: "DELETE" },
+  );
+}
+
+export function getPublicShare(token: string): Promise<BagikanPublikOut> {
+  return requestJson<BagikanPublikOut>(`/api/bagikan/${encodeURIComponent(token)}`);
+}
+
+export function getProjectSummary(projectId: number | string): Promise<RingkasanOut> {
+  return requestJson<RingkasanOut>(
+    `/api/proyek/${encodeURIComponent(String(projectId))}/ringkasan`,
+  );
+}
+
+export function exportProject(projectId: number | string): Promise<ProyekEksporOut> {
+  return requestJson<ProyekEksporOut>(
+    `/api/proyek/${encodeURIComponent(String(projectId))}/ekspor`,
+  );
+}
+
+export function importProject(payload: ProyekImporIn): Promise<ProjectOut> {
+  return requestJson<ProjectOut>("/api/proyek/impor", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+/* -------------------------------------------------------------------------
+   Impor harga, cek awal SNI, impor tanah, asisten, antrean
+   ------------------------------------------------------------------------- */
+
+export function postImportHarga(payload: ImporHargaIn): Promise<ImporHargaOut> {
+  return requestJson<ImporHargaOut>("/api/harga/impor", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getHargaHistory(): Promise<BatchHargaOut[]> {
+  return requestJson<BatchHargaOut[]>("/api/harga/riwayat");
+}
+
+export function getHargaHistoryDetail(batchId: number): Promise<BatchHargaDetailOut> {
+  return requestJson<BatchHargaDetailOut>(`/api/harga/riwayat/${batchId}`);
+}
+
+export function postPrecheck(payload: PrecheckIn): Promise<PrecheckOut> {
+  return requestJson<PrecheckOut>("/api/analisis/precheck", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function postImportTanah(payload: ImporTanahIn): Promise<ImporTanahOut> {
+  return requestJson<ImporTanahOut>("/api/tanah/impor", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function postAssistantTanya(payload: TanyaIn): Promise<TanyaOut> {
+  return requestJson<TanyaOut>("/api/asisten/tanya", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function postAssistantGuardrail(payload: GuardrailIn): Promise<GuardrailOut> {
+  return requestJson<GuardrailOut>("/api/asisten/guardrail", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function postAnalysisJob(payload: AnalyzeRequest): Promise<JobOut> {
+  return requestJson<JobOut>("/api/pekerjaan/analisis", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getAnalysisJob(jobId: string): Promise<JobOut> {
+  return requestJson<JobOut>(`/api/pekerjaan/${encodeURIComponent(jobId)}`);
 }

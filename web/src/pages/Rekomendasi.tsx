@@ -1,12 +1,15 @@
 ﻿import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import {
   describeApiError,
   getGayaArsitektur,
   getMaterialKatalog,
+  getProjectWorkspace,
   postRekomendasi as kirimRekomendasi,
+  putProjectWorkspace,
 } from "../api";
+import { useAuth } from "../auth";
 import Alert from "../components/Alert";
 import AssistantPanel, { type Decision } from "../components/AssistantPanel";
 import BudgetTimeline from "../components/BudgetTimeline";
@@ -27,9 +30,11 @@ import {
 import type {
   ArchitectureStyleOut,
   HazardKind,
+  KeputusanIn,
   MaterialOut,
   RecommendationIn,
   RecommendationOut,
+  RuangKerjaOut,
   StatusBahaya,
 } from "../types";
 import { buildRecommendationSuggestions, buildTimeline, type Suggestion } from "../workspace";
@@ -63,6 +68,12 @@ function labelStatus(nilai: string): string {
 }
 
 export default function Rekomendasi() {
+  const [params] = useSearchParams();
+  const proyekParam = params.get("proyek");
+  const { user } = useAuth();
+  const [workspace, setWorkspace] = useState<RuangKerjaOut | null>(null);
+  const [decisionStatus, setDecisionStatus] = useState<string | null>(null);
+  const [decisionError, setDecisionError] = useState<string | null>(null);
   const [provinsi, setProvinsi] = useState("");
   const [kabupaten, setKabupaten] = useState("");
   const [luas, setLuas] = useState("100");
@@ -110,6 +121,42 @@ export default function Rekomendasi() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!proyekParam || !user) {
+      setWorkspace(null);
+      setDecisionStatus(null);
+      setDecisionError(null);
+      return;
+    }
+    const load = async () => {
+      try {
+        const data = await getProjectWorkspace(proyekParam);
+        if (cancelled) {
+          return;
+        }
+        setWorkspace(data);
+        const restored: Record<string, Decision> = {};
+        for (const item of data.decisions) {
+          if (item.status === "diterapkan" || item.status === "ditolak") {
+            restored[item.id] = item.status;
+          }
+        }
+        if (Object.keys(restored).length > 0) {
+          setDecisions((current) => ({ ...restored, ...current }));
+        }
+      } catch (caught) {
+        if (!cancelled) {
+          setDecisionError(describeApiError(caught));
+        }
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [proyekParam, user]);
 
   const togglePref = (
     current: string[],
@@ -271,18 +318,59 @@ export default function Rekomendasi() {
   };
 
   const ubahKeputusan = (suggestion: Suggestion, decision: Decision | null) => {
-    setDecisions((current) => {
-      const next = { ...current };
-      if (decision) {
-        next[suggestion.id] = decision;
-      } else {
-        delete next[suggestion.id];
-      }
-      return next;
-    });
+    const next: Record<string, Decision> = { ...decisions };
+    if (decision) {
+      next[suggestion.id] = decision;
+    } else {
+      delete next[suggestion.id];
+    }
+    setDecisions(next);
     if (decision === null) {
       batalkanSorotanUsulan(suggestion);
     }
+
+    if (!proyekParam || !user) {
+      setDecisionStatus(
+        "Keputusan hanya tersimpan di tampilan ini. Pilih proyek lewat ?proyek=ID dan masuk untuk menyimpannya ke server.",
+      );
+      return;
+    }
+    const current = workspace;
+    const ids = new Set(Object.keys(next));
+    const decisionsToSave: KeputusanIn[] = [
+      ...(current?.decisions ?? []).filter((item) => !ids.has(item.id)),
+      ...Object.entries(next).map(([id, status]) => {
+        const relatedSuggestion = suggestions.find((item) => item.id === id);
+        return {
+          id,
+          judul: relatedSuggestion?.judul ?? `Keputusan ${id}`,
+          keputusan:
+            status === "diterapkan"
+              ? `Menerapkan ${relatedSuggestion?.sesudah.judul ?? "usulan"}`
+              : `Menolak ${relatedSuggestion?.sesudah.judul ?? "usulan"}`,
+          alasan: relatedSuggestion?.alasan.join(" ") ?? "",
+          status,
+        };
+      }),
+    ];
+    setDecisionError(null);
+    setDecisionStatus("Menyimpan keputusan ke ruang kerja proyek…");
+    void putProjectWorkspace(proyekParam, {
+      decisions: decisionsToSave,
+      timeline: current?.timeline ?? [],
+      parameters: current?.parameters ?? {},
+      catatan: `Keputusan rekomendasi: ${suggestion.judul}`,
+    })
+      .then((saved) => {
+        setWorkspace(saved);
+        setDecisionStatus(
+          `Keputusan tersimpan ke ruang kerja proyek (revisi ${saved.nomor_revisi}).`,
+        );
+      })
+      .catch((caught) => {
+        setDecisionStatus(null);
+        setDecisionError(describeApiError(caught));
+      });
   };
 
   return (
@@ -315,6 +403,18 @@ export default function Rekomendasi() {
       />
 
       {error && <Alert>{error}</Alert>}
+      {decisionError && <Alert title="Gagal menyimpan keputusan">{decisionError}</Alert>}
+      {decisionStatus && (
+        <p className="dexter-fieldset-note" role="status">
+          {decisionStatus}
+          {proyekParam && user && (
+            <>
+              {" "}
+              <Link to={`/proyek/${proyekParam}`}>Buka ruang kerja proyek</Link>.
+            </>
+          )}
+        </p>
+      )}
 
       <section className="panel">
         <form
@@ -841,6 +941,11 @@ export default function Rekomendasi() {
                 onReject={batalkanSorotanUsulan}
                 decisions={decisions}
                 onDecisionChange={ubahKeputusan}
+                persistenceNote={
+                  proyekParam && user
+                    ? "disimpan ke ruang kerja proyek."
+                    : undefined
+                }
                 emptyMessage="Hasil rekomendasi belum memuat opsi pembanding untuk dibandingkan."
               />
             }

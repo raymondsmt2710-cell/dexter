@@ -1,17 +1,29 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { getDemo, getHealth, runAnalysis } from "./api";
+import {
+  getAnalysisJob,
+  getDemo,
+  getHealth,
+  postAnalysisJob,
+  runAnalysis,
+} from "./api";
 import AnalysisProcess from "./components/AnalysisProcess";
 import AssistantPanel from "./components/AssistantPanel";
 import BudgetTimeline from "./components/BudgetTimeline";
 import ControlPanel from "./components/ControlPanel";
 import FrameViewer from "./components/FrameViewer";
+import GlossaryTerm from "./components/GlossaryTerm";
+import LearningNote from "./components/LearningNote";
+import MissingDataPanel from "./components/MissingDataPanel";
 import PageHeader from "./components/PageHeader";
+import PrecheckPanel from "./components/PrecheckPanel";
 import ResultsPanel from "./components/ResultsPanel";
 import WorkspaceShell from "./components/WorkspaceShell";
 import { LayerList, StageChecklist } from "./components/WorkspacePanels";
-import type { AnalysisOut, AnalyzeRequest, HealthOut } from "./types";
+import type { AnalysisOut, AnalyzeRequest, HealthOut, JobOut, LoadsIn } from "./types";
 import { buildAnalysisInsights, buildTimeline, type AnalysisPhase } from "./workspace";
+
+const SAVED_PARAMS_KEY = "dexter-analysis-params-v1";
 
 const FALLBACK_DISCLAIMER =
   "Alat bantu analisis awal. Tidak menggantikan perhitungan dan pengesahan " +
@@ -54,6 +66,9 @@ export default function App() {
   const [showDeformed, setShowDeformed] = useState(true);
   const [highlightNode, setHighlightNode] = useState<number | null>(null);
   const [phase, setPhase] = useState<AnalysisPhase>("boot");
+  const [jobStatus, setJobStatus] = useState<JobOut | null>(null);
+  const [paramsMessage, setParamsMessage] = useState<string | null>(null);
+  const [analyzedLoads, setAnalyzedLoads] = useState<LoadsIn | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -81,6 +96,7 @@ export default function App() {
         const output = await runAnalysis(demo);
         if (!cancelled) {
           setResult(output);
+          setAnalyzedLoads(demo.loads);
           setPhase("done");
         }
       } catch (caught) {
@@ -119,6 +135,7 @@ export default function App() {
     try {
       const output = await runAnalysis(request);
       setResult(output);
+      setAnalyzedLoads(request.loads);
       setPhase("done");
     } catch (caught) {
       setPhase("error");
@@ -132,18 +149,90 @@ export default function App() {
     setLoading(true);
     setError(null);
     setHighlightNode(null);
+    setJobStatus(null);
     try {
       const demo = await getDemo();
       setRequest(demo);
       setPhase("running");
       const output = await runAnalysis(demo);
       setResult(output);
+      setAnalyzedLoads(demo.loads);
       setPhase("done");
     } catch (caught) {
       setPhase("error");
       setError(toMessage(caught));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRunQueue = async () => {
+    if (!request) {
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    setHighlightNode(null);
+    setJobStatus(null);
+    setPhase("running");
+    try {
+      let job = await postAnalysisJob(request);
+      setJobStatus(job);
+      for (let i = 0; i < 240 && (job.status === "queued" || job.status === "running"); i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        job = await getAnalysisJob(job.id);
+        setJobStatus(job);
+      }
+      if (job.status === "done" && job.hasil) {
+        setResult(job.hasil);
+        setAnalyzedLoads(request.loads);
+        setPhase("done");
+      } else if (job.status === "error") {
+        setPhase("error");
+        setError(job.error ?? "Analisis gagal di antrean.");
+      } else {
+        setPhase("error");
+        setError("Pekerjaan belum selesai. Periksa lagi status antrean beberapa saat lagi.");
+      }
+    } catch (caught) {
+      setPhase("error");
+      setError(toMessage(caught));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const simpanParameter = () => {
+    if (!request || typeof window === "undefined") {
+      return;
+    }
+    try {
+      window.localStorage.setItem(SAVED_PARAMS_KEY, JSON.stringify(request));
+      setParamsMessage("Parameter model tersimpan di peramban ini.");
+    } catch {
+      setParamsMessage("Penyimpanan peramban diblokir; parameter tidak tersimpan.");
+    }
+  };
+
+  const muatParameter = () => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    try {
+      const raw = window.localStorage.getItem(SAVED_PARAMS_KEY);
+      if (!raw) {
+        setParamsMessage("Belum ada parameter tersimpan di peramban ini.");
+        return;
+      }
+      const parsed = JSON.parse(raw) as AnalyzeRequest;
+      if (!parsed || typeof parsed !== "object" || !parsed.config || !parsed.loads) {
+        setParamsMessage("Parameter tersimpan rusak dan tidak dimuat.");
+        return;
+      }
+      setRequest(parsed);
+      setParamsMessage("Parameter tersimpan dimuat. Tekan Jalankan analisis untuk menghitung ulang.");
+    } catch {
+      setParamsMessage("Parameter tersimpan tidak dapat dibaca.");
     }
   };
 
@@ -178,6 +267,12 @@ export default function App() {
               swatch: "catatan",
               active: Boolean(result),
             },
+            {
+              id: "cek-sni",
+              label: "Cek awal kelengkapan SNI",
+              swatch: "lahan",
+              active: Boolean(result),
+            },
           ]}
         />
       </div>
@@ -196,16 +291,86 @@ export default function App() {
           <p>Memuat model contoh…</p>
         </div>
       )}
+      <div className="ws-panel">
+        <p className="ws-panel-kicker">Antrean & parameter</p>
+        <div className="report-actions">
+          <button
+            type="button"
+            className="dexter-button-secondary"
+            disabled={loading || !request}
+            onClick={() => void handleRunQueue()}
+          >
+            Jalankan lewat antrean
+          </button>
+          <button
+            type="button"
+            className="dexter-button-tertiary"
+            onClick={simpanParameter}
+          >
+            Simpan parameter di peramban
+          </button>
+          <button
+            type="button"
+            className="dexter-button-tertiary"
+            onClick={muatParameter}
+          >
+            Muat parameter tersimpan
+          </button>
+        </div>
+        {paramsMessage && (
+          <p className="dexter-fieldset-note" role="status">
+            {paramsMessage}
+          </p>
+        )}
+      </div>
+      <PrecheckPanel request={request} disabled={loading} />
     </>
   );
+
+  const missingData = [
+    "Data uji tanah (sondir/CPT, boring/SPT, muka air tanah) dan status bahaya dari sumber resmi.",
+    "Kombinasi beban, faktor beban, dan parameter gempa resmi yang berlaku.",
+    "Gaya dalam elemen (aksial, geser, momen, torsi) belum dihitung atau ditampilkan.",
+    "Hasil analisis ini elastis linier tanpa P-Delta, plastisitas, atau beban terbagi.",
+  ];
+  if (request) {
+    if (request.loads.gravity_per_floor_node <= 0) {
+      missingData.unshift("Beban gravitasi per node lantai belum diisi.");
+    }
+    if (request.loads.lateral_top <= 0) {
+      missingData.unshift("Beban lateral puncak belum diisi.");
+    }
+  }
 
   const canvas = (
     <>
       <AnalysisProcess phase={phase} requestReady={Boolean(request)} result={result} />
+      {jobStatus && (
+        <div className="job-status" role="status">
+          <strong>Status antrean: {jobStatus.status}</strong>
+          <span>{jobStatus.fase}</span>
+          <small>{jobStatus.catatan}</small>
+        </div>
+      )}
+      <LearningNote title="Cara membaca analisis rangka 3D">
+        <p>
+          Deformasi adalah perpindahan node akibat beban. Gambar terdeformasi
+          diperbesar agar terlihat, bukan skala sebenarnya. Reaksi dasar adalah
+          jumlah reaksi seluruh tumpuan. Gaya dalam elemen belum dihitung di
+          Dexter.
+        </p>
+        <p>
+          Istilah: <GlossaryTerm id="deformasi" />,{" "}
+          <GlossaryTerm id="reaksi-tumpuan" />,{" "}
+          <GlossaryTerm id="gaya-dalam" />.
+        </p>
+      </LearningNote>
       {result ? (
         <FrameViewer
           model={result.model}
           displacements={result.displacements}
+          reactions={result.reactions}
+          loads={analyzedLoads ?? undefined}
           showDeformed={showDeformed}
           scaleFactor={scaleFactor}
           highlightNode={highlightNode}
@@ -283,6 +448,12 @@ export default function App() {
             emptyMessage="Anggaran belum dihitung. Analisis rangka tidak menghasilkan biaya."
           />
         }
+      />
+
+      <MissingDataPanel
+        items={missingData}
+        title="Data yang belum tersedia untuk desain"
+        note="Tanpa data uji tanah, Dexter tidak menentukan jenis, dimensi, atau tulangan pondasi. Hasil analisis tetap perkiraan awal dan wajib diperiksa insinyur sipil."
       />
 
       {result && (

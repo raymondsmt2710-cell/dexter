@@ -26,7 +26,12 @@ import StudiKasus from "./pages/StudiKasus";
 import StudiKasusDetail from "./pages/StudiKasusDetail";
 import Consult from "./pages/Consult";
 import About from "./pages/About";
+import Alur from "./pages/Alur";
+import Glosarium from "./pages/Glosarium";
+import Preferensi from "./pages/Preferensi";
+import SharePage from "./pages/SharePage";
 import NotFound from "./pages/NotFound";
+import { PreferencesProvider } from "./preferences";
 import "./styles.css";
 
 const router = createBrowserRouter([
@@ -207,6 +212,38 @@ const router = createBrowserRouter([
     ),
   },
   {
+    path: "/alur",
+    element: (
+      <Layout>
+        <Alur />
+      </Layout>
+    ),
+  },
+  {
+    path: "/glosarium",
+    element: (
+      <Layout>
+        <Glosarium />
+      </Layout>
+    ),
+  },
+  {
+    path: "/preferensi",
+    element: (
+      <Layout>
+        <Preferensi />
+      </Layout>
+    ),
+  },
+  {
+    path: "/bagikan/:token",
+    element: (
+      <Layout>
+        <SharePage />
+      </Layout>
+    ),
+  },
+  {
     path: "*",
     element: (
       <Layout>
@@ -224,8 +261,10 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <AuthProvider>
-      <RouterProvider router={router} />
-    </AuthProvider>
+    <PreferencesProvider>
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </PreferencesProvider>
   </StrictMode>,
 );

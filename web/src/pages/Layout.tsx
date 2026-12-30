@@ -4,6 +4,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { describeApiError } from "../api";
 import { useAuth } from "../auth";
 import Alert from "../components/Alert";
+import CommandPalette from "../components/CommandPalette";
+import ErrorBoundary from "../components/ErrorBoundary";
 import FieldModeToggle, {
   readFieldMode,
   writeFieldMode,
@@ -230,16 +232,42 @@ export default function Layout({ children }: LayoutProps) {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [fieldMode, setFieldMode] = useState<boolean>(() => readFieldMode());
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const handleFieldMode = (next: boolean) => {
     setFieldMode(next);
     writeFieldMode(next);
+    if (typeof document !== "undefined") {
+      document.documentElement.classList.toggle("field-mode-root", next);
+    }
   };
 
   useEffect(() => {
     setOpenGroup(null);
     setMobileOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (fieldMode && typeof document !== "undefined") {
+      document.documentElement.classList.add("field-mode-root");
+    }
+    return () => {
+      if (typeof document !== "undefined") {
+        document.documentElement.classList.remove("field-mode-root");
+      }
+    };
+  }, [fieldMode]);
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((current) => !current);
+      }
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, []);
 
   const handleLogout = async () => {
     setLogoutError(null);
@@ -267,6 +295,24 @@ export default function Layout({ children }: LayoutProps) {
             </Link>
           </div>
           <div className="dexter-account" aria-label="Akun pengguna">
+            <button
+              type="button"
+              className="dexter-nav-link command-trigger"
+              aria-haspopup="dialog"
+              aria-keyshortcuts="Control+K Meta+K"
+              onClick={() => setPaletteOpen(true)}
+            >
+              Cari halaman… <kbd>Ctrl K</kbd>
+            </button>
+            <Link className="dexter-nav-link" to="/alur">
+              Alur proyek
+            </Link>
+            <Link className="dexter-nav-link" to="/glosarium">
+              Glosarium
+            </Link>
+            <Link className="dexter-nav-link" to="/preferensi">
+              Preferensi
+            </Link>
             <FieldModeToggle active={fieldMode} onToggle={handleFieldMode} />
             {loading ? null : user ? (
               <>
@@ -309,11 +355,19 @@ export default function Layout({ children }: LayoutProps) {
       {logoutError && <Alert title="Gagal keluar">{logoutError}</Alert>}
 
       <main className="dexter-main" id="konten-utama" tabIndex={-1}>
-        {children}
+        <ErrorBoundary>{children}</ErrorBoundary>
       </main>
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
 
       <footer className="app-footer">
         <p>{DISCLAIMER}</p>
+        <p className="footer-note">
+          <Link to="/glosarium">Glosarium istilah</Link> ·{" "}
+          <Link to="/alur">Alur proyek</Link> ·{" "}
+          <Link to="/preferensi">Preferensi tampilan</Link> ·{" "}
+          <Link to="/tentang">Tentang Dexter</Link>
+        </p>
         <p className="footer-note">
           Hasil adalah perkiraan awal. Dimensi, tulangan, dan keputusan desain
           wajib dihitung dan disahkan insinyur sipil berwenang.

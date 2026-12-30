@@ -1,6 +1,8 @@
 import { useState } from "react";
 
+import { describeApiError, postAssistantTanya } from "../api";
 import { formatRupiah } from "../format";
+import type { TanyaOut } from "../types";
 import type { Insight, Suggestion } from "../workspace";
 
 export type Decision = "diterapkan" | "ditolak";
@@ -20,6 +22,8 @@ interface AssistantPanelProps {
   onReject?: (suggestion: Suggestion) => void;
   decisions?: Record<string, Decision>;
   onDecisionChange?: (suggestion: Suggestion, decision: Decision | null) => void;
+  /** Catatan status penyimpanan keputusan; bila diisi menggantikan catatan lokal. */
+  persistenceNote?: string;
 }
 
 function labelSorot(highlight: NonNullable<Insight["highlight"]>): string {
@@ -68,11 +72,17 @@ export default function AssistantPanel({
   onReject,
   decisions,
   onDecisionChange,
+  persistenceNote,
 }: AssistantPanelProps) {
   const [internalDecisions, setInternalDecisions] = useState<Record<string, Decision>>({});
   const [localHighlight, setLocalHighlight] = useState<string | null>(null);
   const [localInsightHighlight, setLocalInsightHighlight] = useState<string | null>(null);
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState<TanyaOut | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [askError, setAskError] = useState<string | null>(null);
   const decisionMap = decisions ?? internalDecisions;
+  const decisionNote = persistenceNote ?? "belum disimpan ke server.";
 
   const highlightedId =
     highlightedSuggestionId !== undefined ? highlightedSuggestionId : localHighlight;
@@ -111,6 +121,24 @@ export default function AssistantPanel({
     const next = highlightedId === suggestion.id ? null : suggestion.id;
     setLocalHighlight(next);
     onHighlightSuggestion?.(next);
+  };
+
+  const tanya = async () => {
+    const pertanyaan = question.trim();
+    if (!pertanyaan) {
+      setAskError("Tulis pertanyaan singkat terlebih dahulu.");
+      return;
+    }
+    setAskError(null);
+    setAnswer(null);
+    setAsking(true);
+    try {
+      setAnswer(await postAssistantTanya({ pertanyaan }));
+    } catch (caught) {
+      setAskError(describeApiError(caught));
+    } finally {
+      setAsking(false);
+    }
   };
 
   const kosong = suggestions.length === 0 && insights.length === 0;
@@ -235,8 +263,8 @@ export default function AssistantPanel({
 
                     {decision && (
                       <p className="ws-suggestion-state" role="status">
-                        {decision === "diterapkan" ? "Diterapkan" : "Ditolak"} — belum
-                        disimpan ke server.
+                        {decision === "diterapkan" ? "Diterapkan" : "Ditolak"} —{" "}
+                        {decisionNote}
                       </p>
                     )}
                   </article>
@@ -301,8 +329,70 @@ export default function AssistantPanel({
       )}
 
       <p className="ws-assistant-note">
-        Asisten merangkum data perhitungan yang tersedia. Pilihan Terapkan/Tolak
-        hanya status tampilan dan belum disimpan ke server.
+        Asisten merangkum data perhitungan yang tersedia. Pilihan Terapkan/Tolak{" "}
+        {persistenceNote
+          ? persistenceNote
+          : "hanya status tampilan dan belum disimpan ke server."}
+      </p>
+
+      <section className="assistant-ask" aria-label="Tanya asisten aturan">
+        <h3>Tanya asisten (berbasis aturan, bersitasi)</h3>
+        <label>
+          <span>Pertanyaan singkat</span>
+          <input
+            type="text"
+            value={question}
+            maxLength={500}
+            placeholder="mis. apa itu eskalasi harga?"
+            onChange={(event) => setQuestion(event.target.value)}
+          />
+        </label>
+        <button
+          type="button"
+          className="dexter-button-secondary"
+          disabled={asking}
+          onClick={() => void tanya()}
+        >
+          {asking ? "Mencari jawaban…" : "Tanya asisten"}
+        </button>
+        {askError && (
+          <p className="field-error" role="alert">
+            {askError}
+          </p>
+        )}
+        {answer && (
+          <div className="assistant-answer" role="status">
+            <p className="eyebrow">Topik: {answer.topik}</p>
+            <p>{answer.jawaban}</p>
+            <p className="dexter-fieldset-note">
+              <strong>{answer.label}.</strong> {answer.batasan}
+            </p>
+            {answer.sitasi.length > 0 && (
+              <ul className="assistant-citations">
+                {answer.sitasi.map((sitasi) => (
+                  <li key={sitasi.id}>
+                    <a
+                      href={`/glosarium?istilah=${encodeURIComponent(sitasi.id)}`}
+                    >
+                      {sitasi.judul}
+                    </a>{" "}
+                    — {sitasi.catatan}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </section>
+
+      <p className="ws-assistant-note">
+        Istilah terkait:{" "}
+        <a href="/glosarium?istilah=rab">RAB</a>,{" "}
+        <a href="/glosarium?istilah=rentang-rab">rentang RAB</a>,{" "}
+        <a href="/glosarium?istilah=eskalasi">eskalasi harga</a>,{" "}
+        <a href="/glosarium?istilah=sni">SNI</a>,{" "}
+        <a href="/glosarium?istilah=reaksi-tumpuan">reaksi tumpuan</a>,{" "}
+        <a href="/glosarium?istilah=gaya-dalam">gaya dalam</a>.
       </p>
     </div>
   );
