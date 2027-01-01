@@ -157,7 +157,7 @@
 - Modify: `README.md`
 - Modify: plan ini (centang semua)
 
-- [ ] Jalankan `pytest -q`, `ruff check`, `ruff format --check`, `mypy src`.
-- [ ] Jalankan `cd web; npm test -- --run; npm run build; npm run a11y`.
-- [ ] Perbarui README dengan fitur kawasan, batasan jujur, dan tautan spec/rencana.
-- [ ] Commit bertahap logis di `main` dan laporkan hasil apa adanya.
+- [x] Jalankan `pytest -q`, `ruff check`, `ruff format --check`, `mypy src`.
+- [x] Jalankan `cd web; npm test -- --run; npm run build; npm run a11y`.
+- [x] Perbarui README dengan fitur kawasan, batasan jujur, dan tautan spec/rencana.
+- [x] Commit bertahap logis di `main` dan laporkan hasil apa adanya.

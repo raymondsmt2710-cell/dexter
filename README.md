@@ -41,6 +41,7 @@ mode kegagalan sebuah desain pada fase perancangan, **sebelum dibangun**.
 | **Dexter Studi Kasus** | **Tahap A: studi kasus rumah saya (lokasi, peta/GPS, lahan, hapus data pribadi)** | **SELESAI** |
 | **Dexter Ruang Kerja** | **Tahap 1 (UI-only): ruang kerja konstruksi, asisten data nyata, lembar geser ponsel, mode lapangan** | **SELESAI** |
 | **Dexter Backlog Lengkap** | **Persistensi Tahap 2, integritas teknik sipil, kanvas, aksesibilitas, keandalan, asisten jujur** | **SELESAI (lihat batasan)** |
+| **Dexter Kawasan Multi-Unit** | **Kawasan lingkungan 6 zona, konektivitas adjacency, peta skematis 2D SVG, ekspor/impor kawasan** | **SELESAI (lihat batasan)** |
 
 Rencana waktu lengkap: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
@@ -440,6 +441,50 @@ tidak menggantikan pengesahan insinyur sipil:
 Spec dan rencana:
 [`docs/superpowers/specs/2026-12-30-dexter-backlog-lengkap-design.md`](docs/superpowers/specs/2026-12-30-dexter-backlog-lengkap-design.md),
 [`docs/superpowers/plans/2026-12-30-dexter-backlog-lengkap.md`](docs/superpowers/plans/2026-12-30-dexter-backlog-lengkap.md).
+
+### Dexter Kawasan Multi-Unit
+
+Dexter dapat mengelola kawasan berskala lingkungan berisi banyak bangunan.
+Setiap unit tetap proyek Dexter biasa dengan workspace, RAB, laporan, analisis,
+serta ekspor/impor sendiri. Halaman `/kawasan` menyediakan:
+
+- **Data kawasan** (nama, jenis kawasan, provinsi, kabupaten/kota, alamat,
+  luas tanah opsional, catatan) dengan enam jenis zona: pendidikan, permukiman,
+  komersial, pelayanan, rekreasi, dan infrastruktur.
+- **Unit bangunan**: tambah unit baru di dalam kawasan, tempel proyek mandiri
+  yang provinsi/kabupatennya sama, atau lepas unit tanpa menghapus proyeknya.
+  Lokasi unit mengikuti kawasan; mengubah lokasi kawasan ikut memperbarui
+  seluruh unitnya. Batas 200 unit per kawasan. Menghapus kawasan tidak
+  menghapus unit (unit menjadi proyek mandiri).
+- **Zona dan konektivitas**: zona memiliki jenis dan posisi skematis 0–100;
+  konektivitas berupa pasangan adjacency antarzona tanpa duplikat
+  (`jalan_lingkungan`, `jalan_utama`, `jalur_pejalan`, `jalur_hijau`,
+  `lainnya`). Menghapus zona melepas unit dan koneksinya.
+- **Peta skematis 2D SVG** dari posisi zona (`GET /api/kawasan/{id}/peta.svg`,
+  juga dapat diunduh `.svg`), **ringkasan agregat Markdown**
+  (`GET /api/kawasan/{id}/ringkasan.md`), serta **ekspor/impor JSON** kawasan
+  (`dexter-kawasan` v1) yang membuat ulang zona, koneksi, unit, dan ruang kerja
+  tiap unit. Impor memvalidasi semua data lebih dulu dan menolak unit yang
+  lokasinya berbeda dari kawasan.
+
+**Batasan yang diakui (jujur):**
+
+- Semua angka kawasan berlabel **perkiraan awal**. Total kawasan memakai
+  harga contoh bawaan, bukan harga wilayah; harga daerah yang bersumber dan
+  bertanggal tetap ada di RAB tiap unit.
+- Peta kawasan **skematis** (kotak zona pada koordinat 0–100), bukan denah
+  to-scale, bukan peta GIS, dan tidak menghitung jarak atau waktu tempuh.
+- Konektivitas hanya data adjacency antarzona, bukan routing jalan atau
+  analisis aksesibilitas nyata. Render 3D kota di luar cakupan.
+- Luas tanah kawasan, luas zona, dan posisi zona bersifat opsional; nilai yang
+  belum diisi ditampilkan sebagai "belum diketahui"/"belum ditentukan", bukan
+  dikarang.
+- Impor selalu membuat kawasan baru; belum ada penggabungan ke kawasan yang
+  sudah ada.
+
+Spec dan rencana:
+[`docs/superpowers/specs/2026-12-30-dexter-kawasan-multi-unit-design.md`](docs/superpowers/specs/2026-12-30-dexter-kawasan-multi-unit-design.md),
+[`docs/superpowers/plans/2026-12-30-dexter-kawasan-multi-unit.md`](docs/superpowers/plans/2026-12-30-dexter-kawasan-multi-unit.md).
 
 ## Struktur proyek
 
