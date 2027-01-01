@@ -166,6 +166,10 @@ export interface ProjectOut {
   sistem_struktur: string;
   catatan: string;
   komponen_perhatian: KomponenOut[];
+  kawasan_id?: number | null;
+  kawasan_nama?: string | null;
+  zona_id?: number | null;
+  zona_nama?: string | null;
 }
 
 export interface ProjectIn {
@@ -217,6 +221,10 @@ export interface ProjectSummaryOut {
   kabupaten: string;
   luas_m2: number;
   jumlah_lantai: number;
+  kawasan_id?: number | null;
+  kawasan_nama?: string | null;
+  zona_id?: number | null;
+  zona_nama?: string | null;
 }
 
 export interface KolomIn {
@@ -895,4 +903,148 @@ export interface JobOut {
   dibuat_pada: string;
   selesai_pada: string | null;
   catatan: string;
+}
+/* -------------------------------------------------------------------------
+   Kawasan multi-unit, zona, koneksi antarzona, peta skematis
+   ------------------------------------------------------------------------- */
+
+export type JenisKawasan = "sekolah" | "perumahan" | "campuran" | "lainnya";
+
+export type JenisZona =
+  | "pendidikan"
+  | "permukiman"
+  | "komersial"
+  | "pelayanan"
+  | "rekreasi"
+  | "infrastruktur";
+
+export type JenisKoneksi =
+  | "jalan_utama"
+  | "jalan_lingkungan"
+  | "pedestrian"
+  | "jalur_hijau";
+
+export interface KawasanIn {
+  nama: string;
+  jenis: JenisKawasan;
+  alamat: string;
+  provinsi: string;
+  kabupaten: string;
+  luas_tanah_m2: number | null;
+  catatan: string;
+}
+
+export interface ZonaIn {
+  nama: string;
+  jenis: JenisZona;
+  luas_m2: number | null;
+  posisi_x: number | null;
+  posisi_y: number | null;
+  catatan: string;
+}
+
+export interface KoneksiIn {
+  zona_a: number;
+  zona_b: number;
+  jenis: JenisKoneksi;
+  catatan: string;
+}
+
+export interface ZonaOut {
+  id: number;
+  kawasan_id: number;
+  nama: string;
+  jenis: string;
+  luas_m2: number | null;
+  posisi_x: number | null;
+  posisi_y: number | null;
+  catatan: string;
+  jumlah_unit: number;
+  luas_lantai_m2: number;
+  perkiraan_rab: number;
+}
+
+export interface KoneksiOut {
+  id: number;
+  zona_a: number;
+  zona_b: number;
+  jenis: string;
+  catatan: string;
+}
+
+export interface UnitRingkasOut {
+  id: number;
+  nama: string;
+  fungsi: string;
+  provinsi: string;
+  kabupaten: string;
+  luas_m2: number;
+  jumlah_lantai: number;
+  luas_lantai_m2: number;
+  perkiraan_rab: number;
+  zona_id: number | null;
+  zona_nama: string | null;
+}
+
+export interface KawasanSummaryOut {
+  id: number;
+  nama: string;
+  jenis: string;
+  alamat: string;
+  provinsi: string;
+  kabupaten: string;
+  luas_tanah_m2: number | null;
+  catatan: string;
+  dibuat_pada: string;
+  diperbarui_pada: string;
+  jumlah_unit: number;
+  jumlah_zona: number;
+  luas_lantai_total_m2: number;
+  perkiraan_rab_total: number;
+  zona: ZonaOut[];
+  label: string;
+  disclaimer: string;
+  peringatan: string[];
+  data_hilang: string[];
+}
+
+export interface KawasanOut extends KawasanSummaryOut {
+  koneksi: KoneksiOut[];
+  unit: UnitRingkasOut[];
+}
+
+export interface ZonaEkspor {
+  id: number;
+  nama: string;
+  jenis: string;
+  luas_m2: number | null;
+  posisi_x: number | null;
+  posisi_y: number | null;
+  catatan: string;
+}
+
+export interface UnitEkspor {
+  proyek: ProjectIn;
+  ruang_kerja: RuangKerjaData | null;
+  zona: number | null;
+}
+
+export interface KawasanEksporOut {
+  format: "dexter-kawasan";
+  versi: number;
+  diekspor_pada: string;
+  kawasan: KawasanIn;
+  zona: ZonaEkspor[];
+  koneksi: KoneksiIn[];
+  unit: UnitEkspor[];
+}
+
+export interface KawasanImporIn {
+  format?: string;
+  versi?: number;
+  diekspor_pada?: string | null;
+  kawasan: KawasanIn;
+  zona?: ZonaEkspor[];
+  koneksi?: KoneksiIn[];
+  unit?: UnitEkspor[];
 }

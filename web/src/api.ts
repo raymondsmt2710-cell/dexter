@@ -21,6 +21,13 @@ import type {
   ImporTanahOut,
   JobOut,
   KalkulatorIn,
+  KawasanEksporOut,
+  KawasanImporIn,
+  KawasanIn,
+  KawasanOut,
+  KawasanSummaryOut,
+  KoneksiIn,
+  KoneksiOut,
   MaterialOut,
   MeOut,
   PrecheckIn,
@@ -52,6 +59,8 @@ import type {
   TanyaOut,
   TautanBagikanOut,
   UserOut,
+  ZonaIn,
+  ZonaOut,
 } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "";
@@ -449,4 +458,183 @@ export function postAnalysisJob(payload: AnalyzeRequest): Promise<JobOut> {
 
 export function getAnalysisJob(jobId: string): Promise<JobOut> {
   return requestJson<JobOut>(`/api/pekerjaan/${encodeURIComponent(jobId)}`);
+}
+/* -------------------------------------------------------------------------
+   Kawasan multi-unit, zona, koneksi antarzona, peta skematis
+   ------------------------------------------------------------------------- */
+
+export function getKawasanList(): Promise<KawasanSummaryOut[]> {
+  return requestJson<KawasanSummaryOut[]>("/api/kawasan");
+}
+
+export function getKawasan(id: number | string): Promise<KawasanOut> {
+  return requestJson<KawasanOut>(`/api/kawasan/${encodeURIComponent(String(id))}`);
+}
+
+export function postKawasan(payload: KawasanIn): Promise<KawasanOut> {
+  return requestJson<KawasanOut>("/api/kawasan", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function putKawasan(id: number | string, payload: KawasanIn): Promise<KawasanOut> {
+  return requestJson<KawasanOut>(`/api/kawasan/${encodeURIComponent(String(id))}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteKawasan(id: number | string): Promise<void> {
+  return requestVoid(`/api/kawasan/${encodeURIComponent(String(id))}`, {
+    method: "DELETE",
+  });
+}
+
+export function postKawasanUnit(
+  kawasanId: number | string,
+  payload: ProjectIn,
+): Promise<ProjectOut> {
+  return requestJson<ProjectOut>(
+    `/api/kawasan/${encodeURIComponent(String(kawasanId))}/unit`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function attachKawasanUnit(
+  kawasanId: number | string,
+  projectId: number | string,
+): Promise<ProjectOut> {
+  return requestJson<ProjectOut>(
+    `/api/kawasan/${encodeURIComponent(String(kawasanId))}/unit/${encodeURIComponent(String(projectId))}`,
+    { method: "POST" },
+  );
+}
+
+export function detachKawasanUnit(
+  kawasanId: number | string,
+  projectId: number | string,
+): Promise<void> {
+  return requestVoid(
+    `/api/kawasan/${encodeURIComponent(String(kawasanId))}/unit/${encodeURIComponent(String(projectId))}`,
+    { method: "DELETE" },
+  );
+}
+
+export function exportKawasan(kawasanId: number | string): Promise<KawasanEksporOut> {
+  return requestJson<KawasanEksporOut>(
+    `/api/kawasan/${encodeURIComponent(String(kawasanId))}/ekspor`,
+  );
+}
+
+export function importKawasan(payload: KawasanImporIn): Promise<KawasanOut> {
+  return requestJson<KawasanOut>("/api/kawasan/impor", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getKawasanPetaSvg(kawasanId: number | string): Promise<string> {
+  const response = await fetch(
+    `${API_BASE}/api/kawasan/${encodeURIComponent(String(kawasanId))}/peta.svg`,
+    { credentials: "include" },
+  );
+  if (!response.ok) {
+    throw new Error(`Peta kawasan gagal dimuat (HTTP ${response.status}).`);
+  }
+  return response.text();
+}
+
+export function getZonaList(kawasanId: number | string): Promise<ZonaOut[]> {
+  return requestJson<ZonaOut[]>(
+    `/api/kawasan/${encodeURIComponent(String(kawasanId))}/zona`,
+  );
+}
+
+export function postZona(kawasanId: number | string, payload: ZonaIn): Promise<ZonaOut> {
+  return requestJson<ZonaOut>(
+    `/api/kawasan/${encodeURIComponent(String(kawasanId))}/zona`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function putZona(
+  kawasanId: number | string,
+  zonaId: number | string,
+  payload: ZonaIn,
+): Promise<ZonaOut> {
+  return requestJson<ZonaOut>(
+    `/api/kawasan/${encodeURIComponent(String(kawasanId))}/zona/${encodeURIComponent(String(zonaId))}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function deleteZona(
+  kawasanId: number | string,
+  zonaId: number | string,
+): Promise<void> {
+  return requestVoid(
+    `/api/kawasan/${encodeURIComponent(String(kawasanId))}/zona/${encodeURIComponent(String(zonaId))}`,
+    { method: "DELETE" },
+  );
+}
+
+export function attachZonaUnit(
+  kawasanId: number | string,
+  zonaId: number | string,
+  projectId: number | string,
+): Promise<void> {
+  return requestVoid(
+    `/api/kawasan/${encodeURIComponent(String(kawasanId))}/zona/${encodeURIComponent(String(zonaId))}/unit/${encodeURIComponent(String(projectId))}`,
+    { method: "POST" },
+  );
+}
+
+export function detachZonaUnit(
+  kawasanId: number | string,
+  zonaId: number | string,
+  projectId: number | string,
+): Promise<void> {
+  return requestVoid(
+    `/api/kawasan/${encodeURIComponent(String(kawasanId))}/zona/${encodeURIComponent(String(zonaId))}/unit/${encodeURIComponent(String(projectId))}`,
+    { method: "DELETE" },
+  );
+}
+
+export function getKoneksiList(kawasanId: number | string): Promise<KoneksiOut[]> {
+  return requestJson<KoneksiOut[]>(
+    `/api/kawasan/${encodeURIComponent(String(kawasanId))}/koneksi`,
+  );
+}
+
+export function postKoneksi(
+  kawasanId: number | string,
+  payload: KoneksiIn,
+): Promise<KoneksiOut> {
+  return requestJson<KoneksiOut>(
+    `/api/kawasan/${encodeURIComponent(String(kawasanId))}/koneksi`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function deleteKoneksi(
+  kawasanId: number | string,
+  koneksiId: number | string,
+): Promise<void> {
+  return requestVoid(
+    `/api/kawasan/${encodeURIComponent(String(kawasanId))}/koneksi/${encodeURIComponent(String(koneksiId))}`,
+    { method: "DELETE" },
+  );
 }

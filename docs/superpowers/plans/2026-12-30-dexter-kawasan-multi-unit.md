@@ -124,9 +124,9 @@
 - Fungsi API zona: `getZonaList`, `postZona`, `putZona`, `deleteZona`, `attachZonaUnit`, `detachZonaUnit`, `postKoneksi`, `getKoneksiList`, `deleteKoneksi`.
 - Helper: `validateKawasanForm`, `validateZonaForm`, `labelJenisKawasan`, `labelJenisZona`, `JENIS_KAWASAN`, `JENIS_ZONA`.
 
-- [ ] Tulis tes helper validasi (kawasan + zona) dan tes klien API (URL/metode/body untuk kawasan, zona, koneksi).
-- [ ] Jalankan `npm test -- --run src/kawasan.test.ts src/apiKawasan.test.ts` dan pastikan gagal.
-- [ ] Implementasikan tipe, klien API, dan helper; jalankan tes sampai hijau.
+- [x] Tulis tes helper validasi (kawasan + zona) dan tes klien API (URL/metode/body untuk kawasan, zona, koneksi).
+- [x] Jalankan `npm test -- --run src/kawasan.test.ts src/apiKawasan.test.ts` dan pastikan gagal.
+- [x] Implementasikan tipe, klien API, dan helper; jalankan tes sampai hijau.
 
 ### Task 5: Halaman kawasan + peta SVG + zona + integrasi navigasi/proyek
 
