@@ -44,8 +44,9 @@ from structcollapse.material.calculator import (
 from structcollapse.report.laporan import buat_laporan_excel, buat_laporan_pdf
 from structcollapse.standards.references import STANDARD_REFS
 from structcollapse.storage.db import (
+    get_project_meta,
     get_project_with_owner,
-    list_projects_by_user,
+    list_projects_meta_by_user,
     save_project,
 )
 
@@ -137,6 +138,10 @@ class ProjectOut(_StrictModel):
     sistem_struktur: str
     catatan: str
     komponen_perhatian: list[KomponenOut]
+    kawasan_id: int | None = None
+    kawasan_nama: str | None = None
+    zona_id: int | None = None
+    zona_nama: str | None = None
 
 
 class ProjectSummaryOut(_StrictModel):
@@ -149,9 +154,21 @@ class ProjectSummaryOut(_StrictModel):
     kabupaten: str
     luas_m2: float
     jumlah_lantai: int
+    kawasan_id: int | None = None
+    kawasan_nama: str | None = None
+    zona_id: int | None = None
+    zona_nama: str | None = None
 
 
-def _project_out(project_id: int, project: ProjectInput) -> ProjectOut:
+def _project_out(
+    project_id: int,
+    project: ProjectInput,
+    *,
+    kawasan_id: int | None = None,
+    kawasan_nama: str | None = None,
+    zona_id: int | None = None,
+    zona_nama: str | None = None,
+) -> ProjectOut:
     """Rakit ``ProjectOut`` dari data proyek tervalidasi."""
     komponen = components_of_concern(project)
     return ProjectOut(
@@ -169,6 +186,10 @@ def _project_out(project_id: int, project: ProjectInput) -> ProjectOut:
             KomponenOut(kode=k.kode, judul=k.judul, alasan=k.alasan, prioritas=k.prioritas)
             for k in komponen
         ],
+        kawasan_id=kawasan_id,
+        kawasan_nama=kawasan_nama,
+        zona_id=zona_id,
+        zona_nama=zona_nama,
     )
 
 
@@ -530,15 +551,19 @@ def list_my_projects(request: Request) -> list[ProjectSummaryOut]:
     engine = request.app.state.engine
     return [
         ProjectSummaryOut(
-            id=project_id,
-            nama=project.nama,
-            fungsi=project.fungsi,
-            provinsi=project.provinsi,
-            kabupaten=project.kabupaten,
-            luas_m2=project.luas_m2,
-            jumlah_lantai=project.jumlah_lantai,
+            id=meta.id,
+            nama=meta.project.nama,
+            fungsi=meta.project.fungsi,
+            provinsi=meta.project.provinsi,
+            kabupaten=meta.project.kabupaten,
+            luas_m2=meta.project.luas_m2,
+            jumlah_lantai=meta.project.jumlah_lantai,
+            kawasan_id=meta.kawasan_id,
+            kawasan_nama=meta.kawasan_nama,
+            zona_id=meta.zona_id,
+            zona_nama=meta.zona_nama,
         )
-        for project_id, project in list_projects_by_user(engine, user_id)
+        for meta in list_projects_meta_by_user(engine, user_id)
     ]
 
 
@@ -546,7 +571,15 @@ def list_my_projects(request: Request) -> list[ProjectSummaryOut]:
 def read_project(project_id: int, request: Request) -> ProjectOut:
     """Ambil satu proyek tersimpan; 404 bila tidak ada atau bukan milik Anda."""
     project = _ambil_proyek(request, project_id)
-    return _project_out(project_id, project)
+    meta = get_project_meta(request.app.state.engine, project_id)
+    return _project_out(
+        project_id,
+        project,
+        kawasan_id=None if meta is None else meta.kawasan_id,
+        kawasan_nama=None if meta is None else meta.kawasan_nama,
+        zona_id=None if meta is None else meta.zona_id,
+        zona_nama=None if meta is None else meta.zona_nama,
+    )
 
 
 def _isi_laporan(project: ProjectInput) -> tuple[list[EstimateLine], list[RabLine], float]:

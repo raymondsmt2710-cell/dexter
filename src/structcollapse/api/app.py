@@ -28,6 +28,7 @@ from structcollapse.api.expansion import router as expansion_router
 from structcollapse.api.harga import router as harga_router
 from structcollapse.api.jobs import JobQueue
 from structcollapse.api.jobs import router as jobs_router
+from structcollapse.api.kawasan import router as kawasan_router
 from structcollapse.api.lab import router as lab_router
 from structcollapse.api.ratelimit import buat_batas_laju, periksa_batas
 from structcollapse.api.schemas import AnalysisOut, AnalyzeRequest, HealthOut, demo_request
@@ -221,6 +222,7 @@ def create_app(
     app.include_router(studikasus_router)
     app.include_router(workspace_router)
     app.include_router(harga_router)
+    app.include_router(kawasan_router)
     app.include_router(lab_router)
     app.include_router(assistant_router)
     app.include_router(jobs_router)

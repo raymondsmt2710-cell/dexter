@@ -107,9 +107,9 @@
 - Endpoint peta: `GET /api/kawasan/{id}/peta.svg` (SVG).
 - `ProjectOut`/`ProjectSummaryOut` mendapat field opsional `kawasan_id`, `kawasan_nama`, `zona_id`, `zona_nama`.
 
-- [ ] Tulis tes API kawasan (auth 401/404, CRUD, unit lokasi/propagasi, tempel/lepas, ekspor/impor + ruang kerja, ringkasan Markdown, batas unit) dan tes API zona+koneksi+peta (CRUD zona, koneksi zona_a<zona_b & duplikat, peta SVG mengandung `<svg` dan label skematis, kepemilikan 401/404, hapus kawasan cascade).
+- [x] Tulis tes API kawasan (auth 401/404, CRUD, unit lokasi/propagasi, tempel/lepas, ekspor/impor + ruang kerja, ringkasan Markdown, batas unit) dan tes API zona+koneksi+peta (CRUD zona, koneksi zona_a<zona_b & duplikat, peta SVG mengandung `<svg` dan label skematis, kepemilikan 401/404, hapus kawasan cascade).
 - [x] Jalankan tes dan pastikan gagal.
-- [ ] Implementasikan API, registrasi router, rate limit `kawasan`, field kawasan+zona pada respons proyek, dan endpoint peta SVG; jalankan tes sampai hijau.
+- [x] Implementasikan API, registrasi router, rate limit `kawasan`, field kawasan+zona pada respons proyek, dan endpoint peta SVG; jalankan tes sampai hijau.
 
 ### Task 4: Klien API + tipe + helper frontend (kawasan, zona, peta)
 

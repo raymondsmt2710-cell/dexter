@@ -98,6 +98,7 @@ def buat_batas_laju() -> BatasLaju:
         "daftar": (20, 300.0),
         "masuk": (30, 300.0),
         "impor": (30, 60.0),
+        "kawasan": (30, 60.0),
         "analisis": (60, 60.0),
         "bagikan": (120, 60.0),
         "asisten": (60, 60.0),

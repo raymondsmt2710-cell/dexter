@@ -114,7 +114,7 @@ def test_migrasi_0002_membuat_dan_menghapus_tabel(tmp_path: Path) -> None:
     } <= kolom
     with engine.connect() as conn:
         versi = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert versi == "0003_backlog_lengkap"
+    assert versi == "0004_kawasan"
     engine.dispose()
 
     command.downgrade(cfg, "base")
@@ -133,6 +133,6 @@ def test_init_db_lalu_upgrade_mencapai_head(tmp_path: Path) -> None:
     engine2 = create_engine(url)
     with engine2.connect() as conn:
         versi = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert versi == "0003_backlog_lengkap"
+    assert versi == "0004_kawasan"
     assert "studi_kasus" in inspect(engine2).get_table_names()
     engine2.dispose()
