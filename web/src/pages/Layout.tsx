@@ -196,6 +196,14 @@ function MobileNav({ pathname, open, onToggle, onClose }: MobileNavProps) {
         >
           {HOME_LINK.label}
         </Link>
+        <Link
+          to="/kawasan"
+          className={mobileLinkClass(isNavLinkActive(pathname, "/kawasan"))}
+          aria-current={isNavLinkActive(pathname, "/kawasan") ? "page" : undefined}
+          onClick={onClose}
+        >
+          Kawasan multi-unit
+        </Link>
         {NAV_GROUPS.map((group) => (
           <div key={group.id}>
             <p className="mobile-nav-group-label">{group.label}</p>
@@ -307,6 +315,9 @@ export default function Layout({ children }: LayoutProps) {
             <Link className="dexter-nav-link" to="/alur">
               Alur proyek
             </Link>
+            <Link className="dexter-nav-link" to="/kawasan">
+              Kawasan
+            </Link>
             <Link className="dexter-nav-link" to="/glosarium">
               Glosarium
             </Link>
@@ -365,6 +376,7 @@ export default function Layout({ children }: LayoutProps) {
         <p className="footer-note">
           <Link to="/glosarium">Glosarium istilah</Link> ·{" "}
           <Link to="/alur">Alur proyek</Link> ·{" "}
+          <Link to="/kawasan">Kawasan multi-unit</Link> ·{" "}
           <Link to="/preferensi">Preferensi tampilan</Link> ·{" "}
           <Link to="/tentang">Tentang Dexter</Link>
         </p>

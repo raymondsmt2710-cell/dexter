@@ -10,6 +10,7 @@ import {
   validateKawasanForm,
   validateZonaForm,
 } from "./kawasan";
+import type { KawasanIn, ZonaIn } from "./types";
 
 describe("daftar jenis kawasan dan zona", () => {
   it("menyediakan empat jenis kawasan, enam jenis zona, empat jenis koneksi", () => {
@@ -55,7 +56,7 @@ describe("daftar jenis kawasan dan zona", () => {
 });
 
 describe("validateKawasanForm", () => {
-  const dasar = {
+  const dasar: KawasanIn = {
     nama: "Sekolah Harapan",
     jenis: "sekolah",
     alamat: "Jl. Pendidikan 1",
@@ -74,7 +75,7 @@ describe("validateKawasanForm", () => {
     const hasil = validateKawasanForm({
       ...dasar,
       nama: "   ",
-      jenis: "kota",
+      jenis: "kota" as KawasanIn["jenis"],
       provinsi: "",
       kabupaten: " ",
     });
@@ -96,7 +97,7 @@ describe("validateKawasanForm", () => {
 });
 
 describe("validateZonaForm", () => {
-  const dasar = {
+  const dasar: ZonaIn = {
     nama: "Zona Kelas",
     jenis: "pendidikan",
     luas_m2: 500,
@@ -113,7 +114,11 @@ describe("validateZonaForm", () => {
   });
 
   it("menolak nama kosong dan jenis zona tidak dikenal", () => {
-    const hasil = validateZonaForm({ ...dasar, nama: "", jenis: "industri" });
+    const hasil = validateZonaForm({
+      ...dasar,
+      nama: "",
+      jenis: "industri" as ZonaIn["jenis"],
+    });
     expect(hasil.valid).toBe(false);
     expect(hasil.errors.nama).toBeTruthy();
     expect(hasil.errors.jenis).toBeTruthy();

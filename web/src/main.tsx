@@ -13,6 +13,8 @@ import GuideDetail from "./pages/GuideDetail";
 import Standards from "./pages/Standards";
 import ProjectForm from "./pages/ProjectForm";
 import ProjectDetail from "./pages/ProjectDetail";
+import Kawasan from "./pages/Kawasan";
+import KawasanDetail from "./pages/KawasanDetail";
 import Calculator from "./pages/Calculator";
 import Rab from "./pages/Rab";
 import Report from "./pages/Report";
@@ -96,6 +98,22 @@ const router = createBrowserRouter([
     element: (
       <Layout>
         <ProjectDetail />
+      </Layout>
+    ),
+  },
+  {
+    path: "/kawasan",
+    element: (
+      <Layout>
+        <Kawasan />
+      </Layout>
+    ),
+  },
+  {
+    path: "/kawasan/:id",
+    element: (
+      <Layout>
+        <KawasanDetail />
       </Layout>
     ),
   },

@@ -147,9 +147,9 @@
 - Rute `/kawasan` dan `/kawasan/:id`; tautan header/footer/mobile; command palette "Kawasan multi-unit"; penanda kawasan/zona di daftar/detail proyek.
 - `KawasanDetail` menampilkan peta SVG skematis (inline), daftar zona + form CRUD, daftar koneksi antarzona, ringkasan agregat per zona & total, dan aksi unit.
 
-- [ ] Tulis tes SSR halaman (ajakan masuk anonim, judul, form kawasan), tes rute di `main.tsx`, tes command palette, dan tes komponen peta (render `<svg` + label skematis).
+- [x] Tulis tes SSR halaman (ajakan masuk anonim, judul, form kawasan), tes rute di `main.tsx`, tes command palette, dan tes komponen peta (render `<svg` + label skematis).
 - [x] Jalankan tes dan pastikan gagal.
-- [ ] Implementasikan halaman, komponen peta, CSS, rute, navigasi, penanda proyek; jalankan tes sampai hijau.
+- [x] Implementasikan halaman, komponen peta, CSS, rute, navigasi, penanda proyek; jalankan tes sampai hijau.
 
 ### Task 6: Verifikasi lengkap, dokumentasi, dan commit
 

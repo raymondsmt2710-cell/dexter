@@ -379,6 +379,15 @@ export default function ProjectDetail() {
         }
       />
 
+      {project.kawasan_id && (
+        <p className="dexter-fieldset-note">
+          <Link to={`/kawasan/${project.kawasan_id}`}>
+            Bagian dari kawasan {project.kawasan_nama ?? `#${project.kawasan_id}`}
+          </Link>
+          {project.zona_nama ? ` · Zona ${project.zona_nama}` : ""}
+        </p>
+      )}
+
       <dl className="dexter-summary panel">
         <dt>Fungsi</dt>
         <dd>{project.fungsi}</dd>

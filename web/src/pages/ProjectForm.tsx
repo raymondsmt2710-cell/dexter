@@ -112,6 +112,10 @@ export default function ProjectForm() {
       {user && (
         <section className="panel">
           <h2>Proyek saya</h2>
+          <p className="dexter-fieldset-note">
+            Mengelola beberapa bangunan dalam satu tapak?{" "}
+            <Link to="/kawasan">Buka kawasan multi-unit</Link>.
+          </p>
           {projectsError && <Alert>{projectsError}</Alert>}
           {projects === null && !projectsError ? (
             <p className="empty-state">Memuat proyek…</p>
@@ -125,7 +129,19 @@ export default function ProjectForm() {
                   <p>
                     {project.kabupaten}, {project.provinsi} · {project.luas_m2} m² ·{" "}
                     {project.jumlah_lantai} lantai
+                    {project.kawasan_id ? (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <Link to={`/kawasan/${project.kawasan_id}`}>
+                          Kawasan: {project.kawasan_nama ?? `#${project.kawasan_id}`}
+                        </Link>
+                      </>
+                    ) : null}
                   </p>
+                  {project.zona_nama && (
+                    <p className="dexter-fieldset-note">Zona: {project.zona_nama}</p>
+                  )}
                 </li>
               ))}
             </ul>

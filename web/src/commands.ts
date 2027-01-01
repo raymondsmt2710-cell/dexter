@@ -19,6 +19,23 @@ const EXTRA_COMMANDS: CommandItem[] = [
     keywords: ["alur", "tahap", "proyek", "data hilang", "alur kerja"],
   },
   {
+    id: "kawasan",
+    label: "Kawasan multi-unit",
+    group: "Rencana Alur",
+    to: "/kawasan",
+    keywords: [
+      "kawasan",
+      "multi-unit",
+      "sekolah",
+      "komplek",
+      "perumahan",
+      "unit",
+      "lingkungan",
+      "zona",
+      "peta skematis",
+    ],
+  },
+  {
     id: "glosarium",
     label: "Glosarium istilah",
     group: "Belajar",

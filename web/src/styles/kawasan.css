@@ -1,0 +1,91 @@
+/* =====================================================================
+   Kawasan multi-unit: daftar kawasan, detail, zona, peta skematis 2D
+   ===================================================================== */
+
+.kawasan-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.kawasan-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 0.5rem);
+  padding: var(--space-4);
+  background: var(--surface-1);
+}
+
+.kawasan-meta {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.kawasan-form {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: start;
+}
+
+.kawasan-form .dexter-form-full {
+  grid-column: 1 / -1;
+}
+
+.kawasan-form-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.kawasan-form-wrap {
+  margin-top: var(--space-4);
+}
+
+.kawasan-agregat {
+  margin-bottom: var(--space-4);
+}
+
+.kawasan-peta-figure {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.kawasan-peta {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 0.5rem);
+  background: var(--surface-2);
+  padding: var(--space-2);
+  overflow-x: auto;
+}
+
+.kawasan-peta svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+}
+
+.kawasan-peta-fallback {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  height: auto;
+}
+
+.kawasan-konfirmasi {
+  border: 1px solid var(--danger);
+  background: var(--danger-soft);
+  color: var(--text);
+  border-radius: var(--radius-sm, 0.5rem);
+  padding: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.kawasan-aksi-sel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
