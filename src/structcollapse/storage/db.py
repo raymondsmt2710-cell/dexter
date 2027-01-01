@@ -9,13 +9,15 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, cast
 
-from sqlalchemy import Engine, create_engine, func, inspect, select, text
+from sqlalchemy import Engine, create_engine, delete, func, inspect, select, text, update
 from sqlalchemy.orm import Session
 
+from structcollapse.assessment.kawasan import KawasanInput, ZonaInput, ZonaKoneksiInput
 from structcollapse.assessment.project import FungsiBangunan, ProjectInput
 from structcollapse.estimate.prices import PriceItem
 from structcollapse.storage.models import (
     Base,
+    KawasanRow,
     PriceEntryRow,
     PriceImportBatchRow,
     ProjectRow,
@@ -24,12 +26,14 @@ from structcollapse.storage.models import (
     UserRow,
     WorkspaceRevisionRow,
     WorkspaceStateRow,
+    ZonaKoneksiRow,
+    ZonaRow,
 )
 from structcollapse.studikasus.model import StudiKasusData
 
 DEFAULT_URL = "sqlite:///./dexter.db"
-_ALEMBIC_HEAD = "0003_backlog_lengkap"
-_REVISI_APP_LAMA = {"0001_dexter_awal", "0002_studi_kasus"}
+_ALEMBIC_HEAD = "0004_kawasan"
+_REVISI_APP_LAMA = {"0001_dexter_awal", "0002_studi_kasus", "0003_backlog_lengkap"}
 
 
 def _now() -> datetime:
@@ -93,6 +97,34 @@ def _tambahkan_is_demo_bila_perlu(engine: Engine) -> None:
         conn.execute(text("ALTER TABLE projects ADD COLUMN is_demo BOOLEAN NOT NULL DEFAULT 0"))
 
 
+def _tambahkan_kawasan_id_bila_perlu(engine: Engine) -> None:
+    """Upgrade ringan DB lama: tambah kolom ``projects.kawasan_id`` bila belum ada."""
+    inspector = inspect(engine)
+    if "projects" not in inspector.get_table_names():
+        return
+    kolom = {c["name"] for c in inspector.get_columns("projects")}
+    if "kawasan_id" in kolom:
+        return
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE projects ADD COLUMN kawasan_id INTEGER"))
+        conn.execute(
+            text("CREATE INDEX IF NOT EXISTS ix_projects_kawasan_id ON projects (kawasan_id)")
+        )
+
+
+def _tambahkan_zona_id_bila_perlu(engine: Engine) -> None:
+    """Upgrade ringan DB lama: tambah kolom ``projects.zona_id`` bila belum ada."""
+    inspector = inspect(engine)
+    if "projects" not in inspector.get_table_names():
+        return
+    kolom = {c["name"] for c in inspector.get_columns("projects")}
+    if "zona_id" in kolom:
+        return
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE projects ADD COLUMN zona_id INTEGER"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_projects_zona_id ON projects (zona_id)"))
+
+
 def _cap_baseline_alembic(engine: Engine) -> None:
     """Tandai skema buatan aplikasi sebagai revisi head Alembic.
 
@@ -139,6 +171,8 @@ def init_db(engine: Engine) -> None:
     Base.metadata.create_all(engine)
     _tambahkan_user_id_bila_perlu(engine)
     _tambahkan_is_demo_bila_perlu(engine)
+    _tambahkan_kawasan_id_bila_perlu(engine)
+    _tambahkan_zona_id_bila_perlu(engine)
     _cap_baseline_alembic(engine)
 
 
@@ -210,6 +244,8 @@ def save_project(
     user_id: int | None = None,
     *,
     is_demo: bool = False,
+    kawasan_id: int | None = None,
+    zona_id: int | None = None,
 ) -> int:
     """Simpan satu proyek dan kembalikan id-nya.
 
@@ -219,6 +255,8 @@ def save_project(
         user_id: Pemilik proyek; ``None`` untuk proyek anonim (Fase 1).
         is_demo: Tandai proyek sebagai data contoh; tidak muncul di daftar
             proyek pengguna bawaan dan tidak dapat diekspor sebagai proyek asli.
+        kawasan_id: Kawasan pemilik unit, atau ``None`` untuk proyek mandiri.
+        zona_id: Zona di dalam kawasan untuk unit ini, opsional.
     """
     with Session(engine) as session:
         row = ProjectRow(
@@ -233,6 +271,8 @@ def save_project(
             catatan=project.catatan,
             user_id=user_id,
             is_demo=is_demo,
+            kawasan_id=kawasan_id,
+            zona_id=zona_id,
         )
         session.add(row)
         session.commit()
@@ -826,13 +866,450 @@ def ambil_batch_harga(
         return _row_to_batch(batch), prices
 
 
+@dataclass(frozen=True)
+class KawasanRecord:
+    """Kawasan yang tersimpan beserta pemilik dan waktunya."""
+
+    id: int
+    user_id: int
+    data: KawasanInput
+    dibuat_pada: datetime
+    diperbarui_pada: datetime
+
+
+@dataclass(frozen=True)
+class ZonaRecord:
+    """Zona tersimpan di dalam kawasan."""
+
+    id: int
+    kawasan_id: int
+    user_id: int
+    data: ZonaInput
+    dibuat_pada: datetime
+    diperbarui_pada: datetime
+
+
+@dataclass(frozen=True)
+class ZonaKoneksiRecord:
+    """Koneksi/adjacency antarzona yang tersimpan."""
+
+    id: int
+    kawasan_id: int
+    user_id: int
+    zona_a: int
+    zona_b: int
+    jenis: str
+    catatan: str
+    dibuat_pada: datetime
+
+
+@dataclass(frozen=True)
+class ProjectMeta:
+    """Metadata proyek: pemilik, status demo, kawasan, dan zona."""
+
+    id: int
+    project: ProjectInput
+    user_id: int | None
+    is_demo: bool
+    kawasan_id: int | None
+    kawasan_nama: str | None
+    zona_id: int | None
+    zona_nama: str | None
+
+
+def _row_to_kawasan(row: KawasanRow) -> KawasanRecord:
+    return KawasanRecord(
+        id=row.id,
+        user_id=row.user_id,
+        data=KawasanInput(
+            nama=row.nama,
+            jenis=cast(Any, row.jenis),
+            alamat=row.alamat,
+            provinsi=row.provinsi,
+            kabupaten=row.kabupaten,
+            luas_tanah_m2=row.luas_tanah_m2,
+            catatan=row.catatan,
+        ),
+        dibuat_pada=row.dibuat_pada,
+        diperbarui_pada=row.diperbarui_pada,
+    )
+
+
+def _row_to_zona(row: ZonaRow) -> ZonaRecord:
+    return ZonaRecord(
+        id=row.id,
+        kawasan_id=row.kawasan_id,
+        user_id=row.user_id,
+        data=ZonaInput(
+            nama=row.nama,
+            jenis=cast(Any, row.jenis),
+            luas_m2=row.luas_m2,
+            posisi_x=row.posisi_x,
+            posisi_y=row.posisi_y,
+            catatan=row.catatan,
+        ),
+        dibuat_pada=row.dibuat_pada,
+        diperbarui_pada=row.diperbarui_pada,
+    )
+
+
+def _row_to_koneksi(row: ZonaKoneksiRow) -> ZonaKoneksiRecord:
+    return ZonaKoneksiRecord(
+        id=row.id,
+        kawasan_id=row.kawasan_id,
+        user_id=row.user_id,
+        zona_a=row.zona_a,
+        zona_b=row.zona_b,
+        jenis=row.jenis,
+        catatan=row.catatan,
+        dibuat_pada=row.dibuat_pada,
+    )
+
+
+def _row_to_project_meta(
+    row: ProjectRow,
+    kawasan_nama: str | None,
+    zona_nama: str | None,
+) -> ProjectMeta:
+    return ProjectMeta(
+        id=row.id,
+        project=_row_to_project(row),
+        user_id=row.user_id,
+        is_demo=bool(row.is_demo),
+        kawasan_id=row.kawasan_id,
+        kawasan_nama=kawasan_nama,
+        zona_id=row.zona_id,
+        zona_nama=zona_nama,
+    )
+
+
+def get_project_meta(engine: Engine, project_id: int) -> ProjectMeta | None:
+    """Ambil proyek beserta kawasan dan zona (bila ada)."""
+    with Session(engine) as session:
+        row = session.execute(
+            select(ProjectRow, KawasanRow.nama, ZonaRow.nama)
+            .outerjoin(KawasanRow, ProjectRow.kawasan_id == KawasanRow.id)
+            .outerjoin(ZonaRow, ProjectRow.zona_id == ZonaRow.id)
+            .where(ProjectRow.id == project_id)
+        ).first()
+        if row is None:
+            return None
+        project_row, kawasan_nama, zona_nama = row
+        return _row_to_project_meta(project_row, kawasan_nama, zona_nama)
+
+
+def list_projects_meta_by_user(
+    engine: Engine,
+    user_id: int,
+    *,
+    termasuk_demo: bool = False,
+) -> list[ProjectMeta]:
+    """Daftar proyek milik pengguna beserta metadata kawasan/zona, urut id."""
+    with Session(engine) as session:
+        query = (
+            select(ProjectRow, KawasanRow.nama, ZonaRow.nama)
+            .outerjoin(KawasanRow, ProjectRow.kawasan_id == KawasanRow.id)
+            .outerjoin(ZonaRow, ProjectRow.zona_id == ZonaRow.id)
+            .where(ProjectRow.user_id == user_id)
+        )
+        if not termasuk_demo:
+            query = query.where(ProjectRow.is_demo.is_(False))
+        rows = session.execute(query.order_by(ProjectRow.id)).all()
+        return [
+            _row_to_project_meta(project_row, kawasan_nama, zona_nama)
+            for project_row, kawasan_nama, zona_nama in rows
+        ]
+
+
+def list_projects_by_kawasan(engine: Engine, kawasan_id: int) -> list[tuple[int, ProjectInput]]:
+    """Daftar unit proyek dalam satu kawasan, urut id."""
+    with Session(engine) as session:
+        rows = session.scalars(
+            select(ProjectRow).where(ProjectRow.kawasan_id == kawasan_id).order_by(ProjectRow.id)
+        ).all()
+        return [(row.id, _row_to_project(row)) for row in rows]
+
+
+def list_projects_meta_by_kawasan(engine: Engine, kawasan_id: int) -> list[ProjectMeta]:
+    """Daftar metadata unit dalam satu kawasan (termasuk zona), urut id."""
+    with Session(engine) as session:
+        rows = session.execute(
+            select(ProjectRow, KawasanRow.nama, ZonaRow.nama)
+            .outerjoin(KawasanRow, ProjectRow.kawasan_id == KawasanRow.id)
+            .outerjoin(ZonaRow, ProjectRow.zona_id == ZonaRow.id)
+            .where(ProjectRow.kawasan_id == kawasan_id)
+            .order_by(ProjectRow.id)
+        ).all()
+        return [
+            _row_to_project_meta(project_row, kawasan_nama, zona_nama)
+            for project_row, kawasan_nama, zona_nama in rows
+        ]
+
+
+def set_project_kawasan(engine: Engine, project_id: int, kawasan_id: int | None) -> bool:
+    """Tautkan/lepas proyek ke kawasan; melepas juga melepas zonanya."""
+    with Session(engine) as session:
+        row = session.get(ProjectRow, project_id)
+        if row is None:
+            return False
+        lama = row.kawasan_id
+        row.kawasan_id = kawasan_id
+        if kawasan_id is None or lama != kawasan_id:
+            row.zona_id = None
+        session.commit()
+        return True
+
+
+def set_project_zona(engine: Engine, project_id: int, zona_id: int | None) -> bool:
+    """Tautkan/lepas unit proyek ke zona (kawasan tidak diubah)."""
+    with Session(engine) as session:
+        row = session.get(ProjectRow, project_id)
+        if row is None:
+            return False
+        row.zona_id = zona_id
+        session.commit()
+        return True
+
+
+def save_kawasan(engine: Engine, data: KawasanInput, user_id: int) -> int:
+    """Simpan kawasan baru milik pengguna dan kembalikan id-nya."""
+    with Session(engine) as session:
+        row = KawasanRow(
+            user_id=user_id,
+            nama=data.nama,
+            jenis=data.jenis,
+            alamat=data.alamat,
+            provinsi=data.provinsi,
+            kabupaten=data.kabupaten,
+            luas_tanah_m2=data.luas_tanah_m2,
+            catatan=data.catatan,
+        )
+        session.add(row)
+        session.commit()
+        session.refresh(row)
+        return row.id
+
+
+def get_kawasan(engine: Engine, kawasan_id: int) -> KawasanRecord | None:
+    """Ambil satu kawasan berdasarkan id; ``None`` bila tidak ada."""
+    with Session(engine) as session:
+        row = session.get(KawasanRow, kawasan_id)
+        return None if row is None else _row_to_kawasan(row)
+
+
+def list_kawasan_by_user(engine: Engine, user_id: int) -> list[KawasanRecord]:
+    """Daftar kawasan milik satu pengguna, urut id."""
+    with Session(engine) as session:
+        rows = session.scalars(
+            select(KawasanRow).where(KawasanRow.user_id == user_id).order_by(KawasanRow.id)
+        ).all()
+        return [_row_to_kawasan(row) for row in rows]
+
+
+def update_kawasan(engine: Engine, kawasan_id: int, data: KawasanInput) -> KawasanRecord | None:
+    """Perbarui kawasan; perubahan provinsi/kabupaten diteruskan ke seluruh unit."""
+    with Session(engine) as session:
+        row = session.get(KawasanRow, kawasan_id)
+        if row is None:
+            return None
+        lokasi_berubah = (row.provinsi, row.kabupaten) != (data.provinsi, data.kabupaten)
+        row.nama = data.nama
+        row.jenis = data.jenis
+        row.alamat = data.alamat
+        row.provinsi = data.provinsi
+        row.kabupaten = data.kabupaten
+        row.luas_tanah_m2 = data.luas_tanah_m2
+        row.catatan = data.catatan
+        row.diperbarui_pada = _now()
+        if lokasi_berubah:
+            session.execute(
+                update(ProjectRow)
+                .where(ProjectRow.kawasan_id == kawasan_id)
+                .values(provinsi=data.provinsi, kabupaten=data.kabupaten)
+            )
+        session.commit()
+        session.refresh(row)
+        return _row_to_kawasan(row)
+
+
+def delete_kawasan(engine: Engine, kawasan_id: int) -> bool:
+    """Hapus kawasan beserta zona/koneksinya; unit proyek tetap ada."""
+    with Session(engine) as session:
+        row = session.get(KawasanRow, kawasan_id)
+        if row is None:
+            return False
+        zona_ids = list(
+            session.scalars(select(ZonaRow.id).where(ZonaRow.kawasan_id == kawasan_id)).all()
+        )
+        session.execute(delete(ZonaKoneksiRow).where(ZonaKoneksiRow.kawasan_id == kawasan_id))
+        session.execute(
+            update(ProjectRow)
+            .where(ProjectRow.kawasan_id == kawasan_id)
+            .values(kawasan_id=None, zona_id=None)
+        )
+        if zona_ids:
+            session.execute(
+                update(ProjectRow).where(ProjectRow.zona_id.in_(zona_ids)).values(zona_id=None)
+            )
+            for zid in zona_ids:
+                session.execute(
+                    delete(ZonaKoneksiRow).where(
+                        (ZonaKoneksiRow.zona_a == zid) | (ZonaKoneksiRow.zona_b == zid)
+                    )
+                )
+            session.execute(delete(ZonaRow).where(ZonaRow.kawasan_id == kawasan_id))
+        session.delete(row)
+        session.commit()
+        return True
+
+
+def save_zona(engine: Engine, kawasan_id: int, data: ZonaInput, user_id: int) -> int:
+    """Simpan zona baru di dalam kawasan dan kembalikan id-nya."""
+    with Session(engine) as session:
+        row = ZonaRow(
+            kawasan_id=kawasan_id,
+            user_id=user_id,
+            nama=data.nama,
+            jenis=data.jenis,
+            luas_m2=data.luas_m2,
+            posisi_x=data.posisi_x,
+            posisi_y=data.posisi_y,
+            catatan=data.catatan,
+        )
+        session.add(row)
+        session.commit()
+        session.refresh(row)
+        return row.id
+
+
+def get_zona(engine: Engine, zona_id: int) -> ZonaRecord | None:
+    """Ambil satu zona berdasarkan id; ``None`` bila tidak ada."""
+    with Session(engine) as session:
+        row = session.get(ZonaRow, zona_id)
+        return None if row is None else _row_to_zona(row)
+
+
+def list_zona_by_kawasan(engine: Engine, kawasan_id: int) -> list[ZonaRecord]:
+    """Daftar zona dalam satu kawasan, urut id."""
+    with Session(engine) as session:
+        rows = session.scalars(
+            select(ZonaRow).where(ZonaRow.kawasan_id == kawasan_id).order_by(ZonaRow.id)
+        ).all()
+        return [_row_to_zona(row) for row in rows]
+
+
+def update_zona(engine: Engine, zona_id: int, data: ZonaInput) -> ZonaRecord | None:
+    """Perbarui data zona; ``None`` bila zona tidak ada."""
+    with Session(engine) as session:
+        row = session.get(ZonaRow, zona_id)
+        if row is None:
+            return None
+        row.nama = data.nama
+        row.jenis = data.jenis
+        row.luas_m2 = data.luas_m2
+        row.posisi_x = data.posisi_x
+        row.posisi_y = data.posisi_y
+        row.catatan = data.catatan
+        row.diperbarui_pada = _now()
+        session.commit()
+        session.refresh(row)
+        return _row_to_zona(row)
+
+
+def delete_zona(engine: Engine, zona_id: int) -> bool:
+    """Hapus zona dan koneksinya; unit proyek tetap ada (zona_id NULL)."""
+    with Session(engine) as session:
+        row = session.get(ZonaRow, zona_id)
+        if row is None:
+            return False
+        session.execute(
+            update(ProjectRow).where(ProjectRow.zona_id == zona_id).values(zona_id=None)
+        )
+        session.execute(
+            delete(ZonaKoneksiRow).where(
+                (ZonaKoneksiRow.zona_a == zona_id) | (ZonaKoneksiRow.zona_b == zona_id)
+            )
+        )
+        session.delete(row)
+        session.commit()
+        return True
+
+
+def save_koneksi(
+    engine: Engine,
+    kawasan_id: int,
+    user_id: int,
+    data: ZonaKoneksiInput,
+) -> int:
+    """Simpan koneksi antarzona; lempar ``ValueError`` bila pasangan sudah ada."""
+    with Session(engine) as session:
+        ada = session.scalar(
+            select(ZonaKoneksiRow).where(
+                ZonaKoneksiRow.zona_a == data.zona_a,
+                ZonaKoneksiRow.zona_b == data.zona_b,
+            )
+        )
+        if ada is not None:
+            raise ValueError("Koneksi antarzona tersebut sudah ada.")
+        row = ZonaKoneksiRow(
+            kawasan_id=kawasan_id,
+            user_id=user_id,
+            zona_a=data.zona_a,
+            zona_b=data.zona_b,
+            jenis=data.jenis,
+            catatan=data.catatan,
+        )
+        session.add(row)
+        session.commit()
+        session.refresh(row)
+        return row.id
+
+
+def get_koneksi(engine: Engine, koneksi_id: int) -> ZonaKoneksiRecord | None:
+    """Ambil satu koneksi berdasarkan id; ``None`` bila tidak ada."""
+    with Session(engine) as session:
+        row = session.get(ZonaKoneksiRow, koneksi_id)
+        return None if row is None else _row_to_koneksi(row)
+
+
+def list_koneksi_by_kawasan(engine: Engine, kawasan_id: int) -> list[ZonaKoneksiRecord]:
+    """Daftar koneksi antarzona dalam satu kawasan, urut id."""
+    with Session(engine) as session:
+        rows = session.scalars(
+            select(ZonaKoneksiRow)
+            .where(ZonaKoneksiRow.kawasan_id == kawasan_id)
+            .order_by(ZonaKoneksiRow.id)
+        ).all()
+        return [_row_to_koneksi(row) for row in rows]
+
+
+def delete_koneksi(engine: Engine, kawasan_id: int, koneksi_id: int) -> bool:
+    """Hapus satu koneksi milk kawasan; ``False`` bila tidak ditemukan."""
+    with Session(engine) as session:
+        row = session.scalar(
+            select(ZonaKoneksiRow).where(
+                ZonaKoneksiRow.id == koneksi_id,
+                ZonaKoneksiRow.kawasan_id == kawasan_id,
+            )
+        )
+        if row is None:
+            return False
+        session.delete(row)
+        session.commit()
+        return True
+
+
 __all__ = [
     "DEFAULT_URL",
+    "KawasanRecord",
     "PriceImportBatchRecord",
+    "ProjectMeta",
     "ShareLinkRecord",
     "UserRecord",
     "WorkspaceRevisionRecord",
     "WorkspaceStateRecord",
+    "ZonaKoneksiRecord",
+    "ZonaRecord",
     "ambil_batch_harga",
     "ambil_revisi_ruang_kerja",
     "ambil_tautan_bagikan",
@@ -843,23 +1320,43 @@ __all__ = [
     "daftar_batch_harga",
     "daftar_revisi_ruang_kerja",
     "daftar_tautan_bagikan",
+    "delete_kawasan",
+    "delete_koneksi",
     "delete_studi_kasus",
+    "delete_zona",
+    "get_kawasan",
+    "get_koneksi",
     "get_project",
+    "get_project_meta",
     "get_project_with_owner",
     "get_studi_kasus",
     "get_studi_kasus_row",
     "get_user_by_email",
     "get_user_by_id",
+    "get_zona",
     "init_db",
     "is_project_demo",
+    "list_kawasan_by_user",
+    "list_koneksi_by_kawasan",
     "list_projects",
+    "list_projects_by_kawasan",
     "list_projects_by_user",
+    "list_projects_meta_by_kawasan",
+    "list_projects_meta_by_user",
     "list_studi_kasus_by_user",
+    "list_zona_by_kawasan",
     "make_engine",
     "pulihkan_revisi_ruang_kerja",
+    "save_kawasan",
+    "save_koneksi",
     "save_project",
     "save_studi_kasus",
+    "save_zona",
+    "set_project_kawasan",
+    "set_project_zona",
     "simpan_impor_harga",
     "simpan_ruang_kerja",
+    "update_kawasan",
     "update_studi_kasus",
+    "update_zona",
 ]

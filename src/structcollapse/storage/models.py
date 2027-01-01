@@ -60,6 +60,78 @@ class ProjectRow(Base):
     catatan: Mapped[str] = mapped_column(String(2000), nullable=False, default="")
     is_demo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+    kawasan_id: Mapped[int | None] = mapped_column(
+        ForeignKey("kawasan.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    zona_id: Mapped[int | None] = mapped_column(
+        ForeignKey("zona.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    dibuat_pada: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_now
+    )
+
+
+class KawasanRow(Base):
+    """Baris tabel ``kawasan``: wadah tapak multi-unit milik pengguna."""
+
+    __tablename__ = "kawasan"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    nama: Mapped[str] = mapped_column(String(200), nullable=False)
+    jenis: Mapped[str] = mapped_column(String(20), nullable=False)
+    alamat: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    provinsi: Mapped[str] = mapped_column(String(120), nullable=False)
+    kabupaten: Mapped[str] = mapped_column(String(120), nullable=False)
+    luas_tanah_m2: Mapped[float | None] = mapped_column(Float, nullable=True)
+    catatan: Mapped[str] = mapped_column(String(2000), nullable=False, default="")
+    dibuat_pada: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_now
+    )
+    diperbarui_pada: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_now
+    )
+
+
+class ZonaRow(Base):
+    """Baris tabel ``zona``: sub-wilayah fungsional di dalam kawasan."""
+
+    __tablename__ = "zona"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    kawasan_id: Mapped[int] = mapped_column(
+        ForeignKey("kawasan.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    nama: Mapped[str] = mapped_column(String(200), nullable=False)
+    jenis: Mapped[str] = mapped_column(String(20), nullable=False)
+    luas_m2: Mapped[float | None] = mapped_column(Float, nullable=True)
+    posisi_x: Mapped[float | None] = mapped_column(Float, nullable=True)
+    posisi_y: Mapped[float | None] = mapped_column(Float, nullable=True)
+    catatan: Mapped[str] = mapped_column(String(2000), nullable=False, default="")
+    dibuat_pada: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_now
+    )
+    diperbarui_pada: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_now
+    )
+
+
+class ZonaKoneksiRow(Base):
+    """Baris tabel ``zona_koneksi``: adjacency antarzona dalam satu kawasan."""
+
+    __tablename__ = "zona_koneksi"
+    __table_args__ = (UniqueConstraint("zona_a", "zona_b", name="uq_zona_koneksi_pair"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    kawasan_id: Mapped[int] = mapped_column(
+        ForeignKey("kawasan.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    zona_a: Mapped[int] = mapped_column(ForeignKey("zona.id", ondelete="CASCADE"), nullable=False)
+    zona_b: Mapped[int] = mapped_column(ForeignKey("zona.id", ondelete="CASCADE"), nullable=False)
+    jenis: Mapped[str] = mapped_column(String(20), nullable=False)
+    catatan: Mapped[str] = mapped_column(String(500), nullable=False, default="")
     dibuat_pada: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_now
     )
@@ -184,6 +256,7 @@ class PriceEntryRow(Base):
 
 __all__ = [
     "Base",
+    "KawasanRow",
     "PriceEntryRow",
     "PriceImportBatchRow",
     "ProjectRow",
@@ -192,4 +265,6 @@ __all__ = [
     "UserRow",
     "WorkspaceRevisionRow",
     "WorkspaceStateRow",
+    "ZonaKoneksiRow",
+    "ZonaRow",
 ]
